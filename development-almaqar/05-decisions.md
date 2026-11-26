@@ -4,6 +4,9 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-11-26 — Code audit cleanup, in three steps
+Order: (1) delete what nothing uses, (2) wire the screens to the backends that were finished but never called, (3) move repeated UI code into shared hooks. Deleting the unwired backends was the alternative to step 2; it was rejected because they are tested and the screens were waiting for them.
+
 ### 2026-11-19 — Furniture finish: SVG lighting baked into bitmaps for the plan
 - The look of a photo comes from SVG filters in each drawing: diffuse and specular light on a height map from the outline and tones, plus a noise texture. There are no image files to maintain, and colors and sizes stay data.
 - Chrome renders these filters black when the image is drawn with a negative scale (a 180° turn or a mirror). So the plan uses a bitmap of each drawing, painted once in the browser (`data/raster.ts`).

@@ -5,7 +5,7 @@ import * as schema from "./schema";
 /**
  * Direct Postgres connection for trusted server code only (migrations, seeding,
  * background jobs). It connects as the database owner and BYPASSES Row Level Security —
- * never use it for a request made on behalf of a user; use src/lib/supabase/server.ts instead.
+ * never use it for a request made on behalf of a user; use withUser / runAsUser (src/server/session.ts) instead, which applies RLS.
  */
 let instance: ReturnType<typeof createDb> | undefined;
 

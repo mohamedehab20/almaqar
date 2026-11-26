@@ -2,6 +2,13 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-26 — Cleanup step 1: dead files (local)
+
+| Check | Result |
+|---|---|
+| References to the deleted files | None in `src`, `tests` or `scripts`. |
+| `npx tsc --noEmit` | Pass. |
+
 ## 2026-11-19 — 40 more furniture pieces (local)
 
 | Check | Result |

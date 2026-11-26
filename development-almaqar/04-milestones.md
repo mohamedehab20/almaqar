@@ -14,6 +14,15 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-26 — Cleanup: dead files and an unused package removed
+- Deleted the Phase 0 event mock (`events/{api,constants,helpers,mock}.ts`); `events/service.ts` replaced it.
+- Deleted `components/ui/{otp-input,password-input}.tsx`; Clerk renders those forms now.
+- Deleted the Next.js starter SVGs in `public/`.
+- Removed `@supabase/ssr`, which nothing imported.
+- Fixed the comment in `src/db/index.ts`: user requests go through `withUser` / `runAsUser`.
+
+Files: `src/modules/events/`, `src/components/ui/`, `public/`, `package.json`, `src/db/index.ts`.
+
 ### 2026-11-19 — 40 more pieces in «فرش الأثاث» (71 in all)
 - **Seating:** L-shaped sectional, 4-seat sofa, mustard and navy armchairs, executive and grey task chairs, black and oak shell chairs, bar stool, bean bag, upholstered bench, grey pouf.
 - **Desks:** 6-person bench desk, standing desk, compact desk, dark L-shaped desk.

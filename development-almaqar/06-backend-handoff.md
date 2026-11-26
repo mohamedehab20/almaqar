@@ -31,7 +31,7 @@ grep -rn "TODO(backend)" src
 | Automation flows | `automation-view.tsx` | `automation/actions.ts`: `createWorkflow`, `createWorkflowFromTemplate`, `startRun`, `actOnRun` |
 | Workflow attachments | `workflow-builder-dialog.tsx` | `files/actions.ts` `uploadAttachment` (folder `workflows`) → pass the result in `attachments`; open with `getAttachmentUrl` |
 | Sales orders | `sales-view.tsx` | `listOrders`, `listSuppliers`, `createOrder` (number from DB; pass `workflowId` to require approval), `setOrderStatus`, `createSupplier`. An order with a workflow shows its run (`runId`) and is approved by the run, not by a button. |
-| Events | `modules/events/api.ts` | Done: `fetchEvents(companyId)` reads the table when signed in. Callers still need to pass `companyId`. |
+| Events | `modules/events/service.ts` | Done: events are written by `emitEvent` from each service. The Phase 0 mock API was deleted. |
 | AI agents | `modules/agents/components/agents-view.tsx` | `listAgents`, `queueTask`, `setAgentStatus`, `createAgent`. Running tasks needs the agent runtime (future Python service), which consumes `agent.task_queued` events and calls `completeTask`. |
 | Academy progress | `modules/academy/components/academy-view.tsx` | `getMyProgress`, `setLessonDone` (lesson content stays in `mock.ts`) |
 | Activity panel | `hq/mock.ts` `activity`, `hq-view.tsx` | `hq/queries.ts` `listActivity(companyId)` → items with ISO `time` (format it in the UI) and bilingual `text` |
