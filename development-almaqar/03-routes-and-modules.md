@@ -73,27 +73,41 @@ The rooms' screens still show mock data. Only the layout and HR → Employees re
 
 ## Backend per module
 
-Each module has `service.ts` (logic), `queries.ts` (reads) and `actions.ts` (Server Actions). All actions return `ActionResult`: `{ ok: true, data }` or `{ ok: false, error }`.
+Each module has:
+- `model.ts`: its types, constants and small rules, shared by the service, the screens and the demo data.
+- `service.ts`: the logic. Every function takes `ctx`, a transaction running as the user.
+- `queries.ts`: what pages read.
+- `actions.ts`: the Server Actions.
+- `mock.ts` / `demo.ts`: sample data for the public demo only.
+
+All actions return `ActionResult`: `{ ok: true, data }` or `{ ok: false, error }`.
+
+**One transaction per page.**
+- **Company context:** the layout reads it once per request with `company/queries.ts` `getCompanyContext(slug)`, and the page reuses it. It holds the company, `me`, `permissions`, room `access` and `timeZone`.
+- **Room data:** the page reads it with one room loader, `get…Room` / `get…Data`, which runs every read in a single transaction.
+- **`queries.ts`:** has only these loaders. Pages do not combine several queries.
+- **Optional reads:** a list that may fail without failing the room goes through `optional()` (`src/server/context.ts`), which uses a savepoint.
 
 | Module | Queries | Actions |
 |---|---|---|
+| `company` | `getCompanyContext(slug)` (company, me, permissions, access, timeZone; one read per request), `getSignedInCompany(slug)` (same read) | — |
+| `hr` | `getEmployeesRoom(companyId)` (team, departments, roles) | — |
 | `auth` | — | `checkInviteCode` (visitor step 1, anon). Everything else (sign-in/up, verification, password, sign-out) is Clerk. |
-| `hq` | `getCompanyBySlug`, `listMyCompanies`, `listMembers`, `listDepartments`, `getFloorPlan`, `listActivity` (activity panel) | `updateCompany`, `setMyStatus`, `updateMyProfile`, `inviteMember`, `updateMember`, `removeMember`, department CRUD, `saveFloorPlan` |
-| `marketing` | `listClients`, `listBriefs`, `listIdeas`, `listSocialAccounts`, `listCampaigns`, `getClientBudgets`, `getChannelStats`; portal: `getMyClients`, `listClientBriefs`, `listClientCampaigns`, `listClientAccounts` | `createClient`, `updateClient`, `regenerateInviteCode`, `sendBrief`, `setBriefStatus`, `replyToBrief`, `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
-| `operations` | `listOperations`, `getOperationsStats(companyId, days?)` (KPI cards, category counts), `listNotes(companyId, departmentId?)`, `listTasks(companyId, assigneeId?)` | `startOperation` (OP-####), `createNote`, `setNotePinned`, `deleteNote`, `createTask`, `updateTask` (status/assignee/due/priority), `deleteTask`, `listSchedule` / `createScheduleItem` / `updateScheduleItem` / `deleteScheduleItem` |
-| `automation` | `listWorkflows`, `listRuns`, `listFlows`, `getAutomationStats` | `createWorkflow`, `createWorkflowFromTemplate`, `updateWorkflow`, `deleteWorkflow`, `startRun`, `actOnRun` (only the current step's assignee; reuses `applyRunAction`), `createFlow`, `createFlowFromTemplate`, `updateFlow` (enable/disable), `deleteFlow` |
-| `sales` | `listOrders`, `listSuppliers` | `createOrder` (SO-/PO-####; optional `workflowId` → approval run), `updateOrder`, `setOrderStatus` (pending starts the run; approved only after the run completes), `createSupplier` |
-| `events` | `fetchEvents(companyId?, filter?)` in `api.ts` | `emitEvent()` is called by the other services (not an action). Brief events: `brief.received` (client sent it; logged by a DB trigger), `brief.acknowledged`, `brief.clarification_requested`, `brief.reopened` (team status changes). |
+| `hq` | — (`getSignedInCompany` is re-exported from `company`) | `updateCompany`, `setMyStatus`, `updateMyProfile`, `inviteMember`, `updateMember`, `removeMember`, department CRUD, `saveFloorPlan` |
+| `marketing` | `getMarketingRoom(companyId, permissions)` (`room.ts`: all lists, plus client profitability for `profitability.view` and its settings for the owner) | `createClient`, `updateClient`, `regenerateInviteCode`, `sendBrief`, `setBriefStatus`, `replyToBrief`, `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
+| `operations` | `getOperationsData(companyId)`, `getMeetingsRoom(companyId)` (approvals, task board, schedule) | `startOperation` (OP-####), `createNote`, `setNotePinned`, `deleteNote`, `createTask`, `updateTask` (status/assignee/due/priority), `deleteTask`, `listSchedule` / `createScheduleItem` / `updateScheduleItem` / `deleteScheduleItem` |
+| `automation` | `getAutomationData(companyId)` | `createWorkflow`, `createWorkflowFromTemplate`, `updateWorkflow`, `deleteWorkflow`, `startRun`, `actOnRun` (only the current step's assignee; reuses `applyRunAction`), `createFlow`, `createFlowFromTemplate`, `updateFlow` (enable/disable), `deleteFlow` |
+| `sales` | `getSalesRoom(companyId)` (orders, suppliers, clients) | `createOrder` (SO-/PO-####; optional `workflowId` → approval run), `updateOrder`, `setOrderStatus` (pending starts the run; approved only after the run completes), `createSupplier` |
+| `events` | — (`listActivity` in `service.ts`) | `emitEvent()` is called by the other services (not an action). Brief events: `brief.received` (client sent it; logged by a DB trigger), `brief.acknowledged`, `brief.clarification_requested`, `brief.reopened` (team status changes). |
 | `agents` | `listAgents` | `createAgent`, `setAgentStatus`, `queueTask`, `completeTask` |
 | `academy` | `getMyProgress` | `setLessonDone` |
-| `profitability` | `getProfitabilityReport(companyId)` (6 months), `getProfitabilitySettings` | `saveProfitabilitySettings` (owner), `setClientPackage`, `createMeeting`, `createInvoice`, `markInvoicePaid`, `createFreelancerPayment`; tasks take `clientId`/`taskType`/`trackedMinutes`, ideas take `taskId` |
+| `profitability` | — (read through `getMarketingRoom`) | `saveProfitabilitySettings` (owner), `setClientPackage`, `createMeeting`, `createInvoice`, `markInvoicePaid`, `createFreelancerPayment`; tasks take `clientId`/`taskType`/`trackedMinutes`, ideas take `taskId` |
 | `leave` | `getLeaveData(companyId)` (policy, own requests, managed employees' requests and allowances since last year) | `requestLeave`, `cancelLeave` (own), `decideLeave` (`leaves.manage` for the employee's department; not your own unless owner), `setLeaveAllowance` (null = default), `saveLeaveSettings` (all-departments `leaves.manage`). Rules in `calc.ts`, shared with the screen. |
 | `hours` | `getWorkHoursData(companyId, month?)` (working day, own sessions, followed employees' sessions and approved leave) | `clockIn`, `clockOut`, `addWorkSession` (yourself, or followed employees with `hours.manage`), `deleteWorkSession` (own hand entries, or followed employees'), `saveWorkSettings` (all-departments `hours.manage`). Rules in `calc.ts`. |
-| `departments` | `getDepartmentsData(companyId)` (rooms with state and manager, departments with manager, active and head count), `getDisabledRooms` (used by `getRoomAccess`) | `setRoom` (on / off, manager; `company.settings`). Departments: hq `createDepartment` / `updateDepartment` (`active`, `managerId`) / `deleteDepartment` (`departments.manage`). |
+| `departments` | `getDepartmentsData(companyId)` (closed rooms come with the company context) | `setRoom` (on / off, manager; `company.settings`). Departments: hq `createDepartment` / `updateDepartment` (`active`, `managerId`) / `deleteDepartment` (`departments.manage`). |
 | `recruitment` | `getRecruitmentData(companyId)` (jobs and candidates the caller may see) | `createJob`, `updateJob`, `deleteJob`, `addCandidate` (recruiters; others refer to an open job), `updateCandidate`, `moveCandidate` (`canMove` in `pipeline.ts`), `scheduleInterview` (writes the `meetings` item, kind interview), `hireCandidate` (optional `inviteMember`; closes a filled job), `deleteCandidate` |
 | `clients` | `getClientPortalData(companyId)` (clients with owner and contact, portal users, upcoming meetings; codes only for `clients.manage`) | `createPortalClient`, `updatePortalClient` (owner: room, department or visitor), `deletePortalClient` (meetings kept), `bookClientMeeting`; codes renewed with marketing's `regenerateInviteCode` |
 | `analytics` | `getAnalyticsData(companyId, month?)` (departments from `analytics.departments`, people from `analytics.members`, both decided on the server; private rows via `private.analytics_minutes/_leave/_waiting_approvals`) | — (read-only) |
-| `approvals` | `getApprovalsData(companyId)` (sent and received requests, the owner sees all; files get signed links) | `requestApproval`, `decideApproval` (the approver, once), `cancelApproval` (the requester) |
+| `approvals` | — (read through `getMeetingsRoom`) | `requestApproval`, `decideApproval` (the approver, once), `cancelApproval` (the requester) |
 | `files` | — | `uploadAttachment` (through the server), `createUploadTarget` + client `uploadFile()` (direct signed upload, any size up to 10 MB), `getAttachmentUrl`, `deleteAttachment`; server `signedUrls()` |
-| `permissions` | `getMyPermissions`, `listRoles`, `getPermissionsOverview` (owner), `getRoomAccess(slug)` (sidebar + room guards) | `createRole`, `renameRole`, `deleteRole`, `setRolePermissions`, `assignRole`, `setMemberOverrides` (all owner only) |
-| `files` | — | `uploadAttachment` (FormData), `getAttachmentUrl`, `deleteAttachment` |
+| `permissions` | `getPermissionsOverview` (owner), `getRoomAccess(slug)` (from the company context; room guards) | `createRole`, `renameRole`, `deleteRole`, `setRolePermissions`, `assignRole`, `setMemberOverrides` (all owner only) |

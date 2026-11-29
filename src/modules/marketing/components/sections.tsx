@@ -3,9 +3,8 @@
 import { FileText, Link2, Link2Off, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import type { Campaign, CampaignStage, ChannelStat, Client, SocialAccount } from "../model";
+import type { Budget, Campaign, CampaignStage, ChannelStat, Client, SocialAccount } from "../model";
 
-export type Budget = { clientId: string; allocated: number; spent: number };
 
 const fmt = (value: number) => value.toLocaleString("en-US");
 const clientName = (clients: Pick<Client, "id" | "name">[], id: string, locale: "ar" | "en") => clients.find((c) => c.id === id)?.name[locale] || "—";

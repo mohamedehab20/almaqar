@@ -14,6 +14,24 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 2/7: one transaction per page
+No visible change. A page now opens at most 2 transactions:
+
+| Where | Before | After |
+|---|---|---|
+| The layout, on every page | 4 | 1 |
+| Marketing | 11 | 1, plus the context |
+| Employees | 5 | 1, plus the context |
+| Sales and meetings | 4 | 1, plus the context |
+
+- **`company` module:** `getCompanyContext(slug)` reads the company, me, permissions, room access and time zone once. The layout and the page share it.
+- **Room loaders:** `getMarketingRoom` (`marketing/room.ts`, which also decides who sees client profitability, a decision that used to sit in the page), `getSalesRoom`, `getEmployeesRoom` (`hr/service.ts`) and `getMeetingsRoom`.
+- **`optional()` in `src/server/context.ts`:** a list that may fail runs inside a savepoint, so it cannot abort the rest of the transaction.
+- **Deleted:** 36 query wrappers that no page used, plus `approvals/queries.ts` and `profitability/queries.ts`. The services keep the logic.
+- **Tests:** new `tests/db/rooms.test.ts` (4 tests).
+
+Files: `src/modules/company/`, `src/modules/hr/{service,queries}.ts`, `marketing/room.ts`, `src/server/context.ts`, the queries files, and the layout and pages of marketing, sales, meetings and employees.
+
 ### 2026-11-29 — Architecture 1/7: types out of the demo data (`model.ts`)
 No visible change.
 - **`model.ts` per module:** each module now has a `model.ts` with its types, constants and small rules (`orderTotal`, `campaignTypes`, `criteria`, `courseMinutes`, `selectableStatuses`). Services, screens and the demo data import from it. `mock.ts` holds only the demo's sample data.

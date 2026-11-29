@@ -24,3 +24,9 @@ export type Supplier = { id: string; name: Localized; category: Localized };
 
 export const orderTotal = (order: Pick<Order, "items">) =>
   order.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
+
+/** A client or a supplier, as the order screens list them. */
+export type Party = { id: string; name: Localized };
+
+/** Everything the sales room shows. */
+export type SalesData = { orders: Order[]; clients: Party[]; suppliers: Party[] };

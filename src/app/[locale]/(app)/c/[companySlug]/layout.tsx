@@ -4,9 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { redirect } from "@/i18n/navigation";
 import { currentUserId, demoCompany, members } from "@/modules/hq/mock";
 import { homeSlug } from "@/modules/auth/session";
-import { getSignedInCompany } from "@/modules/hq/queries";
-import { getCompanyTimeZone } from "@/modules/hours/queries";
-import { getRoomAccess } from "@/modules/permissions/queries";
+import { getCompanyContext } from "@/modules/company/queries";
 
 export default async function CompanyLayout({ children, params }: LayoutProps<"/[locale]/c/[companySlug]">) {
   const { locale, companySlug } = await params;
@@ -14,11 +12,17 @@ export default async function CompanyLayout({ children, params }: LayoutProps<"/
   const lang = locale as "ar" | "en";
 
   // Signed in and a member: the real company
-  const current = await getSignedInCompany(companySlug);
+  // One read for the company, the caller's membership and permissions, and the time zone (shared with the page)
+  const current = await getCompanyContext(companySlug);
   if (current) {
-    const [access, timeZone] = await Promise.all([getRoomAccess(companySlug), getCompanyTimeZone(current.company.id)]);
     return (
-      <AppShell companySlug={companySlug} userName={current.me.name[lang] || current.me.name.ar || current.me.name.en} signedIn access={access} timeZone={timeZone}>
+      <AppShell
+        companySlug={companySlug}
+        userName={current.me.name[lang] || current.me.name.ar || current.me.name.en}
+        signedIn
+        access={current.access}
+        timeZone={current.timeZone}
+      >
         {children}
       </AppShell>
     );

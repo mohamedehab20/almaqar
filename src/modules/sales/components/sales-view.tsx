@@ -8,10 +8,8 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { createOrder as saveOrder, createSupplier, setOrderStatus } from "../actions";
-import { orderTotal, type Order, type OrderStatus, type OrderType } from "../model";
-import { OrderDialog, type NewOrder, type Party } from "./order-dialog";
-
-export type SalesData = { orders: Order[]; clients: Party[]; suppliers: Party[] };
+import { orderTotal, type Order, type OrderStatus, type OrderType, type Party, type SalesData } from "../model";
+import { OrderDialog, type NewOrder } from "./order-dialog";
 
 const statusStyle: Record<OrderStatus, string> = {
   draft: "bg-surface-container text-on-surface-variant",

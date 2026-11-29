@@ -23,6 +23,10 @@
   - `useEscape(onClose)` for dialogs.
   - `useDateFormat(options)` for dates with Latin digits.
 - Small math lives in `src/lib/utils.ts`: `clamp`, `roundTo`, `pad2`.
+- **A page reads its data with one room loader** (`queries.ts` → one `withUser` → service functions with the same `ctx`).
+  - Get the company and the caller's permissions from `getCompanyContext(slug)`. Don't query them again.
+  - Don't call several queries from a page.
+  - Put the room's types in `model.ts`, never in a component file, because the server returns them.
 - Literal `//` inside JSX text is parsed as a comment. Use `{"// text"}`.
 
 ## Before every commit

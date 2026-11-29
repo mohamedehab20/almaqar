@@ -30,3 +30,16 @@ export async function runAsUser<T>(database: Db, claims: Claims, fn: (ctx: Ctx) 
 export function rowsOf<T>(result: unknown): T[] {
   return Array.isArray(result) ? (result as T[]) : ((result as { rows?: T[] }).rows ?? []);
 }
+
+/**
+ * Runs an optional read inside a savepoint, so its failure cannot abort the rest of the transaction.
+ * Returns `fallback` when it fails. Call these one after another, not in Promise.all: savepoints on one
+ * connection must not interleave.
+ */
+export async function optional<T>(ctx: Ctx, fallback: T, fn: (ctx: Ctx) => Promise<T>): Promise<T> {
+  try {
+    return await ctx.tx.transaction((tx) => fn({ ...ctx, tx: tx as unknown as Db }));
+  } catch {
+    return fallback;
+  }
+}

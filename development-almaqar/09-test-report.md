@@ -2,6 +2,14 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Architecture 2/7: one transaction per page (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests` | Pass. Exit codes read directly. Earlier runs read them through a pipe, but their output showed no errors. |
+| `npm run test:db` | 103 of 103 pass, including the new `rooms.test.ts`. That file covers four things. **`optional()`:** after a failed read, the same transaction still runs. **Company context:** owner and employee get different rooms, and an outsider or an unknown slug gets null. **Marketing:** the owner sees profitability and its settings, an employee does not. **Sales and employees loaders:** they return the right shapes. |
+| Guest demo | The main hall, marketing, meetings, employees, operations, automation, leave, client portal, permissions and analytics all return 200. The browser check (dialogs, Escape, notices) passes with no console errors. |
+
 ## 2026-11-29 — Cleanup step 3: shared hooks (local)
 
 | Check | Result |

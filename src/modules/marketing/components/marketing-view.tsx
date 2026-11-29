@@ -25,24 +25,11 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { createIdea, sendBrief, setBriefStatus as saveBriefStatus, updateIdea } from "../actions";
-import { type Criterion, type DeliveryStatus, type Idea, type Stage } from "../model";
-import type { Brief } from "../model";
+import type { Brief, Criterion, DeliveryStatus, Idea, MarketingData, Stage } from "../model";
 import { updateBriefs, useBriefs } from "../briefs-store";
-import type { Campaign, ChannelStat, Client, SocialAccount } from "../model";
 import { ClientPortal, type NewBrief } from "./client-portal";
 import { LabView, type Decision } from "./lab-view";
-import { AccountsSection, BudgetsSection, CampaignsSection, ChannelsSection, ClientsSection, type Budget } from "./sections";
-
-/** Everything the room shows. The demo gets the sample data; a company gets its own from the database. */
-export type MarketingData = {
-  ideas: Idea[];
-  briefs: Brief[];
-  clients: Client[];
-  accounts: SocialAccount[];
-  campaigns: Campaign[];
-  budgets: Budget[];
-  channels: ChannelStat[];
-};
+import { AccountsSection, BudgetsSection, CampaignsSection, ChannelsSection, ClientsSection } from "./sections";
 
 type IdeaPatch = Omit<Parameters<typeof updateIdea>[0], "ideaId">;
 import type { ProfitReport, ProfitSettings } from "@/modules/profitability/calc";

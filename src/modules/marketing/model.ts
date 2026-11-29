@@ -121,3 +121,16 @@ export type Idea = {
   /** Files sent to the client (videos, or images for posts) */
   videos?: SentVideo[];
 };
+
+export type Budget = { clientId: string; allocated: number; spent: number };
+
+/** Everything the marketing room shows. The demo gets the sample data; a company gets its own from the database. */
+export type MarketingData = {
+  ideas: Idea[];
+  briefs: Brief[];
+  clients: Client[];
+  accounts: SocialAccount[];
+  campaigns: Campaign[];
+  budgets: Budget[];
+  channels: ChannelStat[];
+};

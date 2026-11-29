@@ -1,13 +1,14 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { orders, suppliers, workflowRuns, workflows, type Localized, type OrderItem } from "@/db/schema";
-import type { Ctx } from "@/server/context";
+import { optional, type Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { departmentOf, requirePermission } from "@/server/permissions";
 import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
 import { startOperation } from "@/modules/automation/service";
-import type { Order, OrderStatus, OrderType, Supplier } from "./model";
+import { listClients } from "@/modules/marketing/service";
+import type { Order, OrderStatus, OrderType, Supplier, Party, SalesData } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 
@@ -156,4 +157,12 @@ export async function createSupplier(ctx: Ctx, input: { companyId: string; name:
   await requirePermission(ctx, input.companyId, "suppliers.manage");
   const [row] = await ctx.tx.insert(suppliers).values(input).returning();
   return { id: row.id, name: row.name, category: row.category ?? EMPTY };
+}
+
+/** The sales room in one transaction: orders, suppliers and the clients to sell to (empty if the member may not list clients). */
+export async function getSalesRoom(ctx: Ctx, companyId: string): Promise<SalesData> {
+  const party = ({ id, name }: { id: string; name: Localized }): Party => ({ id, name });
+  const [orderList, supplierList] = await Promise.all([listOrders(ctx, companyId), listSuppliers(ctx, companyId)]);
+  const clientList = await optional(ctx, [], (c) => listClients(c, companyId));
+  return { orders: orderList, suppliers: supplierList.map(party), clients: clientList.map(party) };
 }

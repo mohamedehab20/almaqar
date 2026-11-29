@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getSignedInCompany, listDepartments, listMembers } from "@/modules/hq/queries";
+import { getCompanyContext } from "@/modules/company/queries";
 import { EmployeesPanel } from "@/modules/hr/components/employees-panel";
-import { getMyPermissions, listRoles } from "@/modules/permissions/queries";
+import { getEmployeesRoom } from "@/modules/hr/queries";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/c/[companySlug]/hr/employees">): Promise<Metadata> {
   const { locale } = await params;
@@ -17,7 +17,7 @@ export default async function EmployeesPage({ params }: PageProps<"/[locale]/c/[
   const { locale, companySlug } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "hr" });
-  const current = await getSignedInCompany(companySlug);
+  const current = await getCompanyContext(companySlug);
 
   let content: React.ReactNode;
   if (!current) {
@@ -31,13 +31,8 @@ export default async function EmployeesPage({ params }: PageProps<"/[locale]/c/[
       </>
     );
   } else {
-    const { company, me } = current;
-    const [employees, departments, roles, mine] = await Promise.all([
-      listMembers(company.id),
-      listDepartments(company.id),
-      listRoles(company.id),
-      getMyPermissions(company.id),
-    ]);
+    const { company, me, permissions: mine } = current;
+    const { employees, departments, roles } = await getEmployeesRoom(company.id);
     content = (
       <EmployeesPanel
         companyId={company.id}

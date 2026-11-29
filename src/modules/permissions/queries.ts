@@ -1,14 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { getMyPermissions as getMyPermissionsSvc } from "@/server/permissions";
 import { withUser } from "@/server/session";
-import { getDisabledRooms } from "@/modules/departments/queries";
-import { getSignedInCompany } from "@/modules/hq/queries";
-import { ROOM_VIEW } from "./catalog";
+import { getCompanyContext } from "@/modules/company/queries";
 import * as svc from "./service";
 
-export const getMyPermissions = cache((companyId: string) => withUser((ctx) => getMyPermissionsSvc(ctx, companyId)));
-export const listRoles = cache((companyId: string) => withUser((ctx) => svc.listRoles(ctx, companyId)));
 export const getPermissionsOverview = cache((companyId: string) => withUser((ctx) => svc.getPermissionsOverview(ctx, companyId)));
 
 /**
@@ -16,15 +11,4 @@ export const getPermissionsOverview = cache((companyId: string) => withUser((ctx
  * «إدارة الأقسام» (`closed`, hidden for everyone), and whether they are the owner.
  * null: not a signed-in member (the public demo), where every room stays open.
  */
-export const getRoomAccess = cache(async (slug: string) => {
-  const current = await getSignedInCompany(slug);
-  if (!current) return null;
-  const [mine, closed] = await Promise.all([getMyPermissions(current.company.id), getDisabledRooms(current.company.id)]);
-  return {
-    owner: mine.owner,
-    closed,
-    rooms: Object.entries(ROOM_VIEW)
-      .filter(([room, key]) => mine.scopes[key] && !closed.includes(room))
-      .map(([room]) => room),
-  };
-});
+export const getRoomAccess = cache(async (slug: string) => (await getCompanyContext(slug))?.access ?? null);
