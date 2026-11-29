@@ -1,3 +1,4 @@
+import { roundTo } from "@/lib/utils";
 /**
  * Client profitability: how much each client really earns the agency per month, not just what it pays.
  * Pure functions (no database, no Next.js): the service feeds them real rows, the demo feeds sample rows,
@@ -122,7 +123,7 @@ export type ProfitReport = {
 
 // ---------- helpers ----------
 
-const round = (n: number, digits = 2) => Math.round(n * 10 ** digits) / 10 ** digits;
+const round = (n: number, digits = 2) => roundTo(n, digits);
 const monthOf = (day: string): Month => day.slice(0, 7);
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 const lastDay = (month: Month) => {

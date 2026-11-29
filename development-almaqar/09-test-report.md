@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Cleanup step 3: shared hooks (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src` | Pass. |
+| `npm run test:db` | 99 of 99 pass (`profitability/calc` and `operations/schedule` now use the shared helpers). |
+| Guest demo, headless Edge | Marketing «فكرة جديدة»: focus on the field, and Escape closes it. A new idea shows its message, which is gone after 4.2 s. The client portal drawer closes with Escape. Operations «عملية جديدة»: focus on the input, and Escape closes it. Leave, work hours, client portal, automation and permissions render. No console errors. |
+| Seen, not changed | Some Arabic copy has Arabic-Indic digits written into the text (for example the automation demo «النهارده ٩:٤٠ ص» and the pricing page «١٤ يوم»). Formatted dates and numbers use Latin digits. |
+
 ## 2026-11-29 — Cleanup step 2: screens wired to the backend (local)
 
 | Check | Result |

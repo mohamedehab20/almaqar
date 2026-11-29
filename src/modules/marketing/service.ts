@@ -21,6 +21,7 @@ import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
 import type { Brief, BriefStatus, CampaignType } from "./briefs-mock";
 import type { Campaign, ChannelStat, Client, Platform, SocialAccount } from "./sections-mock";
+import { roundTo } from "@/lib/utils";
 
 const EMPTY: Localized = { ar: "", en: "" };
 
@@ -512,7 +513,7 @@ export async function getChannelStats(ctx: Ctx, companyId: string): Promise<Chan
     }
   }
   const allSpend = [...totals.values()].reduce((sum, t) => sum + t.spend, 0);
-  const round = (n: number, digits = 1) => Math.round(n * 10 ** digits) / 10 ** digits;
+  const round = (n: number, digits = 1) => roundTo(n, digits);
   return [...totals.entries()]
     .map(([platform, t]) => ({
       platform,

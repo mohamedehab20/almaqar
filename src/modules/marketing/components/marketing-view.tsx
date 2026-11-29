@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useEscape, useNotice, useServerState } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "@/i18n/navigation";
@@ -92,14 +93,8 @@ export function MarketingView({
   const router = useRouter();
   const demo = companyId === null;
   const [busy, startTransition] = useTransition();
-  const [ideas, setIdeas] = useState<Idea[]>(data.ideas);
-  const [realBriefs, setRealBriefs] = useState<Brief[]>(data.briefs);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setIdeas(data.ideas);
-    setRealBriefs(data.briefs);
-  }
+  const [ideas, setIdeas] = useServerState<Idea[]>(data.ideas);
+  const [realBriefs, setRealBriefs] = useServerState<Brief[]>(data.briefs);
   const { clients } = data;
   const [section, setSection] = useState<Section>("pipeline");
   const [stage, setStage] = useState<Stage>("lab");
@@ -110,13 +105,7 @@ export function MarketingView({
   const demoBriefs = useBriefs();
   const briefs = demo ? demoBriefs : realBriefs;
   const [portalOpen, setPortalOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const byStage = (key: Stage) => ideas.filter((idea) => idea.stage === key);
 
@@ -463,14 +452,9 @@ function NewIdeaDialog({ busy, onClose, onAdd }: { busy: boolean; onClose: () =>
   const [title, setTitle] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  // Focus once when the dialog opens (not on every render of the page behind it)
+  useEffect(() => inputRef.current?.focus(), []);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">

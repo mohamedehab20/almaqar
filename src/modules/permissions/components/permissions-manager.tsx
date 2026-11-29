@@ -3,6 +3,7 @@
 import { Check, Pencil, Plus, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormStatus } from "@/components/ui/form-status";
@@ -35,12 +36,7 @@ export function PermissionsManager({ overview, demo }: { overview: PermissionsOv
   const [tab, setTab] = useState<"roles" | "members">("roles");
 
   // Local copy: the demo edits only this; real changes are saved, then the page refreshes from the server
-  const [data, setData] = useState(overview);
-  const [source, setSource] = useState(overview);
-  if (overview !== source) {
-    setSource(overview);
-    setData(overview);
-  }
+  const [data, setData] = useServerState(overview);
   const [roleId, setRoleId] = useState(overview.roles[0]?.id ?? "");
   const role = data.roles.find((r) => r.id === roleId) ?? data.roles[0];
 

@@ -2,7 +2,8 @@
 
 import { CalendarDays, Check, Clapperboard, Inbox, MessageCircleQuestion, Paperclip, Send, Wallet, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useEscape } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input, inputBaseClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -45,13 +46,7 @@ export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onR
   const waiting = sent.filter((idea) => idea.delivery?.status === "awaiting").length;
   const newCount = briefs.filter((b) => b.status === "new").length;
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-50">

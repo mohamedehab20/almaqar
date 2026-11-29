@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { useEscape, useNotice, useServerState } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "@/i18n/navigation";
@@ -48,19 +49,12 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const members = data.people;
   const automationStats = data.stats;
-  const [source, setSource] = useState(data);
-  const [flows, setFlows] = useState<AutomationFlow[]>(data.flows);
+  const [flows, setFlows] = useServerState<AutomationFlow[]>(data.flows);
   const [creating, setCreating] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [view, setView] = useState<"all" | "workflows" | "flows" | "templates">("all");
-  const [workflows, setWorkflows] = useState<Workflow[]>(data.workflows);
-  const [runs, setRuns] = useState<WorkflowRun[]>(data.runs);
-  if (data !== source) {
-    setSource(data);
-    setFlows(data.flows);
-    setWorkflows(data.workflows);
-    setRuns(data.runs);
-  }
+  const [workflows, setWorkflows] = useServerState<Workflow[]>(data.workflows);
+  const [runs, setRuns] = useServerState<WorkflowRun[]>(data.runs);
 
   /** A real company: run the action, show the error or the success message, then reload the room's data. */
   function save<T>(remote: () => Promise<ActionResult<T>>, success: string, after?: (result: T) => void, undo?: () => void) {
@@ -101,13 +95,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
     setView("workflows");
     setNotice(t("templates.workflowAdded", { name: template.name[locale] }));
   };
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const activeCount = flows.filter((flow) => flow.enabled).length;
   const toggle = (id: string) => {
@@ -262,7 +250,6 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
             onNotice={setNotice}
           />
         )}
-
 
         {(view === "all" || view === "flows") && (
           <section className="flex flex-col gap-3">
@@ -453,14 +440,9 @@ function NewFlowDialog({
   const t = useTranslations("automation");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  // Focus once when the dialog opens (not on every render of the page behind it)
+  useEffect(() => inputRef.current?.focus(), []);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">

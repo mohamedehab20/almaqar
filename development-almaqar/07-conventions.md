@@ -17,6 +17,12 @@
 - The react-hooks plugin treats any function named `use…` as a hook. Name helpers `apply…`, `make…`, etc.
 - `Date.now()` / `Math.random()` inside render-looking code is flagged as impure. Move ID helpers to module level or call them inside event handlers.
 - Avoid `setState` directly inside `useEffect` (the hooks rules may flag it). For "mounted" checks use `useSyncExternalStore(noop, () => true, () => false)`.
+- Before writing these again, use the shared hooks in `src/lib/hooks.ts`:
+  - `useNotice()` for a message that hides itself.
+  - `useServerState(data)` for a local copy of server data.
+  - `useEscape(onClose)` for dialogs.
+  - `useDateFormat(options)` for dates with Latin digits.
+- Small math lives in `src/lib/utils.ts`: `clamp`, `roundTo`, `pad2`.
 - Literal `//` inside JSX text is parsed as a comment. Use `{"// text"}`.
 
 ## Before every commit

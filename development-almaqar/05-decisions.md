@@ -4,6 +4,14 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-11-29 — Repeated UI code goes in `src/lib/hooks.ts`; small math in `src/lib/utils.ts`
+- **New screens** use `useNotice`, `useServerState`, `useEscape` and `useDateFormat` instead of copying them.
+- **`round` stays a local name** in each module, because the default number of decimals differs (1 in marketing, 2 in profitability). The formula itself is shared as `roundTo`.
+- **Not merged:**
+  - The schedule's sync, which depends on `companyId` and starts from demo data.
+  - The side menu's Escape, which also locks scrolling.
+  - The office designer's own `i18n.ts`, which came with the port from My Company. Moving it to `next-intl` is a separate task.
+
 ### 2026-11-29 — Wired screens keep the demo on sample data, and change on screen before the server answers only where safe
 - **Signed in:** each screen calls its action, and shows the server's version when it comes back.
 - **Idea ratings and stage moves** show right away. If saving fails, the page reloads the saved ideas, so an unsaved change never stays on screen.

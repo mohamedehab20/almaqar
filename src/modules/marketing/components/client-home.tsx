@@ -3,7 +3,8 @@
 import { CalendarDays, CheckCircle2, Clock, LogOut, MessageCircleQuestion, Send, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { SignOutButton } from "@clerk/nextjs";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useNotice } from "@/lib/hooks";
 import { Logo } from "@/components/layout/logo";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -70,13 +71,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
   const isClient = !real || real.client.kind === "client";
   const allowed = (f: Feature) => access.includes(f);
   const [replies, setReplies] = useState<Record<string, string>>({});
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const submit = (brief: NewBrief) => {
     if (real) {

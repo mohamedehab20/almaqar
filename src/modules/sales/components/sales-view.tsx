@@ -2,7 +2,8 @@
 
 import { ArrowDownToLine, ArrowUpFromLine, Check, Clock, ShoppingCart, Tag, X, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useNotice, useServerState } from "@/lib/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
@@ -32,22 +33,11 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
   const locale = useLocale() as "ar" | "en";
   const router = useRouter();
   const [busy, startTransition] = useTransition();
-  const [state, setState] = useState(data);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setState(data);
-  }
+  const [state, setState] = useServerState(data);
   const { orders } = state;
   const [filter, setFilter] = useState<OrderType | "all">("all");
   const [dialogType, setDialogType] = useState<OrderType | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const errorText = (code: string) => (code === "forbidden" ? t("errors.forbidden") : tErr(code));
   const partyName = (order: Pick<Order, "type" | "partyId">) =>

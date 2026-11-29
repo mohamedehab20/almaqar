@@ -2,7 +2,8 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
+import { useEscape } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -72,13 +73,7 @@ export function WorkflowBuilderDialog({
     { title: "", assigneeId: (members.find((m) => m.id !== meId) ?? members[0]).id },
   ]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useEscape(onClose);
 
   const update = (index: number, change: Partial<DraftStep>) =>
     setSteps((prev) => prev.map((s, i) => (i === index ? { ...s, ...change } : s)));

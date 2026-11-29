@@ -14,6 +14,19 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Cleanup: shared hooks for the repeated screen code
+No visible change. Code that was copied from screen to screen now lives in `src/lib/hooks.ts`:
+- `useNotice()`: the message that hides after 3.5 s. Used in 14 screens.
+- `useServerState(data)`: the local copy of server data, renewed after a refresh. Used 17 times in 14 files.
+- `useEscape(onClose)`: closing with Escape. Used in 9 dialogs.
+- `useDateFormat(options)`: dates in the current language with Latin digits. Used in 7 places.
+
+`clamp`, `roundTo` and `pad2` moved to `src/lib/utils.ts`, and the office designer's three `FileReader`s became one.
+
+Three dialogs (new idea, new flow, new operation) put focus back on their field every time the page behind them re-rendered. They now focus once when they open.
+
+Files: `src/lib/{hooks,utils}.ts` and the screens that use them.
+
 ### 2026-11-29 — Sales, Al Jarab, the academy and marketing save to the database
 The backends for these screens were done and tested, but the screens kept their changes in memory. Signed in, they now read and save the company's data; the demo still uses sample data.
 - **Sales:** orders, suppliers and clients come from the database. Creating an order and changing its status are saved, and the order number comes from the database. A new supplier can be typed in the order dialog.

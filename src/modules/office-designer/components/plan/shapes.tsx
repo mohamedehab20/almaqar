@@ -3,6 +3,7 @@
 import type { Shape2D, ShapeKind } from "@/modules/office-designer/data/types";
 import type { Strings } from "../i18n";
 import { dist, type Pt } from "./geometry";
+import { roundTo } from "@/lib/utils";
 
 /**
  * Free 2D drawing on the plan: half circles (arcs), circles, lines, rectangles, text and dimension lines.
@@ -15,7 +16,7 @@ export const COLORS = ["#1b1b1b", "#5b6470", "#2563eb", "#dc2626", "#16a34a", "#
 const DIM_COLOR = "#2563eb";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const round = (v: number) => Math.round(v * 10) / 10;
+const round = (v: number) => roundTo(v, 1);
 
 /** A new shape from a drag (a → b); text from a click at a. Null when the drag is too small. */
 export function makeShape(kind: ShapeKind, a: Pt, b: Pt, id: string, defaultText: string): Shape2D | null {

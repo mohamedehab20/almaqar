@@ -1,7 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- previews are local data URLs */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useEscape } from "@/lib/hooks";
 import { dataUrlToBlob, fileToImage, newCustomId, uploadCustomItem } from "@/modules/office-designer/data/custom";
 import { CATEGORIES, type Category, type FurnitureItem } from "@/modules/office-designer/data/types";
 import type { Strings } from "./i18n";
@@ -18,11 +19,7 @@ export function UploadDialog({ t, onClose, onAdded }: { t: Strings; onClose: () 
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   const pick = async (files: FileList | null) => {
     if (!files?.length) return;

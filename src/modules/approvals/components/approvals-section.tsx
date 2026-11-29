@@ -3,6 +3,7 @@
 import { Check, FileText, Gavel, ImageIcon, Inbox, Paperclip, Send, Stamp, Undo2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useDateFormat, useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -72,12 +73,7 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
   const demo = companyId === null;
   const [pending, startTransition] = useTransition();
 
-  const [state, setState] = useState(data);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setState(data);
-  }
+  const [state, setState] = useServerState(data);
   const [view, setView] = useState<"toMe" | "mine" | "all">("toMe");
   const [asking, setAsking] = useState(false);
   const [deciding, setDeciding] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
@@ -85,8 +81,8 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
 
   const nameOf = (id: string) => state.members.find((m) => m.id === id)?.name[locale] ?? "—";
   const timeZone = useTimeZone();
-  const fmt = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
-  const fmtDay = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }), [locale]);
+  const fmt = useDateFormat({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
+  const fmtDay = useDateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
   const toMe = state.approvals.filter((a) => a.approverId === state.meId);
   const mine = state.approvals.filter((a) => a.requesterId === state.meId);

@@ -3,6 +3,7 @@
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Check, ListTodo, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
 import { useRouter } from "@/i18n/navigation";
@@ -46,12 +47,7 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
   const Forward = locale === "ar" ? ArrowLeft : ArrowRight;
   const Backward = locale === "ar" ? ArrowRight : ArrowLeft;
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
-  const [source, setSource] = useState(board);
-  const [tasks, setTasks] = useState<Task[]>(board.tasks);
-  if (board !== source) {
-    setSource(board);
-    setTasks(board.tasks);
-  }
+  const [tasks, setTasks] = useServerState<Task[]>(board.tasks);
   const { meId, members, operations } = board;
   const [title, setTitle] = useState("");
   const [assigneeId, setAssigneeId] = useState(meId);

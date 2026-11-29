@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useNotice } from "@/lib/hooks";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -58,13 +58,7 @@ const tile =
 export function HrHome() {
   const t = useTranslations("hr");
   const { companySlug } = useParams<{ companySlug: string }>();
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3000);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice(3000);
 
   const body = (key: string, Icon: LucideIcon) => (
     <>

@@ -28,7 +28,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNotice } from "@/lib/hooks";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { ROOM_VIEW } from "@/modules/permissions/catalog";
@@ -96,12 +97,7 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
   const toggle = (key: string) => setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // "Coming soon" message for items that have no page yet
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 2500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice(2500);
 
   return (
     <div className="flex h-full flex-col bg-[#1c1d1f] text-white/75">

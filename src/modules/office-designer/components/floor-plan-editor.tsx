@@ -33,6 +33,7 @@ import {
 import { itemPicture, useItemPictures } from "@/modules/office-designer/data/raster";
 import { TopViewIcon } from "./top-view-icon";
 import { UploadDialog } from "./upload-dialog";
+import { clamp } from "@/lib/utils";
 
 const MARGIN = 50; // cm of free space drawn around the plan
 
@@ -57,7 +58,6 @@ const SCALE_MAX = 2;
 const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + by * 2, h: b.h + by * 2 });
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const ROT = [0, 90, 180, 270] as const;
 

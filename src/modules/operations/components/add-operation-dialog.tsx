@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useEscape } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -18,14 +19,9 @@ export function AddOperationDialog({ onClose, onAdd }: { onClose: () => void; on
   const [name, setName] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  // Focus once when the dialog opens (not on every render of the page behind it)
+  useEffect(() => inputRef.current?.focus(), []);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">

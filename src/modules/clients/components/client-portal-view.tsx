@@ -27,7 +27,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useDateFormat, useNotice, useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -102,27 +103,17 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
   const demo = companyId === null;
   const [pending, startTransition] = useTransition();
 
-  const [state, setState] = useState(data);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setState(data);
-  }
+  const [state, setState] = useServerState(data);
   const [filter, setFilter] = useState<OwnerValue | "all">("all");
   const [editing, setEditing] = useState<PortalClient | "new" | null>(null);
   const [booking, setBooking] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const ownerLabel = (v: OwnerValue) =>
     v === "visitor" || v === "operation" || v === "candidate" ? t(`owner.${v}`) : v.startsWith("room:") ? tNav(v.slice(5)) : v.startsWith("dept:") ? (state.departments.find((d) => d.id === v.slice(5))?.name[locale] ?? "—") : t("owner.none");
   const memberName = (id: string | null) => (id ? state.members.find((m) => m.id === id)?.name[locale] : undefined);
   const timeZone = useTimeZone();
-  const fmt = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
+  const fmt = useDateFormat({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
 
   function run(local: () => void, remote: () => Promise<ActionResult<unknown>>, success: string, after?: () => void) {
     if (demo) {

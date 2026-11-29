@@ -19,7 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useDateFormat, useNotice, useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -77,21 +78,11 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
   const [pending, startTransition] = useTransition();
 
   // Local copy: the demo changes it directly; a real company gets fresh data from the server after each save
-  const [state, setState] = useState(data);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setState(data);
-  }
+  const [state, setState] = useServerState(data);
 
   const [tab, setTab] = useState<Tab>("mine");
   const [year, setYear] = useState(data.year);
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const memberById = useMemo(() => new Map(state.members.map((m) => [m.id, m])), [state.members]);
   const nameOf = (id: string | null) => (id ? (state.names[id]?.[locale] ?? "—") : "—");
@@ -194,7 +185,7 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
     },
   };
 
-  const fmt = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }), [locale]);
+  const fmt = useDateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const range = (r: Pick<LeaveRequest, "startsOn" | "endsOn">) => {
     const from = fmt.format(new Date(`${r.startsOn}T00:00:00Z`));
     return r.startsOn === r.endsOn ? from : `${from} ${locale === "ar" ? "←" : "→"} ${fmt.format(new Date(`${r.endsOn}T00:00:00Z`))}`;

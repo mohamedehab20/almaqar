@@ -2,7 +2,8 @@
 
 import { CalendarClock, ChartColumn, ChevronDown, ListTodo, Plus, ScrollText, StickyNote } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useNotice, useServerState } from "@/lib/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { startOperation } from "../actions";
@@ -26,13 +27,8 @@ export function OperationsView({ data, companyId }: { data: OperationsData; comp
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [category, setCategory] = useState<OpsCategory | "all">("all");
-  const [notice, setNotice] = useState<string | null>(null);
-  const [source, setSource] = useState(data);
-  const [allRows, setAllRows] = useState<WorkflowRow[]>(data.rows);
-  if (data !== source) {
-    setSource(data);
-    setAllRows(data.rows);
-  }
+  const [notice, setNotice] = useNotice();
+  const [allRows, setAllRows] = useServerState<WorkflowRow[]>(data.rows);
   const [adding, setAdding] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -42,12 +38,6 @@ export function OperationsView({ data, companyId }: { data: OperationsData; comp
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const toggleSchedule = () => setScheduleOpen((open) => !open);
   const locale = useLocale() as "ar" | "en";
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   const rows = category === "all" ? allRows : allRows.filter((row) => row.category === category);
   // Per category: the saved count, plus rows added in this session (the demo keeps them in the browser)

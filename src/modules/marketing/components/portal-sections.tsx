@@ -2,7 +2,7 @@
 
 import { CalendarClock, Check, Download, FileText, MapPin, Receipt, UserSearch, Workflow } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useDateFormat } from "@/lib/hooks";
 import { useTimeZone } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
@@ -60,9 +60,8 @@ export function InvoicesSection({ invoices, today }: { invoices: PortalInvoice[]
 /** Upcoming and past meetings with the company, in the company's time zone. */
 export function MeetingsSection({ meetings, now }: { meetings: PortalMeeting[]; now: string }) {
   const t = useTranslations("clientPortal.meetings");
-  const locale = useLocale();
   const timeZone = useTimeZone();
-  const fmt = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
+  const fmt = useDateFormat({ weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone });
   const upcoming = meetings.filter((m) => m.startsAt >= now && m.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const past = meetings.filter((m) => !upcoming.includes(m)).slice(0, 5);
   const row = (m: PortalMeeting, faded = false) => (
@@ -145,7 +144,7 @@ export function OperationSection({ operation }: { operation: PortalOperation | n
   const t = useTranslations("clientPortal.operation");
   const locale = useLocale() as "ar" | "en";
   const timeZone = useTimeZone();
-  const fmt = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
+  const fmt = useDateFormat({ day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone });
   return (
     <section className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-lg font-extrabold">
@@ -196,9 +195,8 @@ const STAGES = ["applied", "screening", "interview", "offer", "hired"] as const;
 /** The candidate's application: the job, the stage reached, and the interview time. */
 export function ApplicationSection({ application }: { application: PortalApplication | null }) {
   const t = useTranslations("clientPortal.application");
-  const locale = useLocale();
   const timeZone = useTimeZone();
-  const fmt = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
+  const fmt = useDateFormat({ weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone });
   const reached = application ? STAGES.indexOf(application.stage as (typeof STAGES)[number]) : -1;
   return (
     <section className="flex flex-col gap-3">

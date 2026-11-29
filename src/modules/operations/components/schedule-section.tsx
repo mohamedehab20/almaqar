@@ -23,7 +23,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
 import { useRouter } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
+import { cn, pad2 } from "@/lib/utils";
 import { zonedToUtc } from "@/modules/hours/calc";
 import type { ActionResult } from "@/server/action";
 import { createScheduleItem, deleteScheduleItem, updateScheduleItem } from "../actions";
@@ -48,8 +48,7 @@ const kindStyle: Record<ScheduleKind, string> = {
 const external = new Set<ScheduleKind>(["appointment", "trip", "interview"]);
 
 const inputClass = "h-11 rounded-md bg-surface-container-low px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40";
-const pad = (n: number) => String(n).padStart(2, "0");
-const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 /**
  * Company schedule: meetings, appointments, trips outside the office and interviews, grouped by day,
@@ -98,7 +97,7 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const timeRange = (item: ScheduleItem) => {
     const start = new Date(`${item.startsAt}:00`);
     const end = new Date(start.getTime() + item.durationMinutes * 60_000);
-    const f = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const f = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     return `${f(start)} – ${f(end)}`;
   };
 

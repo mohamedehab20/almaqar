@@ -3,6 +3,7 @@
 import { Building, Check, Link2, Pin, PinOff, StickyNote, Trash2, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
 import { useRouter } from "@/i18n/navigation";
@@ -38,12 +39,7 @@ export function NotesSection({ notes: initial, meId, people: members, department
   const locale = useLocale() as "ar" | "en";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [source, setSource] = useState(initial);
-  const [notes, setNotes] = useState<Note[]>(initial);
-  if (initial !== source) {
-    setSource(initial);
-    setNotes(initial);
-  }
+  const [notes, setNotes] = useServerState<Note[]>(initial);
   const memberDepartment = (memberId: string) => members.find((m) => m.id === memberId)?.departmentId ?? undefined;
   const memberRole = (m: (typeof members)[number]) => m.title?.[locale] ?? "";
   const [text, setText] = useState("");

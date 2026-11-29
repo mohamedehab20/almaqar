@@ -22,7 +22,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useNotice, useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -82,21 +83,11 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
   const demo = companyId === null;
   const [pending, startTransition] = useTransition();
 
-  const [state, setState] = useState(data);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setState(data);
-  }
+  const [state, setState] = useServerState(data);
   const [tab, setTab] = useState<Tab>(data.canManage ? "pipeline" : "jobs");
   const [jobFilter, setJobFilter] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const jobById = useMemo(() => new Map(state.jobs.map((j) => [j.id, j])), [state.jobs]);
   const memberName = (id: string | null) => (id ? (state.members.find((m) => m.id === id)?.name[locale] ?? "—") : null);

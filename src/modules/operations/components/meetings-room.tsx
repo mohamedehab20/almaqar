@@ -2,7 +2,8 @@
 
 import { CalendarClock, ListTodo, Stamp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { useNotice } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { ApprovalsSection } from "@/modules/approvals/components/approvals-section";
 import type { ApprovalsData } from "@/modules/approvals/service";
@@ -23,13 +24,7 @@ export function MeetingsRoom({ initialTab = "schedule", approvals, tasks, schedu
   const t = useTranslations("meetings");
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const [tab, setTab] = useState<MeetingsTab>(initialTab);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3000);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice(3000);
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">

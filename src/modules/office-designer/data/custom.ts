@@ -129,12 +129,7 @@ export async function withInlineImages(items: FurnitureItem[]) {
     items.map(async (i) => {
       try {
         const blob = await (await fetch(i.imageUrl!)).blob();
-        const url = await new Promise<string>((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result as string);
-          r.onerror = () => reject(r.error);
-          r.readAsDataURL(blob);
-        });
+        const url = await blobToDataUrl(blob);
         return { ...i, imageUrl: url };
       } catch {
         return i;
@@ -156,12 +151,7 @@ export const useCustomItems = () => useSyncExternalStore(subscribe, customItems,
  * (WebP keeps transparency); SVG is kept as it is when it is small. Also returns the image's aspect.
  */
 export async function fileToImage(file: File): Promise<{ url: string; aspect: number }> {
-  const raw = await new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
-  });
+  const raw = await blobToDataUrl(file);
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const i = new Image();
     i.onload = () => resolve(i);

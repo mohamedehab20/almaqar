@@ -1,4 +1,5 @@
 import type { Column, Opening, OpeningKind, Wall } from "@/modules/office-designer/data/types";
+import { clamp } from "@/lib/utils";
 
 /** Geometry for the drawing tools: snapping, putting doors and windows on walls, and their drawn symbols. */
 
@@ -12,7 +13,6 @@ export const OPENING_WIDTH: Record<OpeningKind, number> = { single: 90, double: 
 export const WALL_THICKNESS = 12;
 export const COLUMN_SIZE = 30;
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 export const wallLength = (w: Wall) => Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
 export const wallAngle = (w: Wall) => (Math.atan2(w.y2 - w.y1, w.x2 - w.x1) * 180) / Math.PI;

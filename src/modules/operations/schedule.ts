@@ -1,3 +1,4 @@
+import { pad2 } from "@/lib/utils";
 /**
  * Company schedule in the Operations room: internal meetings, appointments, trips outside the office
  * (client visits, suppliers, government offices) and interviews. Demo data until the screens are wired
@@ -60,8 +61,7 @@ export function conflicts(items: ScheduleItem[]) {
 export function demoSchedule(today = new Date()): ScheduleItem[] {
   const day = (offset: number, time: string) => {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${time}`;
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${time}`;
   };
   return [
     {

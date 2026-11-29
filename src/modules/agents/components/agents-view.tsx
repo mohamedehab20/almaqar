@@ -18,7 +18,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useEscape, useNotice, useServerState } from "@/lib/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
@@ -59,22 +60,11 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
   const locale = useLocale() as "ar" | "en";
   const router = useRouter();
   const [busy, startTransition] = useTransition();
-  const [agents, setAgents] = useState(data);
-  const [source, setSource] = useState(data);
-  if (data !== source) {
-    setSource(data);
-    setAgents(data);
-  }
+  const [agents, setAgents] = useServerState(data);
   const [filter, setFilter] = useState<Filter>("all");
   const [assigning, setAssigning] = useState<Agent | null>(null);
   const [adding, setAdding] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const [notice, setNotice] = useNotice();
 
   const errorText = (code: string) => (code === "forbidden" || code === "invalid" ? t(`errors.${code}`) : tErr(code));
   /** Demo: apply `local` right away. Signed in: run the action, then put the saved agent in place. */
@@ -293,11 +283,7 @@ function AddDialog({ templates, busy, onClose, onAdd }: { templates: Agent[]; bu
   const t = useTranslations("agents");
   const locale = useLocale() as "ar" | "en";
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
@@ -356,11 +342,7 @@ function AssignDialog({ agent, busy, onClose, onSubmit }: { agent: Agent; busy: 
   const [task, setTask] = useState("");
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
