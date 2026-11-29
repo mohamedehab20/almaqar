@@ -18,7 +18,7 @@ const inputClass = "h-10 w-full rounded-sm bg-surface-container-lowest px-3 text
  */
 export function ProfitabilitySettingsForm({ companyId, settings, demo }: { companyId: string; settings: ProfitSettings; demo: boolean }) {
   const t = useTranslations("profitability.settings");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const [message, setMessage] = useState<string | null>(null);
   const { run, pending } = useActionRunner({ companyId: demo ? null : companyId, notify: setMessage, errorText: tErr });
   const [draft, setDraft] = useState(settings);

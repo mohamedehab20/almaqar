@@ -53,7 +53,7 @@ export function WorkflowsSection(props: WorkflowsSectionProps) {
 
 function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, companyId, initialRunId, initialWorkflowId, onNotice }: WorkflowsSectionProps) {
   const t = useTranslations("automation.workflows");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const runner = useActionRunner({ companyId, notify: onNotice, errorText: tErr });
   const { pending } = runner;

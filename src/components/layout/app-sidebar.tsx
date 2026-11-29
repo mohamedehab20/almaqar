@@ -32,6 +32,7 @@ import { useState } from "react";
 import { useNotice } from "@/lib/hooks";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { isComingSoon } from "@/lib/rooms";
 import { ROOM_VIEW } from "@/modules/permissions/catalog";
 
 type NavItem = { key: string; icon: LucideIcon; href?: string };
@@ -78,17 +79,19 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
         { key: "operations", icon: Workflow, href: `${base}/operations` },
         { key: "automation", icon: Zap, href: `${base}/automation` },
         { key: "accounts", icon: Banknote },
-        { key: "sales", icon: TrendingUp }, // coming soon (page kept, closed in its layout)
+        { key: "sales", icon: TrendingUp, href: `${base}/sales` },
         { key: "marketing", icon: Megaphone, href: `${base}/marketing` },
         { key: "analytics", icon: ChartColumn, href: `${base}/analytics` },
-        { key: "agents", icon: BriefcaseBusiness }, // coming soon (page kept, closed in its layout)
+        { key: "agents", icon: BriefcaseBusiness, href: `${base}/agents` },
         { key: "archive", icon: Archive },
         { key: "meetings", icon: DoorOpen, href: `${base}/meetings` },
         { key: "tasks", icon: CircleCheck, href: `${base}/meetings?tab=tasks` },
         { key: "permissions", icon: ShieldCheck, href: `${base}/permissions` },
       ],
     },
-  ].map((group) => ({ ...group, children: group.children.filter(visible) }));
+  ]
+    // Closed rooms (src/lib/rooms.ts) lose their link and show "coming soon"
+    .map((group) => ({ ...group, children: group.children.filter(visible).map((child) => (isComingSoon(child.key) ? { ...child, href: undefined } : child)) }));
 
   // A group starts open when the current page is one of its children
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>

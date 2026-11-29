@@ -59,7 +59,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
   const t = useTranslations("clientPortal");
   const tp = useTranslations("marketing.portal");
   const tm = useTranslations("marketing");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const router = useRouter();
   const [pending, startTransition] = useTransition();

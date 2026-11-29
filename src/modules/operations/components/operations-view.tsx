@@ -23,7 +23,7 @@ import { WorkflowsTable } from "./workflows-table";
  */
 export function OperationsView({ data, companyId }: { data: OperationsData; companyId: string | null }) {
   const t = useTranslations("ops");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const [category, setCategory] = useState<OpsCategory | "all">("all");
   const [notice, setNotice] = useNotice();
   const { runLocal, pending } = useActionRunner({

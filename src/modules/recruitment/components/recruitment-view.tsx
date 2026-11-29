@@ -77,7 +77,7 @@ type NewCandidate = { jobId: string; name: string; email: string; phone: string;
  */
 export function RecruitmentView({ data, companyId, companySlug }: { data: RecruitmentData; companyId: string | null; companySlug: string }) {
   const t = useTranslations("recruitment");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
 
   const [state, setState] = useServerState(data);

@@ -41,7 +41,7 @@ const priorityRank: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 
  */
 export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) {
   const t = useTranslations("ops.tasks");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const Forward = locale === "ar" ? ArrowLeft : ArrowRight;
   const Backward = locale === "ar" ? ArrowRight : ArrowLeft;

@@ -97,7 +97,7 @@ type Draft = {
 export function ClientPortalView({ data, companyId, companySlug }: { data: ClientPortalData; companyId: string | null; companySlug: string }) {
   const t = useTranslations("clientsPortal");
   const tNav = useTranslations("app.nav");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
 
   const [state, setState] = useServerState(data);

@@ -45,7 +45,7 @@ const uniqueId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().to
  */
 export function AutomationView({ data, companyId }: { data: AutomationData; companyId: string | null }) {
   const t = useTranslations("automation");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const members = data.people;

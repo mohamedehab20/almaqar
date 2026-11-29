@@ -23,6 +23,8 @@
   - `useEscape(onClose)` for dialogs.
   - `useDateFormat(options)` for dates with Latin digits.
 - Small math lives in `src/lib/utils.ts`: `clamp`, `roundTo`, `pad2`.
+- Error messages for server codes come from `useTranslations("errors")`. Add a room-specific message only where it says more (pass it in `errors` on the step).
+- To open or close a room as "coming soon", edit `COMING_SOON_ROOMS` in `src/lib/rooms.ts`, and nothing else.
 - **Every action on a screen goes through `useActionRunner`** (`src/lib/action-runner.ts`):
   - Write `{ check, save, demo, apply, success }` once.
   - Never write `if (demo)` or `companyId === null` in an action.

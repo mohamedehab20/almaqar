@@ -94,7 +94,7 @@ export function HoursView({
   hrHref: string;
 }) {
   const t = useTranslations("hours");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
 
   const [state, setState] = useServerState(data);

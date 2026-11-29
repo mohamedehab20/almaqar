@@ -14,6 +14,13 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 5/7: one list of closed rooms; shared error messages
+- **Closed rooms** are listed once, in `COMING_SOON_ROOMS` (`src/lib/rooms.ts`). The proxy, the sidebar and the rooms' layouts all read it. Opening Sales or Al Jarab now means removing its name from that list. Before, it took four edits.
+- **New `errors` namespace** with a message for every server error code. 19 screens use it instead of `auth.errors`.
+- **Bug fixed:** a missing permission used to show «الحساب ده مش عضو في الشركة صاحبة الكود ده.», and `conflict` talked about an email. Both now say what happened. The sign-in forms keep their own wording.
+
+Files: `src/lib/rooms.ts`, `src/proxy.ts`, `app-sidebar.tsx`, `sales/layout.tsx`, `agents/layout.tsx`, `messages/{ar,en}.json`, and 19 screens.
+
 ### 2026-11-29 — Architecture 4/7: one code path for the demo and a real company
 No visible change for users.
 - **Before:** every action on 15 screens had two branches (`if (demo) {…} else {…}`), and a private `run` / `save` copy per screen.

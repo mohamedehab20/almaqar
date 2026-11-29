@@ -1,7 +1,9 @@
 import { redirect } from "@/i18n/navigation";
+import { isComingSoon } from "@/lib/rooms";
 
-/** Coming soon: src/proxy.ts sends this URL back to the main hall; this is the fallback if it is reached anyway. */
-export default async function RoomLayout({ params }: LayoutProps<"/[locale]/c/[companySlug]/agents">) {
+/** Closed while "agents" is in COMING_SOON_ROOMS (src/lib/rooms.ts); the proxy normally redirects first. */
+export default async function RoomLayout({ children, params }: LayoutProps<"/[locale]/c/[companySlug]/agents">) {
   const { locale, companySlug } = await params;
-  redirect({ href: `/c/${companySlug}`, locale });
+  if (isComingSoon("agents")) redirect({ href: `/c/${companySlug}`, locale });
+  return children;
 }

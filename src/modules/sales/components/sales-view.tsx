@@ -26,7 +26,7 @@ const typeStyle: Record<OrderType, { className: string; icon: LucideIcon }> = {
 /** `companyId` null = the public demo (changes stay in the browser). */
 export function SalesView({ data, companyId }: { data: SalesData; companyId: string | null }) {
   const t = useTranslations("sales");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const [state, setState] = useServerState(data);
   const { orders } = state;

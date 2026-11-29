@@ -56,7 +56,7 @@ const iconKey = (agent: Agent) => (agent.id in icons ? agent.id : templates.find
  */
 export function AgentsView({ data, companyId }: { data: Agent[]; companyId: string | null }) {
   const t = useTranslations("agents");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const [agents, setAgents] = useServerState(data);
   const [filter, setFilter] = useState<Filter>("all");

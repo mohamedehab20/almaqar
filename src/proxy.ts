@@ -3,12 +3,11 @@ import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 import { COMPANY_PATH, GUEST_COOKIE } from "./lib/guest";
+import { comingSoonPath } from "./lib/rooms";
 
 const handleI18n = createMiddleware(routing);
 const DEMO_SLUG = "demo";
 
-/** Rooms marked "coming soon" in the sidebar: their URLs go back to the main hall (the pages stay in the code). */
-const COMING_SOON_ROOM = /^(\/en)?\/c\/([^/]+)\/(sales|agents)(\/.*)?$/;
 
 /** Locale routing for pages only; API routes and Clerk's proxy path are left alone. */
 function route(request: NextRequest, userId: string | null = null) {
@@ -22,8 +21,9 @@ function route(request: NextRequest, userId: string | null = null) {
     login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);
   }
-  const soon = pathname.match(COMING_SOON_ROOM);
-  if (soon) return NextResponse.redirect(new URL(`${soon[1] ?? ""}/c/${soon[2]}`, request.url));
+  // Rooms closed as "coming soon" (src/lib/rooms.ts) go back to the main hall; their pages stay in the code
+  const soon = comingSoonPath(pathname);
+  if (soon) return NextResponse.redirect(new URL(`${soon.locale}/c/${soon.slug}`, request.url));
   return handleI18n(request);
 }
 

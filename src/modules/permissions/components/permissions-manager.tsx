@@ -29,7 +29,7 @@ type Override = { key: PermissionKey; effect: "grant" | "deny"; departmentIds: S
 /** Owner → permissions: roles (what each role may do) and members (their role and personal exceptions). */
 export function PermissionsManager({ overview, demo }: { overview: PermissionsOverview; demo: boolean }) {
   const t = useTranslations("permissions");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const lang = useLocale() as "ar" | "en";
   const [message, setMessage] = useState<string | null>(null);
   const { run, pending } = useActionRunner({

@@ -31,7 +31,7 @@ const size = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toF
 /** Files, as thumbnails (images) or links; opens through a fresh signed link when the page has none. */
 export function FileList({ files, onNotice }: { files: ApprovalFile[]; onNotice: (m: string) => void }) {
   const t = useTranslations("approvals");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const open = async (f: ApprovalFile) => {
     if (f.url) return window.open(f.url, "_blank", "noopener");
     const res = await getAttachmentUrl({ path: f.path });
@@ -69,7 +69,7 @@ export function FileList({ files, onNotice }: { files: ApprovalFile[]; onNotice:
  */
 export function ApprovalsSection({ data, companyId, onNotice }: { data: ApprovalsData; companyId: string | null; onNotice: (m: string) => void }) {
   const t = useTranslations("approvals");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const { runLocal: run, pending } = useActionRunner({
     companyId,

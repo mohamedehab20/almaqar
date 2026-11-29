@@ -71,7 +71,7 @@ const localToday = () => {
  */
 export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; companyId: string | null; hrHref: string }) {
   const t = useTranslations("leave");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
 
   // Local copy: the demo changes it directly; a real company gets fresh data from the server after each save

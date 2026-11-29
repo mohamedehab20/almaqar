@@ -36,7 +36,7 @@ const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter(
 export function NotesSection({ notes: initial, meId, people: members, departments, operations, companyId, onNotice }: NotesSectionProps) {
   const t = useTranslations("ops.notes");
   const tApp = useTranslations("approvals");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const [notes, setNotes] = useServerState<Note[]>(initial);
   const { run, runLocal, pending } = useActionRunner({

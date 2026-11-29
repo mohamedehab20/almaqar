@@ -74,7 +74,7 @@ export function MarketingView({
   companyId?: string | null;
 }) {
   const t = useTranslations("marketing");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const [ideas, setIdeas] = useServerState<Idea[]>(data.ideas);
   const [realBriefs, setRealBriefs] = useServerState<Brief[]>(data.briefs);

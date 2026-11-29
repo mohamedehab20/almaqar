@@ -83,7 +83,7 @@ function Switch({ on, disabled, label, onChange }: { on: boolean; disabled?: boo
 export function DepartmentsView({ data, companyId, companySlug }: { data: DepartmentsData; companyId: string | null; companySlug: string }) {
   const t = useTranslations("departments");
   const tNav = useTranslations("app.nav");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
 
   const [state, setState] = useServerState(data);

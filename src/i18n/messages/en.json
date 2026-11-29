@@ -2434,5 +2434,18 @@
         "text": "A task counts in its assignee's department today. When someone moves, their tasks move with them."
       }
     }
+  },
+  "errors": {
+    "unauthorized": "Please sign in first.",
+    "forbidden": "You don't have permission to do this. Ask the owner in Permissions.",
+    "invalid": "Check what you entered and try again.",
+    "not_found": "We couldn't find that. It may have been deleted.",
+    "conflict": "Something with the same details already exists.",
+    "plan_limit": "You reached the free plan limit. Upgrade to continue.",
+    "overlap": "This clashes with another request on the same days.",
+    "insufficient_balance": "Not enough balance left.",
+    "not_configured": "Saving isn't enabled on this server yet, so nothing was saved.",
+    "auth_failed": "Wrong email or password.",
+    "server_error": "Something went wrong. Please try again shortly."
   }
 }

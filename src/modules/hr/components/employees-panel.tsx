@@ -59,7 +59,7 @@ type Invite = { name: string; email: string; phone?: string };
 
 export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRole, employees, departments, roles, canInvite, canRemove }: EmployeesPanelProps) {
   const t = useTranslations("hr.employees");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const lang = useLocale() as "ar" | "en";
   const router = useRouter();
   const [pending, startTransition] = useTransition();

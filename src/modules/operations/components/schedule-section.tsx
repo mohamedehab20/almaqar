@@ -57,7 +57,7 @@ const localDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pa
  */
 export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionProps) {
   const t = useTranslations("ops.schedule");
-  const tErr = useTranslations("auth.errors");
+  const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const { meId, members, clients } = board;
   const [[today, tomorrow]] = useState(() => [localDay(new Date()), localDay(new Date(Date.now() + 86_400_000))]);
