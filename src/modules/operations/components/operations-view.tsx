@@ -2,9 +2,9 @@
 
 import { CalendarClock, ChartColumn, ChevronDown, ListTodo, Plus, ScrollText, StickyNote } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useNotice, useServerState } from "@/lib/hooks";
-import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { startOperation } from "../actions";
 import type { OpsCategory, WorkflowRow } from "../model";
@@ -24,10 +24,13 @@ import { WorkflowsTable } from "./workflows-table";
 export function OperationsView({ data, companyId }: { data: OperationsData; companyId: string | null }) {
   const t = useTranslations("ops");
   const tErr = useTranslations("auth.errors");
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [category, setCategory] = useState<OpsCategory | "all">("all");
   const [notice, setNotice] = useNotice();
+  const { runLocal, pending } = useActionRunner({
+    companyId,
+    notify: setNotice,
+    errorText: (code) => (code === "forbidden" ? t("add.forbidden") : tErr(code)),
+  });
   const [allRows, setAllRows] = useServerState<WorkflowRow[]>(data.rows);
   const [adding, setAdding] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
@@ -44,38 +47,33 @@ export function OperationsView({ data, companyId }: { data: OperationsData; comp
   const countOf = (key: OpsCategory) => (data.counts[key] ?? 0) + allRows.filter((r) => r.category === key).length - data.rows.filter((r) => r.category === key).length;
   const total = OPS_CATEGORIES.reduce((sum, key) => sum + countOf(key), 0);
 
-  const addOperation = ({ name, category: newCategory, nature }: NewOperation) => {
-    const done = () => {
-      setAdding(false);
-      setCategory("all");
-      setNotice(t("add.added", { name }));
-    };
-    if (companyId) {
-      startTransition(async () => {
-        const res = await startOperation({ companyId, subject: { ar: name, en: name }, category: newCategory, nature });
-        if (!res.ok) return setNotice(res.error === "forbidden" ? t("add.forbidden") : tErr(res.error));
-        done();
-        router.refresh();
-      });
-      return;
-    }
-    const me = data.people.find((m) => m.id === data.meId);
-    const both = (text: string) => ({ ar: text, en: text });
-    const row: WorkflowRow = {
-      id: `new-${Date.now()}`,
-      code: `OP-${1048 + allRows.length - data.rows.length}`,
-      category: newCategory,
-      title: both(name),
-      categoryLabel: both(t(`tabs.${newCategory}`)),
-      owner: { name: me?.name ?? both("—"), role: me?.title ?? both("") },
-      step: { title: both(t("add.firstStep")), by: both(t("add.firstStepBy")), tone: "muted" },
-      nature,
-      deciders: nature === "human" ? [(me?.name[locale] ?? "—").charAt(0)] : both(t("add.noHuman")),
-      status: nature === "human" ? "pending" : "processing",
-    };
-    setAllRows((prev) => [row, ...prev]);
-    done();
-  };
+  const addOperation = ({ name, category: newCategory, nature }: NewOperation) =>
+    void runLocal(
+      // The demo adds the row itself; a company's row comes back with the reloaded log
+      () => {
+        const me = data.people.find((m) => m.id === data.meId);
+        const both = (text: string) => ({ ar: text, en: text });
+        const row: WorkflowRow = {
+          id: `new-${Date.now()}`,
+          code: `OP-${1048 + allRows.length - data.rows.length}`,
+          category: newCategory,
+          title: both(name),
+          categoryLabel: both(t(`tabs.${newCategory}`)),
+          owner: { name: me?.name ?? both("—"), role: me?.title ?? both("") },
+          step: { title: both(t("add.firstStep")), by: both(t("add.firstStepBy")), tone: "muted" },
+          nature,
+          deciders: nature === "human" ? [(me?.name[locale] ?? "—").charAt(0)] : both(t("add.noHuman")),
+          status: nature === "human" ? "pending" : "processing",
+        };
+        setAllRows((prev) => [row, ...prev]);
+      },
+      () => startOperation({ companyId: companyId!, subject: { ar: name, en: name }, category: newCategory, nature }),
+      t("add.added", { name }),
+      () => {
+        setAdding(false);
+        setCategory("all");
+      },
+    );
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">

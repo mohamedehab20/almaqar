@@ -1,5 +1,4 @@
 "use client";
-
 import {
   ArrowRight,
   Building2,
@@ -27,13 +26,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useDateFormat, useNotice, useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
+
 import { ROOMS } from "@/modules/departments/rooms";
 import { regenerateInviteCode } from "@/modules/marketing/actions";
 import { createInvoice, markInvoicePaid } from "@/modules/profitability/actions";
@@ -99,9 +99,6 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
   const tNav = useTranslations("app.nav");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [pending, startTransition] = useTransition();
 
   const [state, setState] = useServerState(data);
   const [filter, setFilter] = useState<OwnerValue | "all">("all");
@@ -115,20 +112,8 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
   const timeZone = useTimeZone();
   const fmt = useDateFormat({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
 
-  function run(local: () => void, remote: () => Promise<ActionResult<unknown>>, success: string, after?: () => void) {
-    if (demo) {
-      local();
-      after?.();
-      return setNotice(success);
-    }
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) return setNotice(tErr(result.error));
-      after?.();
-      setNotice(success);
-      router.refresh();
-    });
-  }
+  const runner = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
+  const { runLocal: run, pending, demo } = runner;
 
   const save = (client: PortalClient | null, d: Draft) => {
     const input: ClientInput & { name: string } = {
@@ -208,14 +193,12 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
     const message = t("invite.message", { name: c.contactName || c.name, company: state.companyName[locale] || state.companyName.ar, link: inviteLink(c), code: c.inviteCode ?? "" });
     window.open(`https://wa.me/${phone ?? ""}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
-  const inviteByEmail = (c: PortalClient) => {
-    if (demo) return setNotice(t("invite.emailed", { email: c.contactEmail ?? "" }));
-    startTransition(async () => {
-      const res = await sendPortalInviteEmail({ clientId: c.id, locale });
-      if (!res.ok) return setNotice(tErr(res.error));
-      setNotice(res.data.emailed ? t("invite.emailed", { email: c.contactEmail ?? "" }) : t("invite.emailFailed"));
+  const inviteByEmail = (c: PortalClient) =>
+    void runner.run({
+      save: () => sendPortalInviteEmail({ clientId: c.id, locale }),
+      demo: () => ({ emailed: true }),
+      success: (res) => (res.emailed ? t("invite.emailed", { email: c.contactEmail ?? "" }) : t("invite.emailFailed")),
     });
-  };
 
   const renewCode = (c: PortalClient) =>
     run(

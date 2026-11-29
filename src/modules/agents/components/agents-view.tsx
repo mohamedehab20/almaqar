@@ -18,11 +18,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useEscape, useNotice, useServerState } from "@/lib/hooks";
-import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
 import { createAgent, queueTask, setAgentStatus } from "../actions";
 import { readyAgents as templates } from "../catalog";
 import { type Agent, type AgentKind, type AgentStatus } from "../model";
@@ -59,54 +58,45 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
   const t = useTranslations("agents");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [busy, startTransition] = useTransition();
   const [agents, setAgents] = useServerState(data);
   const [filter, setFilter] = useState<Filter>("all");
   const [assigning, setAssigning] = useState<Agent | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useNotice();
-
-  const errorText = (code: string) => (code === "forbidden" || code === "invalid" ? t(`errors.${code}`) : tErr(code));
-  /** Demo: apply `local` right away. Signed in: run the action, then put the saved agent in place. */
-  const run = (local: Agent, remote: () => Promise<ActionResult<Agent>>, success: string, after?: () => void) => {
-    const put = (saved: Agent) => setAgents((prev) => (prev.some((a) => a.id === saved.id) ? prev.map((a) => (a.id === saved.id ? saved : a)) : [...prev, saved]));
-    if (companyId === null) {
-      put(local);
-      after?.();
-      return setNotice(success);
-    }
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) return setNotice(errorText(result.error));
-      put(result.data);
-      after?.();
-      setNotice(success);
-      router.refresh();
-    });
-  };
+  const { run, pending: busy } = useActionRunner({
+    companyId,
+    notify: setNotice,
+    errorText: (code) => (code === "forbidden" || code === "invalid" ? t(`errors.${code}`) : tErr(code)),
+  });
+  /** Puts a saved agent in its place (or at the end when it is new). */
+  const put = (saved: Agent) => setAgents((prev) => (prev.some((a) => a.id === saved.id) ? prev.map((a) => (a.id === saved.id ? saved : a)) : [...prev, saved]));
 
   const togglePaused = (agent: Agent) => {
     const status: AgentStatus = agent.status === "paused" ? (agent.queue > 0 ? "busy" : "active") : "paused";
-    run(
-      { ...agent, status },
-      () => setAgentStatus({ agentId: agent.id, status }),
-      t(status === "paused" ? "notices.paused" : "notices.resumed", { name: agent.name[locale] }),
-    );
+    void run({
+      save: () => setAgentStatus({ agentId: agent.id, status }),
+      demo: () => ({ ...agent, status }),
+      apply: put,
+      success: t(status === "paused" ? "notices.paused" : "notices.resumed", { name: agent.name[locale] }),
+    });
   };
 
   const assign = (agent: Agent, task: string) =>
-    run(
-      { ...agent, queue: agent.queue + 1, status: agent.status === "paused" ? "paused" : "busy" },
-      () => queueTask({ agentId: agent.id, task }),
-      t("notices.assigned", { name: agent.name[locale], task: task.length > 40 ? `${task.slice(0, 40)}…` : task }),
-      () => setAssigning(null),
-    );
+    void run({
+      // Same rule as the server (agents/service.ts queueTask): a paused agent takes no tasks
+      check: () => (agent.status === "paused" ? "invalid" : null),
+      save: () => queueTask({ agentId: agent.id, task }),
+      demo: () => ({ ...agent, queue: agent.queue + 1, status: "busy" as const }),
+      apply: (saved) => {
+        put(saved);
+        setAssigning(null);
+      },
+      success: t("notices.assigned", { name: agent.name[locale], task: task.length > 40 ? `${task.slice(0, 40)}…` : task }),
+    });
 
   const add = (template: Agent) =>
-    run(
-      { ...template, id: `new-${Date.now()}`, status: "active", tasksDone: 0, queue: 0 },
-      () =>
+    void run({
+      save: () =>
         createAgent({
           companyId: companyId!,
           kind: template.kind,
@@ -116,9 +106,13 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
           skills: template.skills,
           area: template.area,
         }),
-      t("notices.added", { name: template.name[locale] }),
-      () => setAdding(false),
-    );
+      demo: () => ({ ...template, id: `new-${Date.now()}`, status: "active" as const, tasksDone: 0, queue: 0 }),
+      apply: (saved) => {
+        put(saved);
+        setAdding(false);
+      },
+      success: t("notices.added", { name: template.name[locale] }),
+    });
   const missing = templates.filter((tpl) => !agents.some((a) => a.name.en === tpl.name.en));
 
   const sections = (["general", "specialist"] as const).filter((kind) => filter === "all" || filter === kind);

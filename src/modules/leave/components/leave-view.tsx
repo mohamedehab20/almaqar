@@ -1,5 +1,4 @@
 "use client";
-
 import {
   ArrowRight,
   CalendarDays,
@@ -19,14 +18,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useDateFormat, useNotice, useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
+
 import { cancelLeave, decideLeave, requestLeave, saveLeaveSettings, setLeaveAllowance } from "../actions";
 import {
   allowanceOf,
@@ -73,9 +73,6 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
   const t = useTranslations("leave");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [pending, startTransition] = useTransition();
 
   // Local copy: the demo changes it directly; a real company gets fresh data from the server after each save
   const [state, setState] = useServerState(data);
@@ -89,21 +86,7 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
   const errorText = (code: string) => (["overlap", "insufficient_balance", "invalid", "forbidden"].includes(code) ? t(`errors.${code}`) : tErr(code));
 
   /** Runs a change: locally in the demo, through the server otherwise. */
-  function run(local: () => string | null, remote: () => Promise<ActionResult<unknown>>, success: string, after?: () => void) {
-    if (demo) {
-      const problem = local();
-      if (problem) return setNotice(errorText(problem));
-      after?.();
-      return setNotice(success);
-    }
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) return setNotice(errorText(result.error));
-      after?.();
-      setNotice(success);
-      router.refresh();
-    });
-  }
+  const { runLocal: run, pending, demo } = useActionRunner({ companyId, notify: setNotice, errorText: errorText });
 
   const actions = {
     request(input: { type: LeaveType; startsOn: string; endsOn: string; reason: string }, after: () => void) {

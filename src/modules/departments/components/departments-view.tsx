@@ -1,5 +1,4 @@
 "use client";
-
 import {
   Archive,
   ArrowRight,
@@ -25,13 +24,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useNotice, useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
+
 import type { DepartmentColor } from "@/modules/company/model";
 import { createDepartment, deleteDepartment, updateDepartment } from "@/modules/company/actions";
 import { setRoom } from "../actions";
@@ -85,27 +85,13 @@ export function DepartmentsView({ data, companyId, companySlug }: { data: Depart
   const tNav = useTranslations("app.nav");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [pending, startTransition] = useTransition();
 
   const [state, setState] = useServerState(data);
   const [notice, setNotice] = useNotice();
 
   const memberName = (id: string | null) => (id ? (state.members.find((m) => m.id === id)?.name[locale] ?? "—") : null);
 
-  function run(local: () => void, remote: () => Promise<ActionResult<unknown>>, success: string) {
-    if (demo) {
-      local();
-      return setNotice(success);
-    }
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) return setNotice(tErr(result.error));
-      setNotice(success);
-      router.refresh();
-    });
-  }
+  const { runLocal: run, pending, demo } = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
 
   const updateRoom = (room: Room, change: { enabled?: boolean; managerId?: string | null }) =>
     run(

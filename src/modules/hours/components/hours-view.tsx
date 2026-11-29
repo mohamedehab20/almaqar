@@ -1,5 +1,4 @@
 "use client";
-
 import {
   AlarmClock,
   ArrowRight,
@@ -21,14 +20,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useNotice, useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
+
 import {
   addWorkSession,
   clockIn,
@@ -96,9 +96,6 @@ export function HoursView({
   const t = useTranslations("hours");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [pending, startTransition] = useTransition();
 
   const [state, setState] = useServerState(data);
 
@@ -120,26 +117,8 @@ export function HoursView({
   const summaryOf = (memberId: string) =>
     summarizeMonth(memberId, state.month, live);
 
-  function run(
-    local: () => string | null,
-    remote: () => Promise<ActionResult<unknown>>,
-    success: string,
-    after?: () => void,
-  ) {
-    if (demo) {
-      const problem = local();
-      if (problem) return setNotice(errorText(problem));
-      after?.();
-      return setNotice(success);
-    }
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) return setNotice(errorText(result.error));
-      after?.();
-      setNotice(success);
-      router.refresh();
-    });
-  }
+  const router = useRouter();
+  const { runLocal: run, pending, demo } = useActionRunner({ companyId, notify: setNotice, errorText: errorText });
 
   const actions: Actions = {
     clockIn() {

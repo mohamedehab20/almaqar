@@ -23,6 +23,11 @@
   - `useEscape(onClose)` for dialogs.
   - `useDateFormat(options)` for dates with Latin digits.
 - Small math lives in `src/lib/utils.ts`: `clamp`, `roundTo`, `pad2`.
+- **Every action on a screen goes through `useActionRunner`** (`src/lib/action-runner.ts`):
+  - Write `{ check, save, demo, apply, success }` once.
+  - Never write `if (demo)` or `companyId === null` in an action.
+  - Never call `startTransition` + `router.refresh()` by hand.
+  - Files: `uploadFiles` from `files/upload.ts`.
 - **A page reads its data with one room loader** (`queries.ts` → one `withUser` → service functions with the same `ctx`).
   - Get the company and the caller's permissions from `getCompanyContext(slug)`. Don't query them again.
   - Don't call several queries from a page.

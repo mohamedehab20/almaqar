@@ -19,10 +19,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
-import { useRouter } from "@/i18n/navigation";
+
 import { cn, pad2 } from "@/lib/utils";
 import { zonedToUtc } from "@/modules/hours/calc";
 import type { ActionResult } from "@/server/action";
@@ -58,12 +59,11 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const t = useTranslations("ops.schedule");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [, startTransition] = useTransition();
   const { meId, members, clients } = board;
   const [[today, tomorrow]] = useState(() => [localDay(new Date()), localDay(new Date(Date.now() + 86_400_000))]);
   const [source, setSource] = useState(board);
   const [items, setItems] = useState<ScheduleItem[]>(() => (companyId ? board.items : demoSchedule()));
+  const { run } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
   if (companyId && board !== source) {
     setSource(board);
     setItems(board.items);
@@ -104,20 +104,9 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const counts = scheduleKinds.map((k) => [k, items.filter((i) => i.kind === k && i.status === "scheduled" && i.startsAt.slice(0, 10) >= today).length] as const);
 
   /** Shown at once; a real company then saves it and puts it back if the server says no. */
-  function save(change: (prev: ScheduleItem[]) => ScheduleItem[], remote: () => Promise<ActionResult<unknown>>, success: string) {
-    const before = items;
-    setItems(change);
-    if (!companyId) return onNotice(success);
-    startTransition(async () => {
-      const res = await remote();
-      if (!res.ok) {
-        setItems(before);
-        return onNotice(res.error === "forbidden" ? t("notices.forbidden") : tErr(res.error));
-      }
-      onNotice(success);
-      router.refresh();
-    });
-  }
+  /** Shows the change at once and saves it; if the server says no, the page reloads the saved schedule. */
+  const save = (change: (prev: ScheduleItem[]) => ScheduleItem[], remote: () => Promise<ActionResult<unknown>>, success: string) =>
+    void run<unknown>({ optimistic: () => setItems(change), save: remote, demo: () => null, success });
 
   const setStatus = (item: ScheduleItem, status: ScheduleItem["status"]) =>
     save((prev) => prev.map((i) => (i.id === item.id ? { ...i, status } : i)), () => updateScheduleItem({ itemId: item.id, status }), t(`notices.${status}`, { title: item.title }));

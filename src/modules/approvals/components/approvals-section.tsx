@@ -2,15 +2,17 @@
 
 import { Check, FileText, Gavel, ImageIcon, Inbox, Paperclip, Send, Stamp, Undo2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
+import type { ErrorCode } from "@/server/errors";
 import { useDateFormat, useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { useRouter } from "@/i18n/navigation";
+
 import { cn } from "@/lib/utils";
 import { getAttachmentUrl } from "@/modules/files/actions";
-import { MAX_FILE_BYTES, uploadFile } from "@/modules/files/upload";
+import { MAX_FILE_BYTES, uploadErrorText, uploadFiles } from "@/modules/files/upload";
 import { useTimeZone } from "@/lib/time-zone";
 import { cancelApproval, decideApproval, requestApproval } from "../actions";
 import type { Approval, ApprovalFile, ApprovalKind, ApprovalsData, ApprovalStatus } from "../service";
@@ -69,9 +71,11 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
   const t = useTranslations("approvals");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [pending, startTransition] = useTransition();
+  const { runLocal: run, pending } = useActionRunner({
+    companyId,
+    notify: onNotice,
+    errorText: (code) => uploadErrorText(code, t) ?? tErr(code),
+  });
 
   const [state, setState] = useServerState(data);
   const [view, setView] = useState<"toMe" | "mine" | "all">("toMe");
@@ -93,78 +97,54 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
 
   const decide = (a: Approval, decision: "approved" | "rejected") => {
     const text = note.trim();
-    const done = () => {
-      setDeciding(null);
-      setNote("");
-      onNotice(t(decision === "approved" ? "notices.approved" : "notices.rejected"));
-    };
-    if (demo) {
-      patch(a.id, { status: decision, decisionNote: text || null, decidedAt: new Date().toISOString() });
-      return done();
-    }
-    startTransition(async () => {
-      const res = await decideApproval({ approvalId: a.id, decision, note: text || null });
-      if (!res.ok) return onNotice(tErr(res.error));
-      done();
-      router.refresh();
-    });
+    void run(
+      () => patch(a.id, { status: decision, decisionNote: text || null, decidedAt: new Date().toISOString() }),
+      () => decideApproval({ approvalId: a.id, decision, note: text || null }),
+      t(decision === "approved" ? "notices.approved" : "notices.rejected"),
+      () => {
+        setDeciding(null);
+        setNote("");
+      },
+    );
   };
 
-  const cancel = (a: Approval) => {
-    if (demo) {
-      patch(a.id, { status: "cancelled" });
-      return onNotice(t("notices.cancelled"));
-    }
-    startTransition(async () => {
-      const res = await cancelApproval({ approvalId: a.id });
-      if (!res.ok) return onNotice(tErr(res.error));
-      onNotice(t("notices.cancelled"));
-      router.refresh();
-    });
-  };
+  const cancel = (a: Approval) => void run(() => patch(a.id, { status: "cancelled" }), () => cancelApproval({ approvalId: a.id }), t("notices.cancelled"));
 
-  const submit = (input: { approverId: string; kind: ApprovalKind; title: string; details: string; dueOn: string; files: File[] }) => {
-    if (demo) {
-      const attachments = input.files.map((f) => ({ path: `local/${f.name}`, name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) }));
-      setState((s) => ({
-        ...s,
-        approvals: [
-          {
-            id: `demo-${Date.now()}`,
-            requesterId: s.meId,
-            approverId: input.approverId,
-            kind: input.kind,
-            title: input.title.trim(),
-            details: input.details.trim() || null,
-            dueOn: input.dueOn || null,
-            attachments,
-            status: "pending",
-            decisionNote: null,
-            decidedAt: null,
-            createdAt: new Date().toISOString(),
-          },
-          ...s.approvals,
-        ],
-      }));
-      setAsking(false);
-      setView("mine");
-      return onNotice(t("notices.sent", { name: nameOf(input.approverId) }));
-    }
-    startTransition(async () => {
-      const attachments = [];
-      for (const f of input.files) {
-        const up = await uploadFile(companyId!, "approvals", f);
-        if (!up.ok) return onNotice(up.error === "not_configured" ? t("notices.storageOff") : t("notices.uploadFailed", { name: f.name }));
-        attachments.push(up.file);
-      }
-      const res = await requestApproval({ companyId: companyId!, approverId: input.approverId, kind: input.kind, title: input.title.trim(), details: input.details.trim() || null, dueOn: input.dueOn || null, attachments });
-      if (!res.ok) return onNotice(tErr(res.error));
-      setAsking(false);
-      setView("mine");
-      onNotice(t("notices.sent", { name: nameOf(input.approverId) }));
-      router.refresh();
-    });
-  };
+  const submit = (input: { approverId: string; kind: ApprovalKind; title: string; details: string; dueOn: string; files: File[] }) =>
+    void run(
+      () => {
+        const attachments = input.files.map((f) => ({ path: `local/${f.name}`, name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) }));
+        setState((s) => ({
+          ...s,
+          approvals: [
+            {
+              id: `demo-${Date.now()}`,
+              requesterId: s.meId,
+              approverId: input.approverId,
+              kind: input.kind,
+              title: input.title.trim(),
+              details: input.details.trim() || null,
+              dueOn: input.dueOn || null,
+              attachments,
+              status: "pending",
+              decisionNote: null,
+              decidedAt: null,
+              createdAt: new Date().toISOString(),
+            },
+            ...s.approvals,
+          ],
+        }));      },
+      async () => {
+        const uploaded = await uploadFiles(companyId!, "approvals", input.files);
+        if (!uploaded.ok) return { ok: false, error: uploaded.error as ErrorCode };
+        return requestApproval({ companyId: companyId!, approverId: input.approverId, kind: input.kind, title: input.title.trim(), details: input.details.trim() || null, dueOn: input.dueOn || null, attachments: uploaded.files });
+      },
+      t("notices.sent", { name: nameOf(input.approverId) }),
+      () => {
+        setAsking(false);
+        setView("mine");
+      },
+    );
 
   return (
     <div className="flex flex-col gap-5">

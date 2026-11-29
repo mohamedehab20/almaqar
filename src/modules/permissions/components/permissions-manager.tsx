@@ -2,14 +2,15 @@
 
 import { Check, Pencil, Plus, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormStatus } from "@/components/ui/form-status";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useRouter } from "@/i18n/navigation";
+
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { assignRole, createRole, deleteRole, renameRole, setMemberOverrides, setRolePermissions } from "../actions";
@@ -30,9 +31,12 @@ export function PermissionsManager({ overview, demo }: { overview: PermissionsOv
   const t = useTranslations("permissions");
   const tErr = useTranslations("auth.errors");
   const lang = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  const { run, pending } = useActionRunner({
+    companyId: demo ? null : overview.companyId,
+    notify: setMessage,
+    errorText: (code) => (code === "forbidden" ? t("errors.forbidden") : tErr(code)),
+  });
   const [tab, setTab] = useState<"roles" | "members">("roles");
 
   // Local copy: the demo edits only this; real changes are saved, then the page refreshes from the server
@@ -42,21 +46,9 @@ export function PermissionsManager({ overview, demo }: { overview: PermissionsOv
 
   const text = (v: Localized) => v[lang] || v.ar || v.en;
 
-  /** Runs a save: in the demo only the local copy changes. */
-  const save = (call: () => Promise<ActionResult<unknown>>, local: () => void, done: string) => {
-    if (demo) {
-      local();
-      setMessage(t("demoSaved"));
-      return;
-    }
-    startTransition(async () => {
-      const result = await call();
-      if (!result.ok) return setMessage(result.error === "forbidden" ? t("errors.forbidden") : tErr(result.error));
-      local();
-      setMessage(done);
-      router.refresh();
-    });
-  };
+  /** Saves a change and shows it on the local copy (in the demo only the local copy changes). */
+  const save = (call: () => Promise<ActionResult<unknown>>, local: () => void, done: string) =>
+    void run<unknown>({ save: call, demo: () => null, apply: local, success: demo ? t("demoSaved") : done });
 
   const updateRole = (id: string, patch: Partial<Role>) =>
     setData((d) => ({ ...d, roles: d.roles.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
@@ -131,18 +123,14 @@ export function PermissionsManager({ overview, demo }: { overview: PermissionsOv
                   const copied = data.roles.find((r) => r.id === copyFrom)?.permissions ?? [];
                   const add = (id: string) =>
                     setData((d) => ({ ...d, roles: [...d.roles, { id, name, systemKey: null, memberCount: 0, permissions: copied }] }));
-                  if (demo) {
-                    add(localId);
-                    setRoleId(localId);
-                    return setMessage(t("demoSaved"));
-                  }
-                  startTransition(async () => {
-                    const result = await createRole({ companyId: data.companyId, name, copyFromRoleId: copyFrom || null });
-                    if (!result.ok) return setMessage(result.error === "forbidden" ? t("errors.forbidden") : tErr(result.error));
-                    add(result.data.id);
-                    setRoleId(result.data.id);
-                    setMessage(t("roleCreated", { name: text(name) }));
-                    router.refresh();
+                  void run({
+                    save: () => createRole({ companyId: data.companyId, name, copyFromRoleId: copyFrom || null }),
+                    demo: () => ({ id: localId }),
+                    apply: (created) => {
+                      add(created.id);
+                      setRoleId(created.id);
+                    },
+                    success: demo ? t("demoSaved") : t("roleCreated", { name: text(name) }),
                   });
                 }}
               />

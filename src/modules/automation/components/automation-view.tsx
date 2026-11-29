@@ -18,14 +18,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEscape, useNotice, useServerState } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "@/i18n/navigation";
+
 import { cn } from "@/lib/utils";
-import { uploadFile } from "@/modules/files/upload";
-import type { ActionResult } from "@/server/action";
+import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
+import type { ErrorCode } from "@/server/errors";
+import { useActionRunner } from "@/lib/action-runner";
+
 import { createFlow, createFlowFromTemplate, createWorkflow, createWorkflowFromTemplate, updateFlow } from "../actions";
 import { templates } from "../templates";
 import { type AutomationFlow } from "../model";
@@ -45,8 +47,6 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
   const t = useTranslations("automation");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [, startTransition] = useTransition();
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const members = data.people;
   const automationStats = data.stats;
@@ -57,66 +57,76 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
   const [workflows, setWorkflows] = useServerState<Workflow[]>(data.workflows);
   const [runs, setRuns] = useServerState<WorkflowRun[]>(data.runs);
 
-  /** A real company: run the action, show the error or the success message, then reload the room's data. */
-  function save<T>(remote: () => Promise<ActionResult<T>>, success: string, after?: (result: T) => void, undo?: () => void) {
-    startTransition(async () => {
-      const res = await remote();
-      if (!res.ok) {
-        undo?.();
-        return setNotice(res.error === "forbidden" ? t("notices.forbidden") : tErr(res.error));
-      }
-      setNotice(success);
-      after?.(res.data);
-      router.refresh();
-    });
-  }
   const [focusWorkflowId, setFocusWorkflowId] = useState<string>();
   const [building, setBuilding] = useState(false);
+  const [notice, setNotice] = useNotice();
+  const { run } = useActionRunner({
+    companyId,
+    notify: setNotice,
+    errorText: (code) => uploadErrorText(code, t) ?? (code === "forbidden" ? t("notices.forbidden") : tErr(code)),
+  });
+  /** Adds a workflow (or keeps the saved one) and opens the workflows section on it. */
+  const showWorkflow = (workflow: Workflow) => {
+    setWorkflows((prev) => (prev.some((w) => w.id === workflow.id) ? prev : [...prev, workflow]));
+    setFocusWorkflowId(workflow.id);
+  };
 
   const applyWorkflowTemplate = (template: WorkflowTemplate) => {
-    if (companyId) {
-      // The template's steps start with the person who adds it; they can be reassigned in the builder later
-      return save(
-        () => createWorkflowFromTemplate({ companyId, templateId: template.id, assigneeIds: template.steps.map(() => data.meId) }),
-        t("templates.workflowAdded", { name: template.name[locale] }),
-        (created) => {
-          setFocusWorkflowId(created.id);
-          setView("workflows");
-        },
-      );
-    }
     const workflowKey = uniqueId("wf");
-    const workflow: Workflow = {
-      id: workflowKey,
-      name: template.name,
-      steps: template.steps.map((step, i) => ({ ...step, id: `${workflowKey}-st-${i}` })),
-    };
-    setWorkflows((prev) => [...prev, workflow]);
-    setFocusWorkflowId(workflow.id);
-    setView("workflows");
-    setNotice(t("templates.workflowAdded", { name: template.name[locale] }));
+    void run<Workflow>({
+      // The template's steps start with the person who adds it; they can be reassigned in the builder later
+      save: () => createWorkflowFromTemplate({ companyId: companyId!, templateId: template.id, assigneeIds: template.steps.map(() => data.meId) }),
+      demo: () => ({ id: workflowKey, name: template.name, steps: template.steps.map((step, i) => ({ ...step, id: `${workflowKey}-st-${i}` })) }),
+      apply: (workflow) => {
+        showWorkflow(workflow);
+        setView("workflows");
+      },
+      success: t("templates.workflowAdded", { name: template.name[locale] }),
+    });
   };
-  const [notice, setNotice] = useNotice();
 
   const activeCount = flows.filter((flow) => flow.enabled).length;
   const toggle = (id: string) => {
-    const before = flows;
     const flow = flows.find((f) => f.id === id);
-    setFlows((prev) => prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f)));
-    if (companyId && flow) save(() => updateFlow({ flowId: id, enabled: !flow.enabled }), t(flow.enabled ? "flows.off" : "flows.on"), undefined, () => setFlows(before));
+    if (!flow) return;
+    void run<unknown>({
+      optimistic: () => setFlows((prev) => prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f))),
+      save: () => updateFlow({ flowId: id, enabled: !flow.enabled }),
+      demo: () => null,
+      success: t(flow.enabled ? "flows.off" : "flows.on"),
+    });
   };
-  const addFlow = (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">, templateId?: string) => {
-    if (companyId) {
-      return save(
-        () =>
-          templateId
-            ? createFlowFromTemplate({ companyId, templateId })
-            : createFlow({ companyId, name: flow.name, trigger: flow.trigger, condition: flow.condition ?? null, action: flow.action }),
-        t("notices.created", { name: flow.name[locale] }),
-      );
-    }
-    setFlows((prev) => [{ ...flow, id: `new-${Date.now()}`, runs: 0, lastRun: { ar: "لسه ما اشتغلش", en: "Not run yet" }, enabled: true }, ...prev]);
-    setNotice(t("notices.created", { name: flow.name[locale] }));
+  const addFlow = (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">, templateId?: string) =>
+    void run<AutomationFlow>({
+      save: () =>
+        templateId
+          ? createFlowFromTemplate({ companyId: companyId!, templateId })
+          : createFlow({ companyId: companyId!, name: flow.name, trigger: flow.trigger, condition: flow.condition ?? null, action: flow.action }),
+      demo: () => ({ ...flow, id: `new-${Date.now()}`, runs: 0, lastRun: { ar: "لسه ما اشتغلش", en: "Not run yet" }, enabled: true }),
+      apply: (created) => setFlows((prev) => [created, ...prev.filter((f) => f.id !== created.id)]),
+      success: t("notices.created", { name: flow.name[locale] }),
+    });
+
+  /** A workflow from the builder: a company uploads its files first, then saves it. */
+  const createBuiltWorkflow = (created: Workflow, files: Map<string, File>) => {
+    setBuilding(false);
+    void run<{ id: string }>({
+      save: async () => {
+        const withFiles = (created.attachments ?? []).filter((a) => files.has(a.id));
+        const uploaded = await uploadFiles(companyId!, "workflows", withFiles.map((a) => files.get(a.id)!));
+        if (!uploaded.ok) return { ok: false, error: uploaded.error as ErrorCode };
+        const attachments = uploaded.files.map((file, i) => ({ id: withFiles[i].id, ...file }));
+        return createWorkflow({ companyId: companyId!, name: created.name, steps: created.steps.map((s) => ({ title: s.title, assigneeId: s.assigneeId })), attachments });
+      },
+      demo: () => created,
+      apply: (saved) => {
+        // The workflows section opens on the new workflow
+        if (saved === created) showWorkflow(created);
+        else setFocusWorkflowId(saved.id);
+        if (view !== "all") setView("workflows");
+      },
+      success: t("workflows.notices.created", { name: created.name[locale] }),
+    });
   };
 
   return (
@@ -198,34 +208,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
             people={members}
             meId={data.meId}
             onClose={() => setBuilding(false)}
-            onCreate={(created, files) => {
-              if (companyId) {
-                setBuilding(false);
-                startTransition(async () => {
-                  const attachments = [];
-                  for (const a of created.attachments ?? []) {
-                    const file = files.get(a.id);
-                    if (!file) continue;
-                    const up = await uploadFile(companyId, "workflows", file);
-                    if (!up.ok) return setNotice(up.error === "not_configured" ? t("notices.storageOff") : t("notices.uploadFailed", { name: file.name }));
-                    attachments.push({ id: a.id, ...up.file });
-                  }
-                  const res = await createWorkflow({ companyId, name: created.name, steps: created.steps.map((s) => ({ title: s.title, assigneeId: s.assigneeId })), attachments });
-                  if (!res.ok) return setNotice(res.error === "forbidden" ? t("notices.forbidden") : tErr(res.error));
-                  setFocusWorkflowId(res.data.id);
-                  if (view !== "all") setView("workflows");
-                  setNotice(t("workflows.notices.created", { name: created.name[locale] }));
-                  router.refresh();
-                });
-                return;
-              }
-              setWorkflows((prev) => [...prev, created]);
-              // The workflows section opens on the new workflow
-              setFocusWorkflowId(created.id);
-              if (view !== "all") setView("workflows");
-              setBuilding(false);
-              setNotice(t("workflows.notices.created", { name: created.name[locale] }));
-            }}
+            onCreate={createBuiltWorkflow}
           />
         )}
 

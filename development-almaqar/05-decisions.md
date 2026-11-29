@@ -4,6 +4,14 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-11-29 — The demo is an adapter behind each action, not a branch in the screen
+Screens describe each action once for `useActionRunner`. Its `demo` part is the demo's backend: it answers in the server's shape, which TypeScript checks.
+- **Rejected: a seeded demo company in the database.** It is more faithful, but it needs a production migration and a reset job.
+- **Rejected: a separate demo copy of each Server Action.** It is more files, and it still drifts from the real ones.
+- **Rules:**
+  - A rule the server applies goes in `check` (or in shared `calc.ts`), so the demo refuses the same things.
+  - The demo never reloads the page, because the page data would replace its changes.
+
 ### 2026-11-29 — Architecture review: the order of the fixes
 A review ranked the structural problems. They are fixed in this order, one commit each:
 1. **Types out of the demo data.** A backend that imports from demo files breaks the day the demo is removed.

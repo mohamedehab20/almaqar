@@ -2,13 +2,15 @@
 
 import { Building, Check, Link2, Pin, PinOff, StickyNote, Trash2, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
-import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { uploadFile } from "@/modules/files/upload";
+import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
+import type { ActionResult } from "@/server/action";
+import type { ErrorCode } from "@/server/errors";
 import { FileList, FilePicker } from "@/modules/approvals/components/approvals-section";
 import { createNote, deleteNote, setNotePinned } from "../actions";
 import { noteConcernsDepartment, type Note, type NoteAudience } from "../notes";
@@ -36,9 +38,12 @@ export function NotesSection({ notes: initial, meId, people: members, department
   const tApp = useTranslations("approvals");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [notes, setNotes] = useServerState<Note[]>(initial);
+  const { run, runLocal, pending } = useActionRunner({
+    companyId,
+    notify: onNotice,
+    errorText: (code) => uploadErrorText(code, tApp) ?? (code === "forbidden" ? t("notices.forbidden") : tErr(code)),
+  });
   const memberDepartment = (memberId: string) => members.find((m) => m.id === memberId)?.departmentId ?? undefined;
   const memberRole = (m: (typeof members)[number]) => m.title?.[locale] ?? "";
   const [text, setText] = useState("");
@@ -69,48 +74,32 @@ export function NotesSection({ notes: initial, meId, people: members, department
       return;
     }
     const audience: NoteAudience = audienceType === "company" ? { type: "company" } : { type: "custom", departmentIds, memberIds };
-    const reset = () => {
-      setText("");
-      setFiles([]);
-      setOperationId("");
-      setAudienceType("company");
-      setDepartmentIds([]);
-      setMemberIds([]);
-      onNotice(t("notices.added"));
-    };
-    if (!companyId) {
-      const attachments = files.map((f) => ({ path: `local/${f.name}`, name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) }));
-      setNotes((prev) => [{ id: `n-${Date.now()}`, text: body, authorId: meId, createdAt: new Date().toISOString(), operationId: operationId || undefined, audience, pinned: false, attachments }, ...prev]);
-      return reset();
-    }
-    startTransition(async () => {
-      const attachments = [];
-      for (const f of files) {
-        const up = await uploadFile(companyId, "notes", f);
-        if (!up.ok) return onNotice(up.error === "not_configured" ? tApp("notices.storageOff") : tApp("notices.uploadFailed", { name: f.name }));
-        attachments.push(up.file);
-      }
-      const res = await createNote({ companyId, text: body, audience, operationId: operationId || null, attachments });
-      if (!res.ok) return onNotice(res.error === "forbidden" ? t("notices.forbidden") : tErr(res.error));
-      reset();
-      router.refresh();
-    });
+    void runLocal(
+      // The demo keeps the note and its files in the browser
+      () => {
+        const attachments = files.map((f) => ({ path: `local/${f.name}`, name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) }));
+        setNotes((prev) => [{ id: `n-${Date.now()}`, text: body, authorId: meId, createdAt: new Date().toISOString(), operationId: operationId || undefined, audience, pinned: false, attachments }, ...prev]);
+      },
+      async () => {
+        const uploaded = await uploadFiles(companyId!, "notes", files);
+        if (!uploaded.ok) return { ok: false, error: uploaded.error as ErrorCode };
+        return createNote({ companyId: companyId!, text: body, audience, operationId: operationId || null, attachments: uploaded.files });
+      },
+      t("notices.added"),
+      () => {
+        setText("");
+        setFiles([]);
+        setOperationId("");
+        setAudienceType("company");
+        setDepartmentIds([]);
+        setMemberIds([]);
+      },
+    );
   };
 
-  /** Pin or delete: shown at once, saved for a real company, put back if the server says no. */
-  const change = (next: (prev: Note[]) => Note[], remote: () => Promise<{ ok: boolean; error?: string }>) => {
-    const before = notes;
-    setNotes(next);
-    if (!companyId) return;
-    startTransition(async () => {
-      const res = await remote();
-      if (!res.ok) {
-        setNotes(before);
-        return onNotice(res.error === "forbidden" ? t("notices.forbidden") : tErr(res.error ?? "server_error"));
-      }
-      router.refresh();
-    });
-  };
+  /** Pin or delete: shown at once and saved; if the server says no, the page reloads the saved notes. */
+  const change = (next: (prev: Note[]) => Note[], remote: () => Promise<ActionResult<unknown>>) =>
+    void run<unknown>({ optimistic: () => setNotes(next), save: remote, demo: () => null });
 
   const audienceLabel = (audience: NoteAudience) =>
     audience.type === "company"

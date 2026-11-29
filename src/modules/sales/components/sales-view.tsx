@@ -2,13 +2,12 @@
 
 import { ArrowDownToLine, ArrowUpFromLine, Check, Clock, ShoppingCart, Tag, X, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useNotice, useServerState } from "@/lib/hooks";
-import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
 import { createOrder as saveOrder, createSupplier, setOrderStatus } from "../actions";
-import { orderTotal, type Order, type OrderStatus, type OrderType, type Party, type SalesData } from "../model";
+import { orderTotal, type Order, type OrderStatus, type OrderType, type SalesData } from "../model";
 import { OrderDialog, type NewOrder } from "./order-dialog";
 
 const statusStyle: Record<OrderStatus, string> = {
@@ -29,15 +28,17 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
   const t = useTranslations("sales");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [busy, startTransition] = useTransition();
   const [state, setState] = useServerState(data);
   const { orders } = state;
   const [filter, setFilter] = useState<OrderType | "all">("all");
   const [dialogType, setDialogType] = useState<OrderType | null>(null);
   const [notice, setNotice] = useNotice();
+  const { run, pending: busy } = useActionRunner({
+    companyId,
+    notify: setNotice,
+    errorText: (code) => (code === "forbidden" ? t("errors.forbidden") : code === "noItems" ? t("errors.noItems") : tErr(code)),
+  });
 
-  const errorText = (code: string) => (code === "forbidden" ? t("errors.forbidden") : tErr(code));
   const partyName = (order: Pick<Order, "type" | "partyId">) =>
     (order.type === "sale" ? state.clients : state.suppliers).find((p) => p.id === order.partyId)?.name[locale] || "—";
   const money = (value: number) => (
@@ -51,76 +52,47 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
   const purchasesTotal = live.filter((o) => o.type === "purchase").reduce((sum, o) => sum + orderTotal(o), 0);
   const pendingCount = orders.filter((o) => o.status === "pending").length;
   const visible = filter === "all" ? orders : orders.filter((o) => o.type === filter);
-
-  /** Runs a server action; on failure says why and returns null. */
-  const call = async <T,>(remote: () => Promise<ActionResult<T>>): Promise<T | null> => {
-    const result = await remote();
-    if (result.ok) return result.data;
-    setNotice(errorText(result.error));
-    return null;
-  };
+  const putOrder = (order: Order) => setState((prev) => ({ ...prev, orders: [order, ...prev.orders.filter((o) => o.id !== order.id)] }));
 
   const setStatus = (id: string, status: OrderStatus) => {
     const order = orders.find((o) => o.id === id);
     if (!order) return;
-    const done = t(`notices.${status}`, { number: order.number });
-    if (companyId === null) {
-      setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === id ? { ...o, status } : o)) }));
-      return setNotice(done);
-    }
-    startTransition(async () => {
-      const saved = await call(() => setOrderStatus({ orderId: id, status }));
-      if (!saved) return;
-      setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === id ? { ...o, ...saved } : o)) }));
-      setNotice(done);
-      router.refresh();
+    void run({
+      save: () => setOrderStatus({ orderId: id, status }),
+      demo: () => ({ ...order, status }),
+      apply: (saved) => setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === id ? { ...o, ...saved } : o)) })),
+      success: t(`notices.${status}`, { number: order.number }),
     });
   };
 
-  const createOrder = ({ type, partyId, newSupplier, items, deliveryDate, submit }: NewOrder) => {
+  const createOrder = async ({ type, partyId, newSupplier, items, deliveryDate, submit }: NewOrder) => {
     if (items.length === 0) return setNotice(t("errors.noItems"));
-    const status = submit ? "pending" : "draft";
-    const after = (order: Order) => {
-      setState((prev) => ({ ...prev, orders: [order, ...prev.orders.filter((o) => o.id !== order.id)] }));
-      setDialogType(null);
-      setFilter("all");
-      setNotice(t(submit ? "notices.created" : "notices.drafted", { number: order.number }));
-    };
-
-    if (companyId === null) {
-      let party = partyId;
-      if (newSupplier) {
-        party = `new-supplier-${Date.now()}`;
-        const supplier: Party = { id: party, name: { ar: newSupplier, en: newSupplier } };
-        setState((prev) => ({ ...prev, suppliers: [...prev.suppliers, supplier] }));
-      }
-      const prefix = type === "sale" ? "SO" : "PO";
-      const numbers = orders.filter((o) => o.type === type).map((o) => Number(o.number.split("-")[1]) || 0);
-      const last = Math.max(...numbers, type === "sale" ? 1000 : 2000);
-      return after({
-        id: `new-${Date.now()}`,
-        number: `${prefix}-${last + 1}`,
-        type,
-        partyId: party,
-        items,
-        date: new Date().toISOString().slice(0, 10),
-        deliveryDate: deliveryDate || "—",
-        status,
+    let party = partyId;
+    if (newSupplier) {
+      const name = { ar: newSupplier, en: newSupplier };
+      const supplier = await run({
+        save: () => createSupplier({ companyId: companyId!, name }),
+        demo: () => ({ id: `new-supplier-${Date.now()}`, name, category: { ar: "", en: "" } }),
+        apply: (saved) => setState((prev) => ({ ...prev, suppliers: [...prev.suppliers, { id: saved.id, name: saved.name }] })),
       });
+      if (!supplier) return;
+      party = supplier.id;
     }
-
-    startTransition(async () => {
-      let party = partyId;
-      if (newSupplier) {
-        const supplier = await call(() => createSupplier({ companyId, name: { ar: newSupplier, en: newSupplier } }));
-        if (!supplier) return;
-        party = supplier.id;
-        setState((prev) => ({ ...prev, suppliers: [...prev.suppliers, { id: supplier.id, name: supplier.name }] }));
-      }
-      const order = await call(() => saveOrder({ companyId, type, partyId: party, items, deliveryDate: deliveryDate || null, status }));
-      if (!order) return;
-      after(order);
-      router.refresh();
+    const status: "pending" | "draft" = submit ? "pending" : "draft";
+    await run({
+      save: () => saveOrder({ companyId: companyId!, type, partyId: party, items, deliveryDate: deliveryDate || null, status }),
+      // The database numbers orders (SO-#### / PO-####); the demo continues from the highest number shown
+      demo: () => {
+        const numbers = orders.filter((o) => o.type === type).map((o) => Number(o.number.split("-")[1]) || 0);
+        const next = Math.max(...numbers, type === "sale" ? 1000 : 2000) + 1;
+        return { id: `new-${Date.now()}`, number: `${type === "sale" ? "SO" : "PO"}-${next}`, type, partyId: party, items, date: new Date().toISOString().slice(0, 10), deliveryDate: deliveryDate || "—", status, workflowId: null, runId: null };
+      },
+      apply: (order) => {
+        putOrder(order);
+        setDialogType(null);
+        setFilter("all");
+      },
+      success: (order) => t(submit ? "notices.created" : "notices.drafted", { number: order.number }),
     });
   };
 

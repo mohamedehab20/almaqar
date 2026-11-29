@@ -2,10 +2,11 @@
 
 import { Calculator, Check, Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { Button } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form-status";
-import { useRouter } from "@/i18n/navigation";
+
 import { saveProfitabilitySettings } from "../actions";
 import { hourlyCostOf, TASK_TYPES, type ProfitSettings, type TaskType } from "../calc";
 
@@ -18,9 +19,8 @@ const inputClass = "h-10 w-full rounded-sm bg-surface-container-lowest px-3 text
 export function ProfitabilitySettingsForm({ companyId, settings, demo }: { companyId: string; settings: ProfitSettings; demo: boolean }) {
   const t = useTranslations("profitability.settings");
   const tErr = useTranslations("auth.errors");
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  const { run, pending } = useActionRunner({ companyId: demo ? null : companyId, notify: setMessage, errorText: tErr });
   const [draft, setDraft] = useState(settings);
   const hourly = hourlyCostOf(draft);
 
@@ -37,12 +37,11 @@ export function ProfitabilitySettingsForm({ companyId, settings, demo }: { compa
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
-        if (demo) return setMessage(t("demoSaved"));
-        startTransition(async () => {
-          const result = await saveProfitabilitySettings({ companyId, ...draft, standardMinutes: Object.fromEntries(TASK_TYPES.map((k) => [k, Math.round(draft.standardMinutes[k] ?? 0)])) as Record<TaskType, number> });
-          if (!result.ok) return setMessage(tErr(result.error));
-          setMessage(t("saved"));
-          router.refresh();
+        void run<unknown>({
+          save: () =>
+            saveProfitabilitySettings({ companyId, ...draft, standardMinutes: Object.fromEntries(TASK_TYPES.map((k) => [k, Math.round(draft.standardMinutes[k] ?? 0)])) as Record<TaskType, number> }),
+          demo: () => null,
+          success: demo ? t("demoSaved") : t("saved"),
         });
       }}
     >

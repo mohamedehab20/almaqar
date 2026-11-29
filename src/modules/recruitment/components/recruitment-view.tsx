@@ -1,5 +1,4 @@
 "use client";
-
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,13 +21,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useNotice, useServerState } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
+
 import { useTimeZone } from "@/lib/time-zone";
 import { addCandidate, createJob, deleteCandidate, deleteJob, hireCandidate, moveCandidate, scheduleInterview, updateCandidate, updateJob } from "../actions";
 import {
@@ -79,9 +79,6 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
   const t = useTranslations("recruitment");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [pending, startTransition] = useTransition();
 
   const [state, setState] = useServerState(data);
   const [tab, setTab] = useState<Tab>(data.canManage ? "pipeline" : "jobs");
@@ -95,21 +92,8 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
   const timeZone = useTimeZone();
   const fmtDate = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
 
-  function run(local: () => string | null, remote: () => Promise<ActionResult<unknown>>, success: string, after?: () => void) {
-    if (demo) {
-      const problem = local();
-      if (problem) return setNotice(tErr(problem));
-      after?.();
-      return setNotice(success);
-    }
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) return setNotice(tErr(result.error));
-      after?.();
-      setNotice(success);
-      router.refresh();
-    });
-  }
+  const { runLocal: run, pending, demo } = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
+
   const patchCandidate = (id: string, change: Partial<Candidate>) => setState((s) => ({ ...s, candidates: s.candidates.map((c) => (c.id === id ? { ...c, ...change } : c)) }));
 
   const actions = {

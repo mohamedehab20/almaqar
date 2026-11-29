@@ -21,3 +21,28 @@ export async function uploadFile(
   if (!res.ok) return { ok: false, error: "server_error" };
   return { ok: true, file: { path: target.data.path, name: file.name, size: file.size, type: file.type } };
 }
+
+/**
+ * Uploads several files, stopping at the first failure. The error is "storage_off" when storage is not set up,
+ * or "upload:<file name>" (screens show it with the approvals.notices messages via `uploadErrorText`).
+ */
+export async function uploadFiles(
+  companyId: string,
+  folder: Parameters<typeof uploadFile>[1],
+  files: File[],
+): Promise<{ ok: true; files: StoredFile[] } | { ok: false; error: string }> {
+  const stored: StoredFile[] = [];
+  for (const file of files) {
+    const up = await uploadFile(companyId, folder, file);
+    if (!up.ok) return { ok: false, error: up.error === "not_configured" ? "storage_off" : `upload:${file.name}` };
+    stored.push(up.file);
+  }
+  return { ok: true, files: stored };
+}
+
+/** The message for an error from uploadFiles, or null when the code is not an upload error. */
+export function uploadErrorText(code: string, t: (key: string, values?: Record<string, string>) => string): string | null {
+  if (code === "storage_off") return t("notices.storageOff");
+  if (code.startsWith("upload:")) return t("notices.uploadFailed", { name: code.slice("upload:".length) });
+  return null;
+}

@@ -2,11 +2,12 @@
 
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Check, ListTodo, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useServerState } from "@/lib/hooks";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
-import { useRouter } from "@/i18n/navigation";
+
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { createTask, deleteTask, updateTask } from "../actions";
@@ -42,12 +43,11 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
   const t = useTranslations("ops.tasks");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const Forward = locale === "ar" ? ArrowLeft : ArrowRight;
   const Backward = locale === "ar" ? ArrowRight : ArrowLeft;
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const [tasks, setTasks] = useServerState<Task[]>(board.tasks);
+  const { run, pending } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
   const { meId, members, operations } = board;
   const [title, setTitle] = useState("");
   const [assigneeId, setAssigneeId] = useState(meId);
@@ -69,20 +69,9 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
       );
 
   /** Shows the change at once; a real company then saves it, and puts it back if the server says no. */
-  function save(change: (prev: Task[]) => Task[], remote: () => Promise<ActionResult<unknown>>, success: string) {
-    const before = tasks;
-    setTasks(change);
-    if (!companyId) return onNotice(success);
-    startTransition(async () => {
-      const result = await remote();
-      if (!result.ok) {
-        setTasks(before);
-        return onNotice(result.error === "forbidden" ? t("notices.forbidden") : tErr(result.error));
-      }
-      onNotice(success);
-      router.refresh();
-    });
-  }
+  /** Shows the change at once and saves it; if the server says no, the page reloads the saved tasks. */
+  const save = (change: (prev: Task[]) => Task[], remote: () => Promise<ActionResult<unknown>>, success: string) =>
+    void run<unknown>({ optimistic: () => setTasks(change), save: remote, demo: () => null, success });
 
   const addTask = () => {
     const body = title.trim();

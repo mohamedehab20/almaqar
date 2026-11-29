@@ -2,6 +2,20 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Architecture 4/7: one code path (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests` | Pass, 0 warnings. |
+| `npm run test:db` | 103 of 103 pass. |
+| Guest demo, headless Edge | Sales and Al Jarab were opened only for this test; their redirects were put back after, with no diff. |
+| Sales | A new supplier and an order made PO-2044, which was then cancelled. |
+| Al Jarab | A task was assigned. A paused agent was refused with «الوكيل ده متوقف…», the same rule as the server. |
+| Marketing | A new idea was added. Moving to the lab took the lab count from 3 to 4. A brief was received. |
+| Operations and automation | An operation was added, and a flow was turned off. |
+| Other pages | Leave, departments, client portal, permissions and meetings render. |
+| Console | No console errors. |
+
 ## 2026-11-29 — Architecture 3/7: `company` out of `hq` (local)
 
 | Check | Result |

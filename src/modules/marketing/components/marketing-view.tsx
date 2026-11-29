@@ -17,13 +17,12 @@ import {
   HandCoins,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useEscape, useNotice, useServerState } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { ActionResult } from "@/server/action";
 import { createIdea, sendBrief, setBriefStatus as saveBriefStatus, updateIdea } from "../actions";
 import type { Brief, Criterion, DeliveryStatus, Idea, MarketingData, Stage } from "../model";
 import { updateBriefs, useBriefs } from "../briefs-store";
@@ -77,9 +76,6 @@ export function MarketingView({
   const t = useTranslations("marketing");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const demo = companyId === null;
-  const [busy, startTransition] = useTransition();
   const [ideas, setIdeas] = useServerState<Idea[]>(data.ideas);
   const [realBriefs, setRealBriefs] = useServerState<Brief[]>(data.briefs);
   const { clients } = data;
@@ -88,31 +84,34 @@ export function MarketingView({
   const [selectedLabId, setSelectedLabId] = useState<string>();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState(false);
-  // The demo shares its briefs with the demo client portal (other tabs) through the browser; a company uses the database
+  // Where briefs live: the demo keeps them in the browser, shared with the demo client portal in other tabs
   const demoBriefs = useBriefs();
-  const briefs = demo ? demoBriefs : realBriefs;
+  const [briefs, setBriefs] = companyId === null ? [demoBriefs, updateBriefs] : [realBriefs, setRealBriefs];
   const [portalOpen, setPortalOpen] = useState(false);
   const [notice, setNotice] = useNotice();
+  const { run, pending: busy } = useActionRunner({
+    companyId,
+    notify: setNotice,
+    errorText: (code) => (code === "forbidden" ? t("errors.forbidden") : tErr(code)),
+  });
 
   const byStage = (key: Stage) => ideas.filter((idea) => idea.stage === key);
 
-  /** Runs a server action; on failure says why and returns null. */
-  const call = async <T,>(remote: () => Promise<ActionResult<T>>): Promise<T | null> => {
-    const result = await remote();
-    if (result.ok) return result.data;
-    setNotice(result.error === "forbidden" ? t("errors.forbidden") : tErr(result.error));
-    return null;
-  };
-
   /**
-   * Changes an idea on the screen right away and, for a company, saves `patch`.
-   * If saving fails, the page reloads the saved ideas so the screen never shows an unsaved change.
+   * Changes an idea on the screen right away and saves `patch`. If saving fails, the page reloads the saved
+   * ideas, so the screen never keeps an unsaved change.
    */
-  const update = (id: string, change: (idea: Idea) => Idea, patch?: IdeaPatch) => {
-    setIdeas((prev) => prev.map((idea) => (idea.id === id ? change(idea) : idea)));
-    if (demo || !patch) return;
-    startTransition(async () => {
-      if (!(await call(() => updateIdea({ ideaId: id, ...patch })))) router.refresh();
+  const update = (id: string, change: (idea: Idea) => Idea, patch: IdeaPatch, success?: string) => {
+    const current = ideas.find((idea) => idea.id === id);
+    if (!current) return;
+    void run({
+      optimistic: () => setIdeas((prev) => prev.map((idea) => (idea.id === id ? change(idea) : idea))),
+      save: () => updateIdea({ ideaId: id, ...patch }),
+      demo: () => {
+        const changed = change(current);
+        return { ...changed, clientId: current.clientId, briefId: null, ownerId: null, versions: changed.versions, ratings: changed.ratings, delivery: changed.delivery };
+      },
+      success,
     });
   };
 
@@ -124,6 +123,7 @@ export function MarketingView({
 
   const decide = (id: string, decision: Decision) => {
     const title = ideas.find((idea) => idea.id === id)?.title[locale] ?? "";
+    const success = t(`notices.${decision}`, { title });
     if (decision === "continue") {
       const sentOn = new Date().toISOString().slice(0, 10);
       update(
@@ -138,13 +138,13 @@ export function MarketingView({
             idea.versions?.map((v) => ({ id: `${idea.id}-${v.id}`, name: `${idea.id}-version-${v.label.toLowerCase()}.mp4`, duration: v.duration, aspect: "9:16", sizeMb: 0, version: v.label })),
         }),
         { stage: "delivery", delivery: { status: "awaiting", sentOn } },
+        success,
       );
       setSelectedLabId(undefined);
     } else if (decision === "cancel") {
-      update(id, (idea) => ({ ...idea, stage: "bank" }), { stage: "bank" });
+      update(id, (idea) => ({ ...idea, stage: "bank" }), { stage: "bank" }, success);
       setSelectedLabId(undefined);
-    }
-    setNotice(t(`notices.${decision}`, { title }));
+    } else setNotice(success);
   };
 
   const moveToLab = (id: string) => {
@@ -160,101 +160,85 @@ export function MarketingView({
     setSection("pipeline");
     setStage("bank");
   };
+  /** What the server answers for a new idea, made up for the demo. */
+  const demoIdea = (fields: Pick<Idea, "title"> & Partial<Idea>) => ({
+    id: `new-${Date.now()}`,
+    stage: "bank" as const,
+    client: { ar: "[اسم العميل]", en: "[Client name]" },
+    format: { ar: "—", en: "—" },
+    owner: { ar: "[اسم المسوّق]", en: "[Marketer name]" },
+    hook: { ar: "—", en: "—" },
+    message: { ar: "—", en: "—" },
+    clientId: undefined,
+    briefId: null,
+    ownerId: null,
+    versions: undefined,
+    ratings: undefined,
+    delivery: undefined,
+    ...fields,
+  });
 
-  const addIdea = (title: string) => {
-    const done = () => {
-      setAdding(false);
-      setNotice(t("notices.added", { title }));
-    };
-    if (demo) {
-      showNewIdea({
-        id: `new-${Date.now()}`,
-        stage: "bank",
-        title: { ar: title, en: title },
-        client: { ar: "[اسم العميل]", en: "[Client name]" },
-        format: { ar: "—", en: "—" },
-        owner: { ar: "[اسم المسوّق]", en: "[Marketer name]" },
-        hook: { ar: "—", en: "—" },
-        message: { ar: "—", en: "—" },
-      });
-      return done();
-    }
-    startTransition(async () => {
-      const idea = await call(() => createIdea({ companyId, title: { ar: title, en: title } }));
-      if (!idea) return;
-      showNewIdea(idea);
-      done();
-      router.refresh();
+  const addIdea = (title: string) =>
+    void run({
+      save: () => createIdea({ companyId: companyId!, title: { ar: title, en: title } }),
+      demo: () => demoIdea({ title: { ar: title, en: title } }),
+      apply: (idea) => {
+        showNewIdea(idea);
+        setAdding(false);
+      },
+      success: t("notices.added", { title }),
     });
-  };
 
   const tp = useTranslations("marketing.portal");
   const newBriefs = briefs.filter((brief) => brief.status === "new").length;
   const clientOf = (brief: Brief) => clients.find((c) => c.id === brief.clientId);
 
-  /** Sets a brief's status: in the browser for the demo, in the database for a company. Returns false if it failed. */
-  const setBriefStatus = async (id: string, status: Brief["status"]) => {
-    if (demo) {
-      updateBriefs((prev) => prev.map((brief) => (brief.id === id ? { ...brief, status } : brief)));
-      return true;
-    }
-    const saved = await call(() => saveBriefStatus({ briefId: id, status }));
-    if (saved) setRealBriefs((prev) => prev.map((brief) => (brief.id === id ? saved : brief)));
-    return saved !== null;
-  };
+  const setBriefStatus = (brief: Brief, status: Brief["status"], success?: string) =>
+    run({
+      save: () => saveBriefStatus({ briefId: brief.id, status }),
+      demo: () => ({ ...brief, status, companyId: "" }),
+      apply: (saved) => setBriefs((prev) => prev.map((b) => (b.id === brief.id ? { ...b, ...saved } : b))),
+      success,
+    });
 
   // A received brief becomes an idea in the idea bank, linked to the client
-  const receiveBrief = (brief: Brief) => {
+  const receiveBrief = async (brief: Brief) => {
     const client = clientOf(brief);
     const type = tp(`types.${brief.type}`);
     const format = { ar: type, en: type };
-    const notice = tp("notices.received", { client: client?.name[locale] ?? "" });
-    if (demo) {
-      showNewIdea({
-        id: `brief-${brief.id}`,
-        stage: "bank",
-        title: brief.objective,
-        client: client?.name ?? { ar: "—", en: "—" },
-        format,
-        owner: { ar: "[اسم المسوّق]", en: "[Marketer name]" },
-        hook: { ar: "—", en: "—" },
-        message: brief.details,
-      });
-      void setBriefStatus(brief.id, "received");
-      return setNotice(notice);
-    }
-    startTransition(async () => {
-      const idea = await call(() => createIdea({ companyId, title: brief.objective, briefId: brief.id, format, message: brief.details }));
-      if (!idea || !(await setBriefStatus(brief.id, "received"))) return;
-      showNewIdea({ ...idea, client: client?.name ?? idea.client });
-      setNotice(notice);
-      router.refresh();
+    const idea = await run({
+      save: () => createIdea({ companyId: companyId!, title: brief.objective, briefId: brief.id, format, message: brief.details }),
+      demo: () => demoIdea({ id: `brief-${brief.id}`, title: brief.objective, format, message: brief.details, client: client?.name ?? { ar: "—", en: "—" } }),
+      apply: (saved) => showNewIdea({ ...saved, client: client?.name ?? saved.client }),
     });
+    if (idea) await setBriefStatus(brief, "received", tp("notices.received", { client: client?.name[locale] ?? "" }));
   };
 
   const clarifyBrief = (brief: Brief) =>
-    startTransition(async () => {
-      if (await setBriefStatus(brief.id, "clarification")) setNotice(tp("notices.clarify", { client: clientOf(brief)?.name[locale] ?? "" }));
-    });
+    void setBriefStatus(brief, "clarification", tp("notices.clarify", { client: clientOf(brief)?.name[locale] ?? "" }));
 
   /** A brief typed by the team on the client's behalf (for example one that came by phone). */
-  const submitBrief = (brief: NewBrief) => {
-    if (demo) {
-      updateBriefs((prev) => [
-        { ...brief, deadline: brief.deadline || "—", id: `br-${Date.now()}`, receivedOn: new Date().toISOString().slice(0, 10), status: "new" },
-        ...prev,
-      ]);
-      return setNotice(tp("notices.submitted"));
-    }
-    startTransition(async () => {
-      const { clientId, type, objective, audience, details, budget, deadline } = brief;
-      const saved = await call(() => sendBrief({ clientId, type, objective, audience, details, budget, deadline: deadline || null }));
-      if (!saved) return;
-      setRealBriefs((prev) => [saved, ...prev]);
-      setNotice(tp("notices.submitted"));
-      router.refresh();
+  const submitBrief = ({ clientId, type, objective, audience, details, budget, deadline, attachment }: NewBrief) =>
+    void run({
+      save: () => sendBrief({ clientId, type, objective, audience, details, budget, deadline: deadline || null }),
+      demo: () => ({
+        id: `br-${Date.now()}`,
+        companyId: "",
+        clientId,
+        type,
+        objective,
+        audience,
+        details,
+        budget,
+        deadline,
+        attachment,
+        receivedOn: new Date().toISOString().slice(0, 10),
+        status: "new" as const,
+        clientReply: undefined,
+      }),
+      apply: (saved) => setBriefs((prev) => [saved, ...prev]),
+      success: tp("notices.submitted"),
     });
-  };
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">

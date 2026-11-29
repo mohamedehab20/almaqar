@@ -14,6 +14,23 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 4/7: one code path for the demo and a real company
+No visible change for users.
+- **Before:** every action on 15 screens had two branches (`if (demo) {…} else {…}`), and a private `run` / `save` copy per screen.
+- **Now:** every action goes through `useActionRunner` (`src/lib/action-runner.ts`). An action is described once:
+  - `check`: the rule, shared with the server.
+  - `save`: the Server Action.
+  - `demo`: what the server would answer, made up in the browser.
+  - `apply`: put the result on screen.
+  - `optimistic` (where the change shows before the answer) and `errors` (messages for specific codes), when needed.
+- **The demo and a company now differ only inside the runner:** where the result comes from, and whether the page reloads.
+- **TypeScript makes the demo's answer match the server's**, so the demo cannot drift from the real path.
+- **Uploads:** `uploadFiles()` and `uploadErrorText()` in `files/upload.ts` replace three copies of the upload loop.
+- **Fixed on the way:** the demo let you give a task to a paused agent; the server refuses it. Both refuse it now.
+- **Not changed:** screens with no demo (employees, the client's own portal, sign-in), and the office designer, whose demo is a storage choice (`makeStore`).
+
+Files: `src/lib/action-runner.ts`, `src/modules/files/upload.ts`, and the screens of sales, agents, marketing, hours, leave, recruitment, client portal, departments, approvals, permissions, profitability settings, notes, tasks, schedule, operations, workflows and automation.
+
 ### 2026-11-29 — Architecture 3/7: the company core moves out of `hq`
 No visible change.
 - **New `company` module:** the company, members, invites and departments (`service.ts`, `actions.ts`, `model.ts`, and the demo company in `mock.ts`), plus `context.ts`, the per-request context.

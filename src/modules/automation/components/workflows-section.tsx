@@ -2,9 +2,9 @@
 
 import { ArrowLeft, ArrowRight, Check, Paperclip, CornerUpLeft, GitBranch, Pencil, Play, Undo2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, useState, useTransition, type Dispatch, type SetStateAction } from "react";
+import { Fragment, useState, type Dispatch, type SetStateAction } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { Avatar } from "@/components/shared/avatar";
-import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { actOnRun, startRun as startRunAction } from "../actions";
 import { applyRunAction, type RunStatus, type Workflow, type WorkflowRun } from "../workflows";
@@ -55,9 +55,9 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
   const t = useTranslations("automation.workflows");
   const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const memberRole = (m: (typeof members)[number]) => m.title?.[locale] ?? "";
+  const runner = useActionRunner({ companyId, notify: onNotice, errorText: tErr });
+  const { pending } = runner;
+  const memberRole =(m: (typeof members)[number]) => m.title?.[locale] ?? "";
   const Forward = locale === "ar" ? ArrowLeft : ArrowRight;
   const Back = locale === "ar" ? ArrowRight : ArrowLeft;
 
@@ -77,55 +77,45 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
 
   const act = (action: "approve" | "reject" | "request_changes") => {
     if (!run) return;
-    const before = runs;
-    const next = applyRunAction(run, workflow, action, meId, note.trim() || undefined);
-    setRuns((prev) => prev.map((r) => (r.id === run.id ? next : r)));
-    setNote("");
+    const text = note.trim() || undefined;
+    // The same rules as the server (applyRunAction in workflows.ts), so the screen can move at once
+    const next = applyRunAction(run, workflow, action, meId, text);
     const subjectText = run.subject[locale];
-    const success =
-      next.status === "completed"
-        ? t("notices.completed", { subject: subjectText })
-        : next.status === "closed"
-          ? t("notices.closed", { subject: subjectText })
-          : t(`notices.${action}`, { subject: subjectText, name: name(workflow.steps[next.currentStep].assigneeId) });
-    if (!companyId) return onNotice(success);
-    startTransition(async () => {
-      const res = await actOnRun({ runId: run.id, action, note: note.trim() || undefined });
-      if (!res.ok) {
-        setRuns(before);
-        return onNotice(res.error === "forbidden" ? t("notices.notYourStep") : tErr(res.error));
-      }
-      onNotice(success);
-      router.refresh();
+    setNote("");
+    void runner.run<unknown>({
+      optimistic: () => setRuns((prev) => prev.map((r) => (r.id === run.id ? next : r))),
+      save: () => actOnRun({ runId: run.id, action, note: text }),
+      demo: () => next,
+      errors: { forbidden: t("notices.notYourStep") },
+      success:
+        next.status === "completed"
+          ? t("notices.completed", { subject: subjectText })
+          : next.status === "closed"
+            ? t("notices.closed", { subject: subjectText })
+            : t(`notices.${action}`, { subject: subjectText, name: name(workflow.steps[next.currentStep].assigneeId) }),
     });
   };
 
   const startRun = () => {
     const text = subject.trim() || t("defaultSubject", { workflow: workflow.name[locale] });
-    if (companyId) {
-      startTransition(async () => {
-        const res = await startRunAction({ companyId, workflowId: workflow.id, subject: { ar: text, en: text } });
-        if (!res.ok) return onNotice(res.error === "forbidden" ? t("notices.cannotStart") : tErr(res.error));
+    void runner.run<WorkflowRun>({
+      save: () => startRunAction({ companyId: companyId!, workflowId: workflow.id, subject: { ar: text, en: text } }),
+      demo: () => ({
+        id: `run-${Date.now()}`,
+        workflowId: workflow.id,
+        subject: { ar: text, en: text },
+        currentStep: 0,
+        status: "in_progress",
+        history: [{ action: "started", stepIndex: 0, byId: meId, at: new Date().toISOString() }],
+      }),
+      apply: (created) => {
+        setRuns((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+        setRunId(created.id);
         setSubject("");
-        setRunId(res.data.id);
-        onNotice(t("notices.started", { subject: text, name: name(meId) }));
-        router.refresh();
-      });
-      return;
-    }
-    const requester = workflow.steps[0].assigneeId;
-    const created: WorkflowRun = {
-      id: `run-${Date.now()}`,
-      workflowId: workflow.id,
-      subject: { ar: text, en: text },
-      currentStep: 0,
-      status: "in_progress",
-      history: [{ action: "started", stepIndex: 0, byId: requester, at: new Date().toISOString() }],
-    };
-    setRuns((prev) => [created, ...prev]);
-    setRunId(created.id);
-    setSubject("");
-    onNotice(t("notices.started", { subject: text, name: name(requester) }));
+      },
+      errors: { forbidden: t("notices.cannotStart") },
+      success: t("notices.started", { subject: text, name: name(meId) }),
+    });
   };
 
   const active = run && (run.status === "in_progress" || run.status === "changes_requested");
