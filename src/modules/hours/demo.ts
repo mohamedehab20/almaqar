@@ -3,7 +3,7 @@
  * long days, often late, short days, an absence), approved leave from the leave demo, and a few people clocked
  * in right now. Built from `now` so the month always looks lived in.
  */
-import { currentUserId, departments, members } from "@/modules/hq/mock";
+import { currentUserId, departments, members } from "@/modules/company/mock";
 import { demoLeaveData } from "@/modules/leave/demo";
 import { DEFAULT_WEEKEND } from "@/modules/leave/calc";
 import { DEFAULT_WORK_SETTINGS, localParts, monthDays, toMinutes, zonedToUtc, type WorkSession } from "./calc";

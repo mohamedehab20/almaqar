@@ -4,9 +4,9 @@ import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
 import * as approvals from "../../src/modules/approvals/service";
-import * as hq from "../../src/modules/hq/service";
 import * as operations from "../../src/modules/operations/service";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
   try {
@@ -38,7 +38,7 @@ before(async () => {
     [boss, "Boss"],
     [bystander, "Bystander"],
   ] as const) {
-    ids[name] = (await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: who.email!, name: L(name) }))).id;
+    ids[name] = (await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: who.email!, name: L(name) }))).id;
     await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
   }
 });

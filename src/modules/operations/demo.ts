@@ -1,5 +1,5 @@
 /** Demo data for the public demo (/c/demo): the Operations room and the task board, from the sample data. */
-import { currentUserId, departments, members } from "@/modules/hq/mock";
+import { currentUserId, departments, members } from "@/modules/company/mock";
 import { DEFAULT_WORK_SETTINGS } from "@/modules/hours/calc";
 import { clients } from "@/modules/marketing/sections-mock";
 import { categoryCounts, kpis, workflowRows } from "./mock";

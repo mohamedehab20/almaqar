@@ -2,7 +2,7 @@
  * Sample leave for the public demo company: the demo team (hq/mock), seen by its owner. Dates are built
  * around `today` so the page always has someone off today, requests waiting, and past leave.
  */
-import { currentUserId, departments, members } from "@/modules/hq/mock";
+import { currentUserId, departments, members } from "@/modules/company/mock";
 import type { LeaveData } from "./service";
 import { DEFAULT_ALLOWANCES, DEFAULT_WEEKEND, isoDay, workingDays, type LeaveRequest, type LeaveStatus, type LeaveType } from "./calc";
 

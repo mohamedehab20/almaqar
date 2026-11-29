@@ -1,0 +1,80 @@
+"use server";
+
+/** Server Actions for the company core: the company, members (invites) and departments. */
+
+import { z } from "zod";
+import { normalizePhone } from "@/lib/phone";
+import { AppError } from "@/server/errors";
+import { emailInvite } from "@/server/invite-email";
+import { requirePermission } from "@/server/permissions";
+import { action } from "@/server/action";
+import { withUser } from "@/server/session";
+import { companyInput, id, localized, optionalLocalized } from "@/server/validation";
+import * as svc from "./service";
+
+const color = z.enum(["blue", "violet", "amber", "emerald"]);
+
+export const updateCompany = action(
+  companyInput.extend({ name: localized(100).optional(), floor: z.object({ widthM: z.number().positive(), depthM: z.number().positive() }).optional() }),
+  (input) => withUser((ctx) => svc.updateCompany(ctx, input)),
+);
+
+/** Your own name and title in this company. */
+export const updateMyProfile = action(companyInput.extend({ name: localized(80).optional(), title: optionalLocalized(80).optional() }), (input) =>
+  withUser((ctx) => svc.updateMyProfile(ctx, input)),
+);
+
+/** Adds the member, then sends the invite by email (Clerk). The screen then offers WhatsApp to the number given. */
+export const inviteMember = action(
+  companyInput.extend({
+    email: z.email(),
+    phone: z.string().trim().min(8).max(25).refine((v) => normalizePhone(v) !== null),
+    locale: z.enum(["ar", "en"]).optional(),
+    name: localized(80),
+    title: optionalLocalized(80).optional(),
+    departmentId: id.nullable().optional(),
+    roleId: id.nullable().optional(),
+  }),
+  async ({ locale, ...input }) => {
+    const member = await withUser((ctx) => svc.inviteMember(ctx, input));
+    const emailed = await emailInvite(member.email!, "/join", locale ?? "ar");
+    return { member, emailed };
+  },
+);
+
+/** Sends the invite email again to someone who has not activated their account yet (members.invite). */
+export const resendInviteEmail = action(companyInput.extend({ memberId: id, locale: z.enum(["ar", "en"]).optional() }), async ({ companyId, memberId, locale }) => {
+  const member = await withUser(async (ctx) => {
+    const list = await svc.listMembers(ctx, companyId);
+    const m = list.find((x) => x.id === memberId);
+    if (!m || !m.email) throw new AppError("not_found");
+    if (m.linked) throw new AppError("invalid");
+    await requirePermission(ctx, companyId, "members.invite", m.departmentId || null);
+    return m;
+  });
+  return { emailed: await emailInvite(member.email!, "/join", locale ?? "ar") };
+});
+
+export const updateMember = action(
+  companyInput.extend({
+    memberId: id,
+    name: localized(80).optional(),
+    title: optionalLocalized(80).optional(),
+    departmentId: id.nullable().optional(),
+    roleId: id.nullable().optional(),
+  }),
+  (input) => withUser((ctx) => svc.updateMember(ctx, input)),
+);
+
+export const removeMember = action(companyInput.extend({ memberId: id }), (input) => withUser((ctx) => svc.removeMember(ctx, input)));
+
+export const createDepartment = action(companyInput.extend({ name: localized(60), color: color.optional(), managerId: id.nullable().optional() }), (input) =>
+  withUser((ctx) => svc.createDepartment(ctx, input)),
+);
+
+export const updateDepartment = action(
+  companyInput.extend({ departmentId: id, name: localized(60).optional(), color: color.optional(), active: z.boolean().optional(), managerId: id.nullable().optional() }),
+  (input) => withUser((ctx) => svc.updateDepartment(ctx, input)),
+);
+
+export const deleteDepartment = action(companyInput.extend({ departmentId: id }), (input) => withUser((ctx) => svc.deleteDepartment(ctx, input)));

@@ -15,6 +15,7 @@ import { workflows as mockWorkflows, runs as mockRuns } from "@/modules/automati
 import { notes as mockNotes } from "@/modules/operations/notes";
 import { agents as mockAgents } from "@/modules/agents/mock";
 import { flows as mockFlows } from "@/modules/automation/mock";
+import * as companyDemo from "@/modules/company/mock";
 
 export type SeedOptions = {
   /** Email of the person who should own the demo company; they are linked when they sign in with it. */
@@ -25,9 +26,9 @@ export type SeedOptions = {
 
 export async function seedDemo(database: Db, options: SeedOptions = {}) {
   return database.transaction(async (tx) => {
-    const [existing] = await tx.select({ id: s.companies.id }).from(s.companies).where(eq(s.companies.slug, hq.DEMO_COMPANY_SLUG));
+    const [existing] = await tx.select({ id: s.companies.id }).from(s.companies).where(eq(s.companies.slug, companyDemo.DEMO_COMPANY_SLUG));
     if (existing) {
-      if (!options.reset) throw new Error(`Company "${hq.DEMO_COMPANY_SLUG}" already exists. Run with --reset to replace it.`);
+      if (!options.reset) throw new Error(`Company "${companyDemo.DEMO_COMPANY_SLUG}" already exists. Run with --reset to replace it.`);
       await tx.delete(s.companies).where(eq(s.companies.id, existing.id));
     }
 
@@ -41,16 +42,16 @@ export async function seedDemo(database: Db, options: SeedOptions = {}) {
 
     const [company] = await tx
       .insert(s.companies)
-      .values({ slug: hq.demoCompany.slug, code: "DEMO01", plan: "pro", name: hq.demoCompany.name, floor: hq.demoCompany.floor })
+      .values({ slug: companyDemo.demoCompany.slug, code: "DEMO01", plan: "pro", name: companyDemo.demoCompany.name, floor: companyDemo.demoCompany.floor })
       .returning();
     const companyId = company.id;
 
-    for (const d of hq.departments) {
+    for (const d of companyDemo.departments) {
       const [row] = await tx.insert(s.departments).values({ companyId, name: d.name, color: d.color }).returning();
       ids.set(d.id, row.id);
     }
-    for (const m of hq.members) {
-      const isOwner = m.id === hq.currentUserId;
+    for (const m of companyDemo.members) {
+      const isOwner = m.id === companyDemo.currentUserId;
       const [row] = await tx
         .insert(s.members)
         .values({
@@ -82,7 +83,7 @@ export async function seedDemo(database: Db, options: SeedOptions = {}) {
         .values(hq.zones.map((z) => ({ companyId, roomId: need(z.roomId), departmentId: need(z.departmentId), x: z.x, y: z.y, w: z.w, h: z.h })));
     }
 
-    const memberByName = (name: s.Localized) => hq.members.find((m) => m.name.ar === name.ar || m.name.en === name.en)?.id;
+    const memberByName = (name: s.Localized) => companyDemo.members.find((m) => m.name.ar === name.ar || m.name.en === name.en)?.id;
     for (const c of mockClients) {
       const [row] = await tx
         .insert(s.clients)

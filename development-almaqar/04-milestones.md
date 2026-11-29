@@ -14,6 +14,16 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 3/7: the company core moves out of `hq`
+No visible change.
+- **New `company` module:** the company, members, invites and departments (`service.ts`, `actions.ts`, `model.ts`, and the demo company in `mock.ts`), plus `context.ts`, the per-request context.
+- **`hq` keeps the hall only:** presence status, the floor plan and `getMainHall`.
+- **Imports into `hq` from other modules:** 23 before, 1 now (the seed). 42 files import `company`.
+- **The context lives in its own file** (`company/context.ts`), so the core does not import the rooms. Without it, there would be a cycle `company` ↔ `departments` / `hours`.
+- **Deleted:** `hq/queries.ts` (only a re-export left) and the unused `selectableStatuses`.
+
+Files: `src/modules/company/*`, `src/modules/hq/*`, and the 42 files that imported them (pages, rooms, tests, `db/seed.ts`, `scripts/simulate-day.mts`).
+
 ### 2026-11-29 — Architecture 2/7: one transaction per page
 No visible change. A page now opens at most 2 transactions:
 

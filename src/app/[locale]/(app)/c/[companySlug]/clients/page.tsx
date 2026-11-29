@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ClientPortalView } from "@/modules/clients/components/client-portal-view";
 import { demoClientPortalData } from "@/modules/clients/demo";
 import { getClientPortalData } from "@/modules/clients/queries";
-import { getSignedInCompany } from "@/modules/hq/queries";
+import { getSignedInCompany } from "@/modules/company/queries";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/c/[companySlug]/clients">): Promise<Metadata> {
   const { locale } = await params;

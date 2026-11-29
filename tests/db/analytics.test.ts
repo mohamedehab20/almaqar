@@ -6,9 +6,9 @@ import { toErrorCode } from "../../src/server/errors";
 import * as analytics from "../../src/modules/analytics/service";
 import { computeAnalytics, expectedMinutes, runWaiting, type AnalyticsInput, type TaskInput } from "../../src/modules/analytics/calc";
 import { demoAnalyticsData } from "../../src/modules/analytics/demo";
-import * as hq from "../../src/modules/hq/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
   try {
@@ -147,8 +147,8 @@ before(async () => {
   companyId = await newCompany(owner, "ana", "ANA01");
   await newCompany(outsider, "anaother", "ANA02");
   await t.pg.query("UPDATE companies SET plan = 'pro'");
-  ids.sales = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Sales") }))).id;
-  ids.tech = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Tech") }))).id;
+  ids.sales = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Sales") }))).id;
+  ids.tech = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Tech") }))).id;
 
   const overview = await t.as(owner, (ctx) => permissions.getPermissionsOverview(ctx, companyId));
   const employeeRole = overview.roles.find((r) => r.systemKey === "employee")!.id;
@@ -169,7 +169,7 @@ before(async () => {
     [seller, "Seller", ids.sales, null],
     [techie, "Techie", ids.tech, null],
   ] as const) {
-    ids[name] = (await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: who.email!, name: L(name), departmentId: dept, roleId: role }))).id;
+    ids[name] = (await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: who.email!, name: L(name), departmentId: dept, roleId: role }))).id;
     await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
   }
 

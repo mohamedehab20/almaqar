@@ -12,7 +12,7 @@ grep -rn "TODO(backend)" src
 
 | Area | Where (UI) | Backend ready |
 |---|---|---|
-| Rooms' data | every room view | The layout already loads the real company (`getSignedInCompany`). Each room still needs its own queries/actions wired (see the rows below). |
+| Rooms' data | every room view | The layout already loads the real company (`getCompanyContext` in `company`). Each room still needs its own queries/actions wired (see the rows below). |
 | Visitor login | `visitor-login-form.tsx` | Done: invite code → Clerk → after-sign-in redeems it. Still to do: `client-home.tsx` must read the visitor's client (`getMyClients`) instead of `DEMO_CLIENT_ID`. |
 | Signed-in client | `client-home.tsx` | Done: `getMyClients` + `listClientBriefs`, `sendBrief`, `replyToBrief`. Next: attachments on briefs. |
 | Briefs | `marketing-view.tsx`, `client-portal.tsx` | Done: the marketing room reads `listBriefs` and calls `setBriefStatus` and `sendBrief` (a brief typed by the team for a client). A received brief becomes an idea with `createIdea({ briefId })`. The demo keeps its briefs in the browser (`briefs-store.ts`). Next: realtime on `briefs`. |
@@ -34,11 +34,11 @@ grep -rn "TODO(backend)" src
 | Events | `modules/events/service.ts` | Done: events are written by `emitEvent` from each service. The Phase 0 mock API was deleted. |
 | AI agents | `agents-view.tsx` | Done: `listAgents`, `queueTask`, `setAgentStatus`, and `createAgent` from the ready-made agents in `mock.ts` («وكيل جديد»). Running tasks needs the agent runtime (future Python service), which consumes `agent.task_queued` events and calls `completeTask`. The room is still hidden as "coming soon" (`proxy.ts` and `agents/layout.tsx`). |
 | Academy progress | `academy-view.tsx` | Done: signed in, `/compass` loads `getMyProgress` and saves each tick with `setLessonDone`. Visitors' ticks stay on the page. |
-| Activity panel | `hq/mock.ts` `activity`, `hq-view.tsx` | `hq/queries.ts` `listActivity(companyId)` → items with ISO `time` (format it in the UI) and bilingual `text` |
+| Activity panel | `hq/mock.ts` `activity`, `hq-view.tsx` | `events/service.ts` `listActivity(ctx, companyId)` → items with ISO `time` (format it in the UI) and bilingual `text` |
 | Automated flows | `automation/mock.ts` `flows`, `automationStats`; `automation-view.tsx` | `listFlows`, `getAutomationStats`, `createFlow`, `createFlowFromTemplate`, `updateFlow` (toggle), `deleteFlow` |
 | Marketing sections | `sections.tsx` | Done (read): the room loads `listClients`, `listSocialAccounts`, `listCampaigns`, `getClientBudgets`, `getChannelStats` and passes them in. Not yet: forms for the account and campaign actions. |
 | Operations KPIs | `operations/mock.ts` `kpis`, `categoryCounts` | `operations/queries.ts` `getOperationsStats(companyId)` |
-| Presence | `src/modules/hq/mock.ts`, `hq-view.tsx` | `listMembers`, `setMyStatus`; realtime on `members`. The floor plan comes from `getFloorPlan` and is saved with `saveFloorPlan`. |
+| Presence | `src/modules/hq/mock.ts`, `hq-view.tsx` | `company` `listMembers`, `hq` `setMyStatus`; realtime on `members`. The floor plan comes from `getFloorPlan` and is saved with `saveFloorPlan`. |
 | Pricing / plans | `pricing-plans.tsx`, Premium dialog | Limits are enforced in `src/server/plans.ts` (Free: 5 members, 20 operations/month, 1 workflow), and actions return `plan_limit`. Billing is not built yet: `companies.plan` is set by hand (`free` / `pro`). |
 
 ## Still to build (not in the backend yet)

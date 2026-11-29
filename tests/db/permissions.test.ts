@@ -10,6 +10,7 @@ import * as operations from "../../src/modules/operations/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { EMPLOYEE_DEFAULTS, PERMISSION_KEYS } from "../../src/modules/permissions/catalog";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 const owner = user("owner@perm.test");
@@ -39,15 +40,15 @@ before(async () => {
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
   await t.pg.query("UPDATE companies SET plan = 'pro' WHERE id = $1", [companyId]);
-  salesDept = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Sales") }))).id;
-  supportDept = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Support") }))).id;
+  salesDept = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Sales") }))).id;
+  supportDept = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Support") }))).id;
   const overview = await t.as(owner, (ctx) => permissions.getPermissionsOverview(ctx, companyId));
   adminRole = overview.roles.find((r) => r.systemKey === "admin")!.id;
   employeeRole = overview.roles.find((r) => r.systemKey === "employee")!.id;
 
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: manager.email!, name: L("Manager"), roleId: adminRole }));
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: eman.email!, name: L("Eman"), departmentId: salesDept }));
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: omar.email!, name: L("Omar"), departmentId: supportDept }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: manager.email!, name: L("Manager"), roleId: adminRole }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: eman.email!, name: L("Eman"), departmentId: salesDept }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: omar.email!, name: L("Omar"), departmentId: supportDept }));
   for (const [name, who] of Object.entries({ manager, eman, omar })) {
     await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
     ids[name] = (await t.as(who, (ctx) => hq.setMyStatus(ctx, { companyId, status: "available" }))).id;
@@ -74,14 +75,14 @@ test("a new company gets an Admin role with everything and an Employee role with
 });
 
 test("Admin keeps what admins could do; the Employee role cannot manage", async () => {
-  const added = await t.as(manager, (ctx) => hq.inviteMember(ctx, { companyId, email: "new@perm.test", name: L("New"), departmentId: supportDept }));
-  await t.as(manager, (ctx) => hq.removeMember(ctx, { companyId, memberId: added.id }));
-  await failsWith("forbidden", t.as(eman, (ctx) => hq.inviteMember(ctx, { companyId, email: "x@perm.test", name: L("X") })));
-  await failsWith("forbidden", t.as(eman, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Nope") })));
+  const added = await t.as(manager, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "new@perm.test", name: L("New"), departmentId: supportDept }));
+  await t.as(manager, (ctx) => companySvc.removeMember(ctx, { companyId, memberId: added.id }));
+  await failsWith("forbidden", t.as(eman, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "x@perm.test", name: L("X") })));
+  await failsWith("forbidden", t.as(eman, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Nope") })));
   await failsWith("forbidden", t.as(eman, (ctx) => sales.createSupplier(ctx, { companyId, name: L("Nope") })));
   // Choosing roles stays with the owner, even for an Admin
-  await failsWith("forbidden", t.as(manager, (ctx) => hq.inviteMember(ctx, { companyId, email: "y@perm.test", name: L("Y"), roleId: adminRole })));
-  await failsWith("forbidden", t.as(manager, (ctx) => hq.updateMember(ctx, { companyId, memberId: ids.eman, roleId: adminRole })));
+  await failsWith("forbidden", t.as(manager, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "y@perm.test", name: L("Y"), roleId: adminRole })));
+  await failsWith("forbidden", t.as(manager, (ctx) => companySvc.updateMember(ctx, { companyId, memberId: ids.eman, roleId: adminRole })));
 });
 
 test("only the owner manages roles and exceptions", async () => {
@@ -152,13 +153,13 @@ test("department scopes: a role that manages only Sales members", async () => {
   await failsWith("invalid", t.as(owner, (ctx) => permissions.setRolePermissions(ctx, { roleId: lead.id, permissions: [{ key: "members.edit", departmentIds: [crypto.randomUUID()] }] })));
 
   await t.as(owner, (ctx) => permissions.assignRole(ctx, { memberId: ids.eman, roleId: lead.id }));
-  const added = await t.as(eman, (ctx) => hq.inviteMember(ctx, { companyId, email: "rep@perm.test", name: L("Rep"), departmentId: salesDept }));
+  const added = await t.as(eman, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "rep@perm.test", name: L("Rep"), departmentId: salesDept }));
   assert.equal(added.roleId, employeeRole, "added with the default role");
-  await failsWith("forbidden", t.as(eman, (ctx) => hq.inviteMember(ctx, { companyId, email: "sup@perm.test", name: L("Sup"), departmentId: supportDept })));
-  await failsWith("forbidden", t.as(eman, (ctx) => hq.inviteMember(ctx, { companyId, email: "none@perm.test", name: L("None") })));
-  await t.as(eman, (ctx) => hq.updateMember(ctx, { companyId, memberId: added.id, title: L("Sales rep") }));
-  await failsWith("forbidden", t.as(eman, (ctx) => hq.updateMember(ctx, { companyId, memberId: ids.omar, title: L("x") })));
-  await failsWith("forbidden", t.as(eman, (ctx) => hq.updateMember(ctx, { companyId, memberId: added.id, departmentId: supportDept }))); // cannot move someone out of their scope
+  await failsWith("forbidden", t.as(eman, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "sup@perm.test", name: L("Sup"), departmentId: supportDept })));
+  await failsWith("forbidden", t.as(eman, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "none@perm.test", name: L("None") })));
+  await t.as(eman, (ctx) => companySvc.updateMember(ctx, { companyId, memberId: added.id, title: L("Sales rep") }));
+  await failsWith("forbidden", t.as(eman, (ctx) => companySvc.updateMember(ctx, { companyId, memberId: ids.omar, title: L("x") })));
+  await failsWith("forbidden", t.as(eman, (ctx) => companySvc.updateMember(ctx, { companyId, memberId: added.id, departmentId: supportDept }))); // cannot move someone out of their scope
   // Raw SQL is held to the same scope (RLS: the row is not updatable)
   assert.equal((await t.sqlAs(eman.sub, "UPDATE members SET title = $2 WHERE id = $1 RETURNING id", [ids.omar, JSON.stringify(L("x"))])).length, 0);
 
@@ -170,7 +171,7 @@ test("department scopes: a role that manages only Sales members", async () => {
   await failsWith("forbidden", t.as(eman, (ctx) => operations.updateTask(ctx, { taskId: repTask.id, status: "done" }))); // the manager has no department yet
   const omarTask = await t.as(owner, (ctx) => operations.createTask(ctx, { companyId, title: "Fix ticket", assigneeId: ids.omar }));
   await failsWith("forbidden", t.as(eman, (ctx) => operations.deleteTask(ctx, { taskId: omarTask.id })));
-  await t.as(owner, (ctx) => hq.updateMember(ctx, { companyId, memberId: ids.manager, departmentId: salesDept }));
+  await t.as(owner, (ctx) => companySvc.updateMember(ctx, { companyId, memberId: ids.manager, departmentId: salesDept }));
   const done = await t.as(eman, (ctx) => operations.updateTask(ctx, { taskId: repTask.id, status: "done" }));
   assert.equal(done.status, "done");
 

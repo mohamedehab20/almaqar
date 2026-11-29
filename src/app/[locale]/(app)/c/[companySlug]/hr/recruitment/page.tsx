@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getSignedInCompany } from "@/modules/hq/queries";
+import { getSignedInCompany } from "@/modules/company/queries";
 import { RecruitmentView } from "@/modules/recruitment/components/recruitment-view";
 import { demoRecruitmentData } from "@/modules/recruitment/demo";
 import { getRecruitmentData } from "@/modules/recruitment/queries";

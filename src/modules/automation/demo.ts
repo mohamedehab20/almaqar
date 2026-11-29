@@ -1,5 +1,5 @@
 /** The Automation room for the public demo (/c/demo): sample workflows, runs, flows and figures. */
-import { currentUserId, members } from "@/modules/hq/mock";
+import { currentUserId, members } from "@/modules/company/mock";
 import { automationStats, flows } from "./mock";
 import type { AutomationData } from "./service";
 import { runs, workflows } from "./workflows";

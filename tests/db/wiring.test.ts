@@ -10,6 +10,7 @@ import * as marketing from "../../src/modules/marketing/service";
 import * as ops from "../../src/modules/operations/service";
 import { runToRow } from "../../src/modules/operations/rows";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
   try {
@@ -76,8 +77,8 @@ before(async () => {
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
   await t.pg.query("UPDATE companies SET plan = 'pro' WHERE id = $1", [companyId]);
-  ids.dept = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Sales") }))).id;
-  ids.staff = (await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff"), departmentId: ids.dept }))).id;
+  ids.dept = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Sales") }))).id;
+  ids.staff = (await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff"), departmentId: ids.dept }))).id;
   await t.as(staff, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
 });
 
@@ -147,7 +148,7 @@ test("client portal: a visitor reads their own client and briefs, and sends one"
 });
 
 test("invites keep the WhatsApp number in international form; a wrong number is refused", async () => {
-  const m = await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: "new@wire.test", phone: "010 1234 5678", name: L("New") }));
+  const m = await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "new@wire.test", phone: "010 1234 5678", name: L("New") }));
   assert.equal(m.phone, "201012345678");
-  await failsWith("invalid", t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: "bad@wire.test", phone: "12ab", name: L("Bad") })));
+  await failsWith("invalid", t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "bad@wire.test", phone: "12ab", name: L("Bad") })));
 });

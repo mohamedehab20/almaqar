@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { departments as departmentsTable, leaveSettings, tasks, workflowRuns, workflows, workSettings } from "@/db/schema";
 import { rowsOf, type Ctx } from "@/server/context";
 import { requirePermission } from "@/server/permissions";
-import { listMembers } from "@/modules/hq/service";
+import { listMembers } from "@/modules/company/service";
 import { DEFAULT_WEEKEND } from "@/modules/leave/calc";
 import { dailyMinutes, localParts, readWorkSettings, zonedToUtc } from "@/modules/hours/calc";
 import { computeAnalytics, monthRange, NO_DEPARTMENT, runWaiting, type AnalyticsResult, type RunInput } from "./calc";

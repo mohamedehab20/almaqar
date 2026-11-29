@@ -1,5 +1,5 @@
 /** Sample approvals for the public demo (the owner, Khaled, is "me"): waiting for me, sent by me, and decided. */
-import { currentUserId, members } from "@/modules/hq/mock";
+import { currentUserId, members } from "@/modules/company/mock";
 import type { Approval, ApprovalsData } from "./service";
 
 const DAY = 86_400_000;

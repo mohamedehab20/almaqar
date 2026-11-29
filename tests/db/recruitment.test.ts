@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
-import * as hq from "../../src/modules/hq/service";
 import * as permissions from "../../src/modules/permissions/service";
 import * as rec from "../../src/modules/recruitment/service";
 import { canMove, stageCounts } from "../../src/modules/recruitment/pipeline";
 import { demoRecruitmentData } from "../../src/modules/recruitment/demo";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
   try {
@@ -48,10 +48,10 @@ before(async () => {
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
   await t.pg.query("UPDATE companies SET plan = 'pro' WHERE id = $1", [companyId]);
-  deptId = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Design") }))).id;
+  deptId = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Design") }))).id;
   const adminRole = (await t.as(owner, (ctx) => permissions.getPermissionsOverview(ctx, companyId))).roles.find((r) => r.systemKey === "admin")!.id;
-  ids.admin = (await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: admin.email!, name: L("Admin"), roleId: adminRole }))).id;
-  ids.staff = (await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff") }))).id;
+  ids.admin = (await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: admin.email!, name: L("Admin"), roleId: adminRole }))).id;
+  ids.staff = (await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff") }))).id;
   for (const who of [admin, staff]) await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
 });
 
@@ -104,7 +104,7 @@ test("pipeline: steps, interview in the schedule, rejection reason, hire into th
   assert.equal(hired.candidate.stage, "hired");
   assert.ok(hired.memberId);
   assert.equal(hired.jobClosed, true, "the only opening is filled");
-  const member = (await t.as(owner, (ctx) => hq.listMembers(ctx, companyId))).find((m) => m.id === hired.memberId)!;
+  const member = (await t.as(owner, (ctx) => companySvc.listMembers(ctx, companyId))).find((m) => m.id === hired.memberId)!;
   assert.deepEqual([member.email, member.departmentId, member.title.en, member.linked], ["friend@mail.com", deptId, "Designer", false]);
   const data = await t.as(admin, (ctx) => rec.getRecruitmentData(ctx, companyId));
   assert.equal(data.jobs.find((j) => j.id === ids.job)!.status, "closed");

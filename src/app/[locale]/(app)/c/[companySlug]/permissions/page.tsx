@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { departments, members } from "@/modules/hq/mock";
-import { getSignedInCompany } from "@/modules/hq/queries";
+import { departments, members } from "@/modules/company/mock";
+import { getSignedInCompany } from "@/modules/company/queries";
 import { EMPLOYEE_DEFAULTS, PERMISSION_KEYS } from "@/modules/permissions/catalog";
 import { PermissionsManager, type PermissionsOverview } from "@/modules/permissions/components/permissions-manager";
 import { NoAccess } from "@/modules/permissions/components/room-guard";

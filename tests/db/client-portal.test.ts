@@ -4,11 +4,11 @@ import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
 import * as cp from "../../src/modules/clients/service";
-import * as hq from "../../src/modules/hq/service";
 import * as marketing from "../../src/modules/marketing/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { demoClientPortalData } from "../../src/modules/clients/demo";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
   try {
@@ -38,11 +38,11 @@ before(async () => {
   companyId = await make(owner, "cp", "CPRT1");
   const otherCompany = await make(other, "cp2", "CPRT2");
   await t.pg.query("UPDATE companies SET plan = 'pro'");
-  deptId = (await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Design") }))).id;
-  otherDept = (await t.as(other, (ctx) => hq.createDepartment(ctx, { companyId: otherCompany, name: L("Theirs") }))).id;
+  deptId = (await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Design") }))).id;
+  otherDept = (await t.as(other, (ctx) => companySvc.createDepartment(ctx, { companyId: otherCompany, name: L("Theirs") }))).id;
   const adminRole = (await t.as(owner, (ctx) => permissions.getPermissionsOverview(ctx, companyId))).roles.find((r) => r.systemKey === "admin")!.id;
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: admin.email!, name: L("Admin"), roleId: adminRole }));
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff") }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: admin.email!, name: L("Admin"), roleId: adminRole }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff") }));
   for (const who of [admin, staff]) await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
 });
 

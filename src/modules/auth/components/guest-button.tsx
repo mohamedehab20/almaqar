@@ -7,7 +7,7 @@ import { Divider } from "@/components/ui/divider";
 import { Link } from "@/i18n/navigation";
 import { GUEST_COOKIE } from "@/lib/guest";
 import { cn } from "@/lib/utils";
-import { DEMO_COMPANY_SLUG } from "@/modules/hq/mock";
+import { DEMO_COMPANY_SLUG } from "@/modules/company/mock";
 
 /**
  * "Continue as a guest": opens the public demo company (mock data, no account). Only this button opens

@@ -6,12 +6,12 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { optional } from "../../src/server/context";
-import { getCompanyContext } from "../../src/modules/company/service";
+import { getCompanyContext } from "@/modules/company/context";
 import { getEmployeesRoom } from "../../src/modules/hr/service";
 import { getMarketingRoom } from "../../src/modules/marketing/room";
 import { getSalesRoom } from "../../src/modules/sales/service";
-import * as hq from "../../src/modules/hq/service";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 let companyId: string;
@@ -25,7 +25,7 @@ before(async () => {
     const res = await tx.execute(sql`select public.create_company(${"rooms"}, ${"ROOM1"}, ${JSON.stringify(L("Co"))}::jsonb, ${JSON.stringify(L("Owner"))}::jsonb) as id`);
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff") }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: staff.email!, name: L("Staff") }));
   await t.as(staff, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
 });
 

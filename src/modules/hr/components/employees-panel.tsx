@@ -10,8 +10,8 @@ import { FormStatus } from "@/components/ui/form-status";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useRouter } from "@/i18n/navigation";
-import { inviteMember, removeMember, resendInviteEmail } from "@/modules/hq/actions";
-import type { Department, PresenceStatus } from "@/modules/hq/model";
+import { inviteMember, removeMember, resendInviteEmail } from "@/modules/company/actions";
+import type { Department, PresenceStatus } from "@/modules/company/model";
 import type { Localized } from "@/lib/localized";
 
 export type EmployeeRow = {

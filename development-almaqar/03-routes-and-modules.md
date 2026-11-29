@@ -26,7 +26,7 @@ Every auth page shows the logo linking to `/`.
 
 ## Company app — `src/app/[locale]/(app)/c/[companySlug]`
 
-Wrapped by `layout.tsx` → `AppShell` (sidebar + topbar). The layout calls `getSignedInCompany(slug)`:
+Wrapped by `layout.tsx` → `AppShell` (sidebar + topbar). The layout calls `getCompanyContext(slug)` (company module), and the page reuses the same read:
 - **Signed in and a member:** the real company. The topbar shows your name and a sign-out button.
 - **Signed in but not a member:** 404.
 - **Signed out:** `/c/demo` stays the public demo, on mock data, reached from the "continue as a guest" button on the auth pages. A guest banner says nothing is saved and links to sign-up and sign-in. Any other slug redirects to `/login`.
@@ -90,10 +90,10 @@ All actions return `ActionResult`: `{ ok: true, data }` or `{ ok: false, error }
 
 | Module | Queries | Actions |
 |---|---|---|
-| `company` | `getCompanyContext(slug)` (company, me, permissions, access, timeZone; one read per request), `getSignedInCompany(slug)` (same read) | — |
+| `company` | `getCompanyContext(slug)` (company, me, permissions, access, timeZone; one read per request; built in `context.ts`), `getSignedInCompany(slug)` (same read) | `updateCompany`, `updateMyProfile`, `inviteMember`, `resendInviteEmail`, `updateMember`, `removeMember`, `createDepartment` / `updateDepartment` / `deleteDepartment`. Service: `getCompanyBySlug`, `listMyCompanies`, `listMembers`, `listDepartments`, `toMember`. Model: `Member`, `Department`, `PresenceStatus`. Demo: `mock.ts` (the demo company, members, departments). |
 | `hr` | `getEmployeesRoom(companyId)` (team, departments, roles) | — |
 | `auth` | — | `checkInviteCode` (visitor step 1, anon). Everything else (sign-in/up, verification, password, sign-out) is Clerk. |
-| `hq` | — (`getSignedInCompany` is re-exported from `company`) | `updateCompany`, `setMyStatus`, `updateMyProfile`, `inviteMember`, `updateMember`, `removeMember`, department CRUD, `saveFloorPlan` |
+| `hq` | — | The hall only: `setMyStatus`, `saveFloorPlan`. Service: `getMainHall`, `getFloorPlan`. Model: `Room`, `FurnitureItem`, `Zone`, `ActivityItem`. Demo: `mock.ts` (the demo hall's rooms, furniture, zones). No page uses it since the hall UI was removed (2026-11-19); kept for a live view. |
 | `marketing` | `getMarketingRoom(companyId, permissions)` (`room.ts`: all lists, plus client profitability for `profitability.view` and its settings for the owner) | `createClient`, `updateClient`, `regenerateInviteCode`, `sendBrief`, `setBriefStatus`, `replyToBrief`, `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
 | `operations` | `getOperationsData(companyId)`, `getMeetingsRoom(companyId)` (approvals, task board, schedule) | `startOperation` (OP-####), `createNote`, `setNotePinned`, `deleteNote`, `createTask`, `updateTask` (status/assignee/due/priority), `deleteTask`, `listSchedule` / `createScheduleItem` / `updateScheduleItem` / `deleteScheduleItem` |
 | `automation` | `getAutomationData(companyId)` | `createWorkflow`, `createWorkflowFromTemplate`, `updateWorkflow`, `deleteWorkflow`, `startRun`, `actOnRun` (only the current step's assignee; reuses `applyRunAction`), `createFlow`, `createFlowFromTemplate`, `updateFlow` (enable/disable), `deleteFlow` |

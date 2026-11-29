@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getClaims, withUser } from "@/server/session";
-import * as svc from "./service";
+import * as context from "./context";
 
 /**
  * The caller's company context at /c/<slug>, read once per request (the layout and the page share it):
@@ -11,7 +11,7 @@ import * as svc from "./service";
  */
 export const getCompanyContext = cache(async (slug: string) => {
   if (!(await getClaims())) return undefined;
-  return withUser((ctx) => svc.getCompanyContext(ctx, slug));
+  return withUser((ctx) => context.getCompanyContext(ctx, slug));
 });
 
 /** The company and the caller's membership (same read as getCompanyContext). */

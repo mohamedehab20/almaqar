@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getSignedInCompany } from "@/modules/hq/queries";
+import { getSignedInCompany } from "@/modules/company/queries";
 import { OfficeDesigner } from "@/modules/office-designer/components/office-designer";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/c/[companySlug]">): Promise<Metadata> {

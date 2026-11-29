@@ -1,72 +1,6 @@
 /** Sample company for the public demo (/c/demo). The types live in ./model. */
 
-import { type Member, type Room, type FurnitureItem, type Department, type Zone, type ActivityItem } from "./model";
-
-export const DEMO_COMPANY_SLUG = "demo";
-
-export const demoCompany = {
-  slug: DEMO_COMPANY_SLUG,
-  name: { ar: "شركة المقر التجريبية", en: "Al Maqr Demo Co." },
-  floor: { widthM: 18.5, depthM: 12.2 },
-};
-
-export const currentUserId = "m1";
-
-export const members: Member[] = [
-  {
-    id: "m1",
-    departmentId: "d-exec",
-    name: { ar: "خالد منصور", en: "Khaled Mansour" },
-    title: { ar: "المدير التنفيذي", en: "CEO" },
-    status: "available",
-    currentTask: { ar: "مراجعة خطة الربع", en: "Reviewing the quarterly plan" },
-  },
-  {
-    id: "m2",
-    departmentId: "d-projects",
-    name: { ar: "نور العتيبي", en: "Nour Al-Otaibi" },
-    title: { ar: "مديرة المشروع", en: "Project manager" },
-    status: "available",
-    currentTask: { ar: "حملة العميل X", en: "Client X campaign" },
-  },
-  {
-    id: "m3",
-    departmentId: "d-tech",
-    name: { ar: "أحمد كمال", en: "Ahmed Kamal" },
-    title: { ar: "مطور معماري", en: "Software architect" },
-    status: "busy",
-    currentTask: { ar: "بناء محرر المقر", en: "Building the HQ editor" },
-  },
-  {
-    id: "m4",
-    departmentId: "d-tech",
-    name: { ar: "سارة يوسف", en: "Sara Youssef" },
-    title: { ar: "مصممة واجهات", en: "UI designer" },
-    status: "meeting",
-    currentTask: { ar: "تصميم لوحة التحكم", en: "Dashboard design" },
-  },
-  {
-    id: "m5",
-    departmentId: "d-sales",
-    name: { ar: "عمر حسن", en: "Omar Hassan" },
-    title: { ar: "مسؤول المبيعات", en: "Sales lead" },
-    status: "available",
-  },
-  {
-    id: "m6",
-    departmentId: "d-admin",
-    name: { ar: "ليلى إبراهيم", en: "Laila Ibrahim" },
-    title: { ar: "الموارد البشرية", en: "HR" },
-    status: "away",
-  },
-  {
-    id: "m7",
-    departmentId: "d-admin",
-    name: { ar: "يوسف علي", en: "Youssef Ali" },
-    title: { ar: "محاسب", en: "Accountant" },
-    status: "offline",
-  },
-];
+import { type Room, type FurnitureItem, type Zone, type ActivityItem } from "./model";
 
 export const rooms: Room[] = [
   { id: "r-meeting", type: "meeting", x: 0, y: 0, w: 540, h: 300 },
@@ -89,14 +23,6 @@ export const furniture: FurnitureItem[] = [
   // Administration (HR + finance)
   { id: "f-d7", kind: "desk", roomId: "r-open", x: 35, y: 412, w: 195, h: 70, memberId: "m6" },
   { id: "f-d8", kind: "desk", roomId: "r-open", x: 35, y: 527, w: 195, h: 70, memberId: "m7" },
-];
-
-export const departments: Department[] = [
-  { id: "d-exec", name: { ar: "الإدارة التنفيذية", en: "Executive office" }, color: "blue" },
-  { id: "d-projects", name: { ar: "المشاريع", en: "Projects" }, color: "blue" },
-  { id: "d-tech", name: { ar: "التقنية والتصميم", en: "Tech & design" }, color: "violet" },
-  { id: "d-sales", name: { ar: "المبيعات", en: "Sales" }, color: "amber" },
-  { id: "d-admin", name: { ar: "الشؤون الإدارية", en: "Administration" }, color: "emerald" },
 ];
 
 /** The open workspace split into department sections (physical order, right → left). */

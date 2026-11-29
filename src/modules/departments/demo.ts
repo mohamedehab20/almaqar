@@ -1,5 +1,5 @@
 /** Sample «إدارة الأقسام» for the public demo: the demo team, its departments with managers, every room on. */
-import { departments, members } from "@/modules/hq/mock";
+import { departments, members } from "@/modules/company/mock";
 import { ROOMS } from "./rooms";
 import type { DepartmentsData } from "./service";
 

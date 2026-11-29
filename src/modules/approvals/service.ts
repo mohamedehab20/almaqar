@@ -4,7 +4,7 @@ import type { Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { emitEvent } from "@/modules/events/service";
-import { assertMemberInCompany, listMembers } from "@/modules/hq/service";
+import { assertMemberInCompany, listMembers } from "@/modules/company/service";
 
 export type ApprovalKind = "action" | "position";
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "cancelled";

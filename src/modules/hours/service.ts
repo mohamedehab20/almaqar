@@ -4,7 +4,7 @@ import type { Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { departmentOf, getMyPermissions, hasPermission, requirePermission } from "@/server/permissions";
-import { listDepartments, listMembers } from "@/modules/hq/service";
+import { listDepartments, listMembers } from "@/modules/company/service";
 import { DEFAULT_WEEKEND } from "@/modules/leave/calc";
 import { checkManualEntry, localParts, monthDays, readWorkSettings, TIME_ZONES, toMinutes, type LeaveSpan, type WorkSession, type WorkSettings } from "./calc";
 

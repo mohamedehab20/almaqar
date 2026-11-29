@@ -4,7 +4,7 @@ import type { Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { requireMember } from "@/server/membership";
 import { hasPermission, requirePermission } from "@/server/permissions";
-import { assertMemberInCompany, listDepartments, listMembers } from "@/modules/hq/service";
+import { assertMemberInCompany, listDepartments, listMembers } from "@/modules/company/service";
 import { isLocked, isSoon, ROOMS, type RoomKey } from "./rooms";
 
 /** Rooms the company turned off (plus rooms still being built never count as on). */

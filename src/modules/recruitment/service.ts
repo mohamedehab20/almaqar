@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { hasPermission, requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
-import { assertMemberInCompany, inviteMember, listDepartments, listMembers } from "@/modules/hq/service";
+import { assertMemberInCompany, inviteMember, listDepartments, listMembers } from "@/modules/company/service";
 import { canMove, type Candidate, type EmploymentType, type Job, type JobStatus, type Source, type Stage, type WorkMode } from "./pipeline";
 
 type JobRow = typeof jobOpenings.$inferSelect;

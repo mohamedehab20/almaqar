@@ -14,6 +14,7 @@ import * as academy from "../../src/modules/academy/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { EMPLOYEE_DEFAULTS } from "../../src/modules/permissions/catalog";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 const owner = user("owner@acme.test");
@@ -46,29 +47,29 @@ before(async () => {
 });
 
 test("company, invite and presence", async () => {
-  const found = await t.as(owner, (ctx) => hq.getCompanyBySlug(ctx, "acme"));
+  const found = await t.as(owner, (ctx) => companySvc.getCompanyBySlug(ctx, "acme"));
   assert.equal(found?.me.role, "owner");
   ownerMemberId = found!.me.id;
-  assert.equal(await t.as(outsider, (ctx) => hq.getCompanyBySlug(ctx, "acme")), null, "outsiders do not see the company");
+  assert.equal(await t.as(outsider, (ctx) => companySvc.getCompanyBySlug(ctx, "acme")), null, "outsiders do not see the company");
 
-  const dept = await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Sales"), color: "amber" }));
+  const dept = await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Sales"), color: "amber" }));
   const invited = await t.as(owner, (ctx) =>
-    hq.inviteMember(ctx, { companyId, email: "Eman@Acme.test", name: L("Eman"), departmentId: dept.id }),
+    companySvc.inviteMember(ctx, { companyId, email: "Eman@Acme.test", name: L("Eman"), departmentId: dept.id }),
   );
   assert.equal(invited.linked, false);
-  await failsWith("conflict", t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: "eman@acme.test", name: L("Dup") })));
+  await failsWith("conflict", t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "eman@acme.test", name: L("Dup") })));
 
   // The employee signs in: claim_invites links them
   await t.as(employee, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
   const me = await t.as(employee, (ctx) => hq.setMyStatus(ctx, { companyId, status: "meeting", currentTask: L("Weekly sync") }));
   employeeMemberId = me.id;
   assert.equal(me.status, "meeting");
-  await failsWith("forbidden", t.as(employee, (ctx) => hq.inviteMember(ctx, { companyId, email: "x@y.z", name: L("X") })));
-  await failsWith("forbidden", t.as(employee, (ctx) => hq.removeMember(ctx, { companyId, memberId: ownerMemberId })));
+  await failsWith("forbidden", t.as(employee, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "x@y.z", name: L("X") })));
+  await failsWith("forbidden", t.as(employee, (ctx) => companySvc.removeMember(ctx, { companyId, memberId: ownerMemberId })));
 
-  const renamed = await t.as(employee, (ctx) => hq.updateMyProfile(ctx, { companyId, title: { ar: "مصممة", en: "Designer" } }));
+  const renamed = await t.as(employee, (ctx) => companySvc.updateMyProfile(ctx, { companyId, title: { ar: "مصممة", en: "Designer" } }));
   assert.deepEqual([renamed.id, renamed.title.en, renamed.name.en], [employeeMemberId, "Designer", "Eman"], "only the given fields change, on your own row");
-  await failsWith("forbidden", t.as(outsider, (ctx) => hq.updateMyProfile(ctx, { companyId, name: L("x") })));
+  await failsWith("forbidden", t.as(outsider, (ctx) => companySvc.updateMyProfile(ctx, { companyId, name: L("x") })));
 
   // The default Employee role cannot manage suppliers; the owner gives Eman a custom role that can
   await failsWith("forbidden", t.as(employee, (ctx) => sales.createSupplier(ctx, { companyId, name: L("Too early") })));
@@ -79,16 +80,16 @@ test("company, invite and presence", async () => {
   );
   await t.as(owner, (ctx) => permissions.assignRole(ctx, { memberId: employeeMemberId, roleId: coordinator.id }));
 
-  const list = await t.as(owner, (ctx) => hq.listMembers(ctx, companyId));
+  const list = await t.as(owner, (ctx) => companySvc.listMembers(ctx, companyId));
   assert.equal(list.length, 2);
   assert.equal(list.find((m) => m.id === employeeMemberId)?.departmentId, dept.id);
 });
 
 test("free plan: one workflow, five members", async () => {
   for (let i = 0; i < 3; i++) {
-    await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: `p${i}@acme.test`, name: L(`P${i}`) }));
+    await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: `p${i}@acme.test`, name: L(`P${i}`) }));
   }
-  await failsWith("plan_limit", t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: "sixth@acme.test", name: L("Six") })));
+  await failsWith("plan_limit", t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "sixth@acme.test", name: L("Six") })));
 });
 
 test("approval workflow: start, approve by assignee only, complete", async () => {
@@ -199,10 +200,10 @@ test("demo seed loads every mock module and links the owner", async () => {
   assert.equal(demoCode, "DEMO01");
   await t.as(demoOwner, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
 
-  const found = await t.as(demoOwner, (ctx) => hq.getCompanyBySlug(ctx, "demo"));
+  const found = await t.as(demoOwner, (ctx) => companySvc.getCompanyBySlug(ctx, "demo"));
   assert.equal(found?.me.role, "owner");
   const counts = await t.as(demoOwner, async (ctx) => ({
-    members: (await hq.listMembers(ctx, demoId)).length,
+    members: (await companySvc.listMembers(ctx, demoId)).length,
     floor: (await hq.getFloorPlan(ctx, demoId)).rooms.length,
     briefs: (await marketing.listBriefs(ctx, { companyId: demoId })).length,
     ideas: (await marketing.listIdeas(ctx, demoId)).length,
@@ -226,10 +227,10 @@ test("orders with an approval workflow follow their run", async () => {
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
   await t.pg.query("UPDATE companies SET plan = 'pro' WHERE id = $1", [betaId]);
-  const bossMember = (await t.as(boss, (ctx) => hq.getCompanyBySlug(ctx, "beta-orders")))!.me;
-  await t.as(boss, (ctx) => hq.inviteMember(ctx, { companyId: betaId, email: "manager@beta.test", name: L("Manager") }));
+  const bossMember = (await t.as(boss, (ctx) => companySvc.getCompanyBySlug(ctx, "beta-orders")))!.me;
+  await t.as(boss, (ctx) => companySvc.inviteMember(ctx, { companyId: betaId, email: "manager@beta.test", name: L("Manager") }));
   await t.as(manager, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
-  const managerMember = (await t.as(manager, (ctx) => hq.getCompanyBySlug(ctx, "beta-orders")))!.me;
+  const managerMember = (await t.as(manager, (ctx) => companySvc.getCompanyBySlug(ctx, "beta-orders")))!.me;
 
   const wf = await t.as(boss, (ctx) =>
     automation.createWorkflow(ctx, {
@@ -390,7 +391,7 @@ test("tasks: create, assign inside the company only, move to done, delete rules"
   await t.as(otherBoss, ({ tx }) =>
     tx.execute(sql`select public.create_company('other-tasks', 'OTASK1', ${JSON.stringify(L("Other"))}::jsonb, ${JSON.stringify(L("Other boss"))}::jsonb)`),
   );
-  const otherOwnerId = (await t.as(otherBoss, (ctx) => hq.getCompanyBySlug(ctx, "other-tasks")))!.me.id;
+  const otherOwnerId = (await t.as(otherBoss, (ctx) => companySvc.getCompanyBySlug(ctx, "other-tasks")))!.me.id;
   await failsWith("invalid", t.as(employee, (ctx) => operations.createTask(ctx, { companyId, title: "x", assigneeId: otherOwnerId })));
 
   const done = await t.as(employee, (ctx) => operations.updateTask(ctx, { taskId: mine.id, status: "done" }));

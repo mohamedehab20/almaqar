@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { departmentOf, getMyPermissions, hasPermission, requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
-import { listDepartments, listMembers } from "@/modules/hq/service";
+import { listDepartments, listMembers } from "@/modules/company/service";
 import {
   checkRequest,
   DEFAULT_WEEKEND,

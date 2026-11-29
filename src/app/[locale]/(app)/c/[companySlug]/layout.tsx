@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { AppShell } from "@/components/layout/app-shell";
 import { redirect } from "@/i18n/navigation";
-import { currentUserId, demoCompany, members } from "@/modules/hq/mock";
+import { currentUserId, demoCompany, members } from "@/modules/company/mock";
 import { homeSlug } from "@/modules/auth/session";
 import { getCompanyContext } from "@/modules/company/queries";
 

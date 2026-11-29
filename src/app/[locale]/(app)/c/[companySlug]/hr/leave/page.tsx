@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getSignedInCompany } from "@/modules/hq/queries";
+import { getSignedInCompany } from "@/modules/company/queries";
 import { LeaveView } from "@/modules/leave/components/leave-view";
 import { demoLeaveData } from "@/modules/leave/demo";
 import { getLeaveData } from "@/modules/leave/queries";

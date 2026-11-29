@@ -3,7 +3,7 @@
  * (finished work, how much of it on time, open and late work, hours logged), plus waiting approvals and a stuck
  * operation. Dates are relative to today so the month always looks current. Everyone is visible (the owner).
  */
-import { departments, members } from "@/modules/hq/mock";
+import { departments, members } from "@/modules/company/mock";
 import { DEFAULT_WEEKEND } from "@/modules/leave/calc";
 import { DEFAULT_WORK_SETTINGS, dailyMinutes, localParts } from "@/modules/hours/calc";
 import { computeAnalytics, expectedMinutes, monthRange, NO_DEPARTMENT, type TaskInput } from "./calc";

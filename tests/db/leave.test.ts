@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
-import * as hq from "../../src/modules/hq/service";
 import * as leave from "../../src/modules/leave/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { balanceOf, checkRequest, daysInYear, DEFAULT_ALLOWANCES, workingDays, type LeaveRequest } from "../../src/modules/leave/calc";
 import { demoLeaveData } from "../../src/modules/leave/demo";
 import { createTestDb, L, user } from "./setup";
+import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
   try {
@@ -110,16 +110,16 @@ before(async () => {
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
   await t.pg.query("UPDATE companies SET plan = 'pro' WHERE id = $1", [companyId]);
-  const deptA = await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Design") }));
-  const deptB = await t.as(owner, (ctx) => hq.createDepartment(ctx, { companyId, name: L("Sales") }));
+  const deptA = await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Design") }));
+  const deptB = await t.as(owner, (ctx) => companySvc.createDepartment(ctx, { companyId, name: L("Sales") }));
   const adminRole = (await t.as(owner, (ctx) => permissions.getPermissionsOverview(ctx, companyId))).roles.find((r) => r.systemKey === "admin")!.id;
-  await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: admin.email!, name: L("Admin"), roleId: adminRole }));
+  await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: admin.email!, name: L("Admin"), roleId: adminRole }));
   for (const [who, name, departmentId] of [
     [lead, "Lead", deptA.id],
     [staffA, "Staff A", deptA.id],
     [staffB, "Staff B", deptB.id],
   ] as const) {
-    const m = await t.as(owner, (ctx) => hq.inviteMember(ctx, { companyId, email: who.email!, name: L(name), departmentId }));
+    const m = await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: who.email!, name: L(name), departmentId }));
     ids[name] = m.id;
   }
   for (const who of [admin, lead, staffA, staffB]) await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));

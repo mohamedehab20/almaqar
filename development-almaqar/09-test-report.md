@@ -2,6 +2,13 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Architecture 3/7: `company` out of `hq` (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests` | Pass, 0 warnings. |
+| `npm run test:db` | 103 of 103 pass. |
+
 ## 2026-11-29 — Architecture 2/7: one transaction per page (local)
 
 | Check | Result |

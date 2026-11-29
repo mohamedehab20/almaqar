@@ -1,5 +1,5 @@
 /** Sample «بوابة العملاء» for the public demo: clients of marketing, sales, operations and a department, and visitors. */
-import { departments, members } from "@/modules/hq/mock";
+import { departments, members } from "@/modules/company/mock";
 import { workflowRows } from "@/modules/operations/mock";
 import { defaultAccess } from "./access";
 import type { ClientInvoice, ClientMeeting, ClientPortalData, PortalClient } from "./service";

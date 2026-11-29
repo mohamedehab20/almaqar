@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { withUser } from "@/server/session";
-import { listMyCompanies } from "@/modules/hq/service";
+import { listMyCompanies } from "@/modules/company/service";
 
 /** Company details a new owner enters before creating their Clerk account (kept in Clerk unsafeMetadata). */
 export type PendingCompany = { name: string; businessType?: string; size?: string; ownerName: string };

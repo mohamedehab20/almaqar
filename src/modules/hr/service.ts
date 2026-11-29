@@ -1,5 +1,5 @@
 import type { Ctx } from "@/server/context";
-import { listDepartments, listMembers } from "@/modules/hq/service";
+import { listDepartments, listMembers } from "@/modules/company/service";
 import { listRoles } from "@/modules/permissions/service";
 
 /** «إدارة الموظفين» in one transaction: the team, the departments and the roles to assign. */

@@ -1,5 +1,5 @@
 /** Sample recruitment for the public demo: five jobs and candidates at every stage, built around `now`. */
-import { currentUserId, departments, members } from "@/modules/hq/mock";
+import { currentUserId, departments, members } from "@/modules/company/mock";
 import type { Candidate, Job, Source, Stage } from "./pipeline";
 import type { RecruitmentData } from "./service";
 
