@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Architecture 6/7: schema split, permission agreement (local)
+
+| Check | Result |
+|---|---|
+| `npx drizzle-kit generate` | "No schema changes, nothing to migrate" before and after the split. |
+| `npx tsc --noEmit`, `npx eslint src tests` | Pass, 0 warnings. |
+| `npm run test:db` | 106 of 106 pass, including the 3 new permission tests. |
+| Is the agreement test real? | A deliberate change made it fail and list the 3 differing cases. The change was then removed. |
+
 ## 2026-11-29 — Architecture 4/7: one code path (local)
 
 | Check | Result |

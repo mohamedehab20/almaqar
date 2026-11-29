@@ -14,6 +14,18 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 6/7: the schema split by area; one test that keeps the two permission layers together
+No visible change.
+- **Schema:** `src/db/schema.ts` (864 lines, 38 tables) is now `src/db/schema/`, with one file per area: company, permissions, clients, leave, hours, recruitment, approvals, operations, events, and so on. `index.ts` re-exports them, so `import … from "@/db/schema"` does not change.
+  - The column helpers (`id`, `companyId`, `createdAt`) are function declarations in `columns.ts`. They are hoisted, so files that reference each other load in any order.
+  - `drizzle-kit generate` reports "No schema changes" before and after the split.
+- **New `tests/db/permissions-agree.test.ts`:**
+  - For every member, key and department, what the screens show (`getMyPermissions`) matches what the database decides (`private.has_permission`).
+  - Every key the code, the SQL and `ROOM_VIEW` use is in the catalog.
+  - A deliberate change made the first test fail on the 3 cases it altered, so the test really checks.
+
+Files: `src/db/schema/*`, `drizzle.config.ts`, `tests/db/permissions-agree.test.ts`, `01-getting-started.md`.
+
 ### 2026-11-29 — Architecture 5/7: one list of closed rooms; shared error messages
 - **Closed rooms** are listed once, in `COMING_SOON_ROOMS` (`src/lib/rooms.ts`). The proxy, the sidebar and the rooms' layouts all read it. Opening Sales or Al Jarab now means removing its name from that list. Before, it took four edits.
 - **New `errors` namespace** with a message for every server error code. 19 screens use it instead of `auth.errors`.
