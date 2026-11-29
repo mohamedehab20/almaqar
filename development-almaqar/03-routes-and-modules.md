@@ -1,6 +1,6 @@
 # 03 — Routes and modules
 
-All routes also exist under `/en`. Every page below still runs on mock data. The backend for each one is ready, but the screens are not wired to it yet. See "Backend per module" at the end and [06-backend-handoff.md](06-backend-handoff.md).
+All routes also exist under `/en`. Signed in, most rooms read and save the company's data; the public demo (`/c/demo`) runs on sample data and keeps its changes in the browser. What is still on sample data is listed in [06-backend-handoff.md](06-backend-handoff.md); see also "Backend per module" at the end.
 
 ## Public site — `src/app/[locale]/(marketing)`
 

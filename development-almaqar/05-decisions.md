@@ -4,6 +4,13 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-11-29 — Wired screens keep the demo on sample data, and change on screen before the server answers only where safe
+- **Signed in:** each screen calls its action, and shows the server's version when it comes back.
+- **Idea ratings and stage moves** show right away. If saving fails, the page reloads the saved ideas, so an unsaved change never stays on screen.
+- **Orders, agents and new ideas** appear only after the server has saved them, because the server assigns the id and number.
+- **Demo:** changes stay in the browser, and the demo briefs are still shared between tabs through `briefs-store.ts`.
+- **Sales and Al Jarab** are wired but stay "coming soon". Opening them is the product owner's call.
+
 ### 2026-11-26 — Code audit cleanup, in three steps
 Order: (1) delete what nothing uses, (2) wire the screens to the backends that were finished but never called, (3) move repeated UI code into shared hooks. Deleting the unwired backends was the alternative to step 2; it was rejected because they are tested and the screens were waiting for them.
 

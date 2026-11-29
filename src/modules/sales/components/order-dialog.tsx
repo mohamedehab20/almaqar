@@ -7,20 +7,29 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { clients } from "@/modules/marketing/sections-mock";
-import { orderTotal, suppliers, type OrderItem, type OrderType } from "../mock";
+import { orderTotal, type OrderItem, type OrderType } from "../mock";
 
-export type NewOrder = { type: OrderType; partyId: string; items: OrderItem[]; deliveryDate: string; submit: boolean };
+export type Party = { id: string; name: { ar: string; en: string } };
+/** `newSupplier`: a supplier typed in the dialog, created together with the order. `deliveryDate` may be "". */
+export type NewOrder = { type: OrderType; partyId: string; newSupplier?: string; items: OrderItem[]; deliveryDate: string; submit: boolean };
+
+const NEW_SUPPLIER = "__new";
 
 const emptyItem = (): OrderItem => ({ name: "", qty: 1, unitPrice: 0 });
 
 /** Create a sales order (to a client) or a purchase order (from a supplier). */
 export function OrderDialog({
   initialType,
+  clients,
+  suppliers,
+  busy = false,
   onClose,
   onCreate,
 }: {
   initialType: OrderType;
+  clients: Party[];
+  suppliers: Party[];
+  busy?: boolean;
   onClose: () => void;
   onCreate: (order: NewOrder) => void;
 }) {
@@ -29,7 +38,12 @@ export function OrderDialog({
   const [type, setType] = useState<OrderType>(initialType);
   const [items, setItems] = useState<OrderItem[]>([emptyItem()]);
   const parties = type === "sale" ? clients : suppliers;
-  const [partyId, setPartyId] = useState(parties[0].id);
+  // A company without suppliers starts on «+ مورد جديد»
+  const firstParty = (of: OrderType) => (of === "sale" ? clients[0]?.id ?? "" : suppliers[0]?.id ?? NEW_SUPPLIER);
+  const [partyId, setPartyId] = useState(firstParty(initialType));
+  const [supplierName, setSupplierName] = useState("");
+  const addingSupplier = type === "purchase" && partyId === NEW_SUPPLIER;
+  const ready = addingSupplier ? supplierName.trim() !== "" : partyId !== "";
   const [deliveryDate, setDeliveryDate] = useState("");
   const total = orderTotal({ items });
 
@@ -43,7 +57,7 @@ export function OrderDialog({
 
   const switchType = (next: OrderType) => {
     setType(next);
-    setPartyId((next === "sale" ? clients : suppliers)[0].id);
+    setPartyId(firstParty(next));
   };
   const updateItem = (index: number, change: Partial<OrderItem>) =>
     setItems((prev) => prev.map((item, i) => (i === index ? { ...item, ...change } : item)));
@@ -51,10 +65,13 @@ export function OrderDialog({
   const create = (submit: boolean) =>
     onCreate({
       type,
-      partyId,
-      // Frontend phase: keep empty rows out instead of blocking on validation
-      items: items.filter((item) => item.name.trim() || item.unitPrice > 0).map((item) => ({ ...item, name: item.name.trim() || t("dialog.unnamedItem") })),
-      deliveryDate: deliveryDate || "—",
+      partyId: addingSupplier ? "" : partyId,
+      newSupplier: addingSupplier ? supplierName.trim() : undefined,
+      // Empty rows are left out; the page refuses an order with none
+      items: items
+        .filter((item) => (item.name.trim() || item.unitPrice > 0) && item.qty > 0)
+        .map((item) => ({ ...item, name: item.name.trim() || t("dialog.unnamedItem") })),
+      deliveryDate,
       submit,
     });
 
@@ -98,14 +115,24 @@ export function OrderDialog({
             <Field label={t(type === "sale" ? "dialog.client" : "dialog.supplier")} htmlFor="orderParty">
               <Select id="orderParty" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
                 {parties.map((party) => (
-                  <option key={party.id} value={party.id}>{party.name[locale]}</option>
+                  <option key={party.id} value={party.id}>{party.name[locale] || party.name.ar || party.name.en}</option>
                 ))}
+                {type === "purchase" && <option value={NEW_SUPPLIER}>{t("dialog.newSupplier")}</option>}
               </Select>
+              {type === "sale" && clients.length === 0 && <p className="mt-1 text-xs text-danger">{t("dialog.noClients")}</p>}
             </Field>
             <Field label={t(type === "sale" ? "dialog.deliveryDate" : "dialog.receiveDate")} htmlFor="orderDelivery">
               <Input id="orderDelivery" type="date" value={deliveryDate} onChange={(event) => setDeliveryDate(event.target.value)} />
             </Field>
           </div>
+
+          {addingSupplier && (
+            <div className="mt-5">
+              <Field label={t("dialog.newSupplierName")} htmlFor="orderNewSupplier">
+                <Input id="orderNewSupplier" value={supplierName} maxLength={100} onChange={(event) => setSupplierName(event.target.value)} />
+              </Field>
+            </div>
+          )}
 
           {/* Line items */}
           <div className="mt-6">
@@ -172,10 +199,10 @@ export function OrderDialog({
             </span>
           </p>
           <div className="flex gap-3">
-            <button type="button" onClick={() => create(false)} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
+            <button type="button" disabled={!ready || busy} onClick={() => create(false)} className="h-11 disabled:opacity-50 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
               {t("dialog.saveDraft")}
             </button>
-            <button type="button" onClick={() => create(true)} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110">
+            <button type="button" disabled={!ready || busy} onClick={() => create(true)} className="h-11 disabled:opacity-50 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110">
               {t("dialog.submit")}
             </button>
           </div>

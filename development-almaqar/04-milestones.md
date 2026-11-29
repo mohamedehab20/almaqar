@@ -14,6 +14,17 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Sales, Al Jarab, the academy and marketing save to the database
+The backends for these screens were done and tested, but the screens kept their changes in memory. Signed in, they now read and save the company's data; the demo still uses sample data.
+- **Sales:** orders, suppliers and clients come from the database. Creating an order and changing its status are saved, and the order number comes from the database. A new supplier can be typed in the order dialog.
+- **Al Jarab:** agents come from the database, and pausing and assigning a task are saved. «وكيل جديد» adds one of the ready-made agents.
+- **Academy (`/compass`):** a signed-in user's lesson ticks are saved to their account.
+- **Marketing:** ideas (new, to the lab, ratings, continue or cancel), briefs (received, needs clarification, sent by the team), and the clients, accounts, campaigns, budgets and channels sections come from the database.
+- **Bug fixed:** a brief sent from the client's portal without a deadline was refused (the form sent "—" as the date).
+- Sales and Al Jarab stay hidden as "coming soon" in the sidebar.
+
+Files: `sales/components/{sales-view,order-dialog}.tsx`, `agents/components/agents-view.tsx`, `academy/components/academy-view.tsx`, `marketing/components/{marketing-view,sections,client-portal,client-home}.tsx`, `marketing/{service,briefs-store}.ts`, the four `page.tsx` files, `messages/{ar,en}.json`.
+
 ### 2026-11-26 — Cleanup: dead files and an unused package removed
 - Deleted the Phase 0 event mock (`events/{api,constants,helpers,mock}.ts`); `events/service.ts` replaced it.
 - Deleted `components/ui/{otp-input,password-input}.tsx`; Clerk renders those forms now.

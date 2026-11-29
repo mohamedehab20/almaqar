@@ -18,10 +18,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { agents as demoAgents, type Agent, type AgentKind, type AgentStatus } from "../mock";
+import type { ActionResult } from "@/server/action";
+import { createAgent, queueTask, setAgentStatus } from "../actions";
+import { agents as templates, type Agent, type AgentKind, type AgentStatus } from "../mock";
 
+/** Icons of the ready-made agents, by template id. An added agent finds its template by its English name. */
 const icons: Record<string, LucideIcon> = {
   "a-assistant": Sparkles,
   "a-coordinator": Network,
@@ -41,13 +45,29 @@ const statusStyle: Record<AgentStatus, string> = {
 
 type Filter = AgentKind | "all";
 
-/** "Al Jarab": the company's bag of AI agents — general agents for any task and specialists for specific ones. */
-export function AgentsView() {
+/** Key into `icons`: the agent's own id, or its template's id. */
+const iconKey = (agent: Agent) => (agent.id in icons ? agent.id : templates.find((tpl) => tpl.name.en === agent.name.en)?.id ?? "");
+
+/**
+ * "Al Jarab": the company's bag of AI agents — general agents for any task and specialists for specific ones.
+ * `companyId` null = the public demo (changes stay in the browser). Running a task needs the agent runtime:
+ * a queued task is logged as an `agent.task_queued` event for it to pick up.
+ */
+export function AgentsView({ data, companyId }: { data: Agent[]; companyId: string | null }) {
   const t = useTranslations("agents");
+  const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const [agents, setAgents] = useState<Agent[]>(demoAgents);
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [agents, setAgents] = useState(data);
+  const [source, setSource] = useState(data);
+  if (data !== source) {
+    setSource(data);
+    setAgents(data);
+  }
   const [filter, setFilter] = useState<Filter>("all");
   const [assigning, setAssigning] = useState<Agent | null>(null);
+  const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,18 +76,59 @@ export function AgentsView() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const togglePaused = (agent: Agent) => {
-    const status: AgentStatus = agent.status === "paused" ? (agent.queue > 0 ? "busy" : "active") : "paused";
-    setAgents((prev) => prev.map((a) => (a.id === agent.id ? { ...a, status } : a)));
-    setNotice(t(status === "paused" ? "notices.paused" : "notices.resumed", { name: agent.name[locale] }));
+  const errorText = (code: string) => (code === "forbidden" || code === "invalid" ? t(`errors.${code}`) : tErr(code));
+  /** Demo: apply `local` right away. Signed in: run the action, then put the saved agent in place. */
+  const run = (local: Agent, remote: () => Promise<ActionResult<Agent>>, success: string, after?: () => void) => {
+    const put = (saved: Agent) => setAgents((prev) => (prev.some((a) => a.id === saved.id) ? prev.map((a) => (a.id === saved.id ? saved : a)) : [...prev, saved]));
+    if (companyId === null) {
+      put(local);
+      after?.();
+      return setNotice(success);
+    }
+    startTransition(async () => {
+      const result = await remote();
+      if (!result.ok) return setNotice(errorText(result.error));
+      put(result.data);
+      after?.();
+      setNotice(success);
+      router.refresh();
+    });
   };
 
-  const assign = (agent: Agent, task: string) => {
-    // TODO(backend): send the task to the agent runtime and track its progress
-    setAgents((prev) => prev.map((a) => (a.id === agent.id ? { ...a, queue: a.queue + 1, status: a.status === "paused" ? "paused" : "busy" } : a)));
-    setAssigning(null);
-    setNotice(t("notices.assigned", { name: agent.name[locale], task: task.length > 40 ? `${task.slice(0, 40)}…` : task }));
+  const togglePaused = (agent: Agent) => {
+    const status: AgentStatus = agent.status === "paused" ? (agent.queue > 0 ? "busy" : "active") : "paused";
+    run(
+      { ...agent, status },
+      () => setAgentStatus({ agentId: agent.id, status }),
+      t(status === "paused" ? "notices.paused" : "notices.resumed", { name: agent.name[locale] }),
+    );
   };
+
+  const assign = (agent: Agent, task: string) =>
+    run(
+      { ...agent, queue: agent.queue + 1, status: agent.status === "paused" ? "paused" : "busy" },
+      () => queueTask({ agentId: agent.id, task }),
+      t("notices.assigned", { name: agent.name[locale], task: task.length > 40 ? `${task.slice(0, 40)}…` : task }),
+      () => setAssigning(null),
+    );
+
+  const add = (template: Agent) =>
+    run(
+      { ...template, id: `new-${Date.now()}`, status: "active", tasksDone: 0, queue: 0 },
+      () =>
+        createAgent({
+          companyId: companyId!,
+          kind: template.kind,
+          name: template.name,
+          role: template.role,
+          description: template.description,
+          skills: template.skills,
+          area: template.area,
+        }),
+      t("notices.added", { name: template.name[locale] }),
+      () => setAdding(false),
+    );
+  const missing = templates.filter((tpl) => !agents.some((a) => a.name.en === tpl.name.en));
 
   const sections = (["general", "specialist"] as const).filter((kind) => filter === "all" || filter === kind);
   const activeCount = agents.filter((a) => a.status !== "paused").length;
@@ -85,7 +146,7 @@ export function AgentsView() {
           </div>
           <button
             type="button"
-            onClick={() => setNotice(t("notices.newSoon"))}
+            onClick={() => setAdding(true)}
             className="flex h-11 items-center gap-2 rounded-sm bg-tertiary px-5 text-sm font-bold text-on-tertiary shadow-ambient transition hover:brightness-110"
           >
             <Plus className="size-4" aria-hidden />
@@ -117,6 +178,10 @@ export function AgentsView() {
           ))}
         </nav>
 
+        {agents.length === 0 && (
+          <p className="rounded-lg bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant shadow-ambient ghost-border">{t("empty")}</p>
+        )}
+
         {sections.map((kind) => (
           <section key={kind} className="flex flex-col gap-4">
             <div>
@@ -142,7 +207,8 @@ export function AgentsView() {
         ))}
       </div>
 
-      {assigning && <AssignDialog agent={assigning} onClose={() => setAssigning(null)} onSubmit={(task) => assign(assigning, task)} />}
+      {assigning && <AssignDialog agent={assigning} busy={busy} onClose={() => setAssigning(null)} onSubmit={(task) => assign(assigning, task)} />}
+      {adding && <AddDialog templates={missing} busy={busy} onClose={() => setAdding(false)} onAdd={add} />}
 
       {notice && (
         <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm font-semibold text-inverse-on-surface shadow-ambient-lg">
@@ -165,7 +231,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 function AgentCard({ agent, onAssign, onTogglePaused }: { agent: Agent; onAssign: () => void; onTogglePaused: () => void }) {
   const t = useTranslations("agents");
   const locale = useLocale() as "ar" | "en";
-  const Icon = icons[agent.id] ?? Bot;
+  const Icon = icons[iconKey(agent)] ?? Bot;
   const paused = agent.status === "paused";
 
   return (
@@ -222,7 +288,69 @@ function AgentCard({ agent, onAssign, onTogglePaused }: { agent: Agent; onAssign
   );
 }
 
-function AssignDialog({ agent, onClose, onSubmit }: { agent: Agent; onClose: () => void; onSubmit: (task: string) => void }) {
+/** Ready-made agents not in the company yet; picking one adds it. */
+function AddDialog({ templates, busy, onClose, onAdd }: { templates: Agent[]; busy: boolean; onClose: () => void; onAdd: (template: Agent) => void }) {
+  const t = useTranslations("agents");
+  const locale = useLocale() as "ar" | "en";
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-agent-title"
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[85dvh] w-full max-w-lg flex-col gap-4 rounded-lg bg-surface-container-lowest p-6 shadow-ambient-lg"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 id="add-agent-title" className="text-lg font-extrabold">{t("add.title")}</h2>
+            <p className="mt-1 text-sm text-on-surface-variant">{t("add.hint")}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={t("dialog.close")} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-surface-container">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        {templates.length === 0 ? (
+          <p className="rounded-sm bg-surface-container-low p-4 text-center text-sm text-on-surface-variant">{t("add.allAdded")}</p>
+        ) : (
+          <ul className="-mx-2 flex min-h-0 flex-col gap-1 overflow-y-auto">
+            {templates.map((template) => {
+              const Icon = icons[iconKey(template)] ?? Bot;
+              return (
+                <li key={template.id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onAdd(template)}
+                    className="flex w-full items-center gap-3 rounded-md p-2 text-start hover:bg-surface-container-low disabled:opacity-50"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-fixed text-primary">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{template.name[locale]}</span>
+                      <span className="block truncate text-xs text-muted">{template.role[locale]}</span>
+                    </span>
+                    <Plus className="size-4 text-primary" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AssignDialog({ agent, busy, onClose, onSubmit }: { agent: Agent; busy: boolean; onClose: () => void; onSubmit: (task: string) => void }) {
   const t = useTranslations("agents");
   const locale = useLocale() as "ar" | "en";
   const [task, setTask] = useState("");
@@ -284,7 +412,7 @@ function AssignDialog({ agent, onClose, onSubmit }: { agent: Agent; onClose: () 
           <button type="button" onClick={onClose} className="h-10 rounded-sm px-4 text-sm font-semibold text-on-surface-variant hover:bg-surface-container">
             {t("dialog.cancel")}
           </button>
-          <button type="submit" className="flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm font-bold text-on-primary hover:brightness-110">
+          <button type="submit" disabled={busy} className="flex h-10 items-center gap-2 rounded-sm bg-primary px-5 text-sm font-bold text-on-primary hover:brightness-110 disabled:opacity-50">
             <Send className="size-4 rtl:-scale-x-100" aria-hidden />
             {t("dialog.send")}
           </button>

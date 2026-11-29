@@ -8,7 +8,7 @@ import { Input, inputBaseClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { campaignTypes, type Brief, type BriefStatus, type CampaignType } from "../briefs-mock";
-import { clients } from "../sections-mock";
+import type { Client } from "../sections-mock";
 import type { Idea } from "../mock";
 import { SentVideos } from "./sent-videos";
 
@@ -20,8 +20,13 @@ const statusStyle: Record<BriefStatus, string> = {
 
 export type NewBrief = Omit<Brief, "id" | "receivedOn" | "status">;
 
+type PortalClient = Pick<Client, "id" | "name">;
+
 type ClientPortalProps = {
   briefs: Brief[];
+  clients: PortalClient[];
+  /** A save is running: the brief form waits */
+  busy?: boolean;
   /** Ideas delivered to clients (what was sent for approval) */
   sent: Idea[];
   onClose: () => void;
@@ -34,7 +39,7 @@ type ClientPortalProps = {
  * The bridge between client and team: clients hand in briefs, the team picks them up
  * (a received brief becomes an idea in the production pipeline).
  */
-export function ClientPortal({ briefs, sent, onClose, onReceive, onClarify, onSubmitBrief }: ClientPortalProps) {
+export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onReceive, onClarify, onSubmitBrief }: ClientPortalProps) {
   const t = useTranslations("marketing.portal");
   const [tab, setTab] = useState<"inbox" | "sent" | "submit">("inbox");
   const waiting = sent.filter((idea) => idea.delivery?.status === "awaiting").length;
@@ -105,11 +110,13 @@ export function ClientPortal({ briefs, sent, onClose, onReceive, onClarify, onSu
 
         <div className="min-h-0 flex-1 overflow-y-auto p-6">
           {tab === "inbox" ? (
-            <BriefInbox briefs={briefs} onReceive={onReceive} onClarify={onClarify} />
+            <BriefInbox briefs={briefs} clients={clients} onReceive={onReceive} onClarify={onClarify} />
           ) : tab === "sent" ? (
             <SentVideos sent={sent} />
           ) : (
             <BriefForm
+              clients={clients}
+              busy={busy}
               onSubmit={(brief) => {
                 onSubmitBrief(brief);
                 setTab("inbox");
@@ -122,7 +129,7 @@ export function ClientPortal({ briefs, sent, onClose, onReceive, onClarify, onSu
   );
 }
 
-function BriefInbox({ briefs, onReceive, onClarify }: Pick<ClientPortalProps, "briefs" | "onReceive" | "onClarify">) {
+function BriefInbox({ briefs, clients, onReceive, onClarify }: Pick<ClientPortalProps, "briefs" | "clients" | "onReceive" | "onClarify">) {
   const t = useTranslations("marketing.portal");
   const tm = useTranslations("marketing");
   const locale = useLocale() as "ar" | "en";
@@ -163,7 +170,7 @@ function BriefInbox({ briefs, onReceive, onClarify }: Pick<ClientPortalProps, "b
               </div>
               <div>
                 <dt className="flex items-center gap-1 text-muted"><CalendarDays className="size-3" aria-hidden />{t("fields.deadline")}</dt>
-                <dd className="mt-0.5 font-mono" dir="ltr">{brief.deadline}</dd>
+                <dd className="mt-0.5 font-mono" dir="ltr">{brief.deadline || "—"}</dd>
               </div>
             </dl>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/40 pt-3">
@@ -214,10 +221,15 @@ function BriefInbox({ briefs, onReceive, onClarify }: Pick<ClientPortalProps, "b
 export function BriefForm({
   onSubmit,
   fixedClientId,
+  clients = [],
+  busy = false,
   intro,
 }: {
   onSubmit: (brief: NewBrief) => void;
   fixedClientId?: string;
+  /** The picker's clients (not needed with `fixedClientId`) */
+  clients?: PortalClient[];
+  busy?: boolean;
   intro?: string;
 }) {
   const t = useTranslations("marketing.portal");
@@ -235,7 +247,6 @@ export function BriefForm({
           const value = String(data.get(name) ?? "").trim() || fallback;
           return { ar: value, en: value };
         };
-        // TODO(backend): store the brief and notify the account manager
         onSubmit({
           clientId: fixedClientId ?? String(data.get("client")),
           type: data.get("type") as CampaignType,
@@ -243,7 +254,7 @@ export function BriefForm({
           audience: text("audience", "—"),
           details: text("details", "—"),
           budget: Number(data.get("budget")) || 0,
-          deadline: String(data.get("deadline") || "—"),
+          deadline: String(data.get("deadline") ?? ""),
           attachment,
         });
         event.currentTarget.reset();
@@ -254,7 +265,7 @@ export function BriefForm({
       <div className="grid gap-5 sm:grid-cols-2">
         {!fixedClientId && (
           <Field label={t("fields.client")} htmlFor="briefClient">
-            <Select id="briefClient" name="client" defaultValue={clients[0].id}>
+            <Select id="briefClient" name="client" defaultValue={clients[0]?.id}>
               {clients.map((client) => (
                 <option key={client.id} value={client.id}>{client.name[locale]}</option>
               ))}
@@ -297,7 +308,7 @@ export function BriefForm({
         <span className="flex-1">{attachment ?? t("form.attach")}</span>
         <input type="file" className="sr-only" onChange={(event) => setAttachment(event.target.files?.[0]?.name)} />
       </label>
-      <button type="submit" className="flex h-12 items-center justify-center gap-2 rounded-sm bg-tertiary font-bold text-on-tertiary transition hover:brightness-110">
+      <button type="submit" disabled={busy} className="flex h-12 disabled:opacity-50 items-center justify-center gap-2 rounded-sm bg-tertiary font-bold text-on-tertiary transition hover:brightness-110">
         <Send className="size-4" aria-hidden />
         {t("form.submit")}
       </button>

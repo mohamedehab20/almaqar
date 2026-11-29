@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
 import { AcademyView } from "@/modules/academy/components/academy-view";
+import { getMyProgress } from "@/modules/academy/queries";
+import { getClaims } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/compass">): Promise<Metadata> {
   const { locale } = await params;
@@ -15,6 +17,8 @@ export default async function CompassPage({ params }: PageProps<"/[locale]/compa
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("compass");
+  // Signed in: progress is saved per account. A visitor's ticks stay on this page. The page never fails over it.
+  const progress = (await getClaims()) ? await getMyProgress().catch(() => null) : null;
 
   return (
     <>
@@ -29,7 +33,7 @@ export default async function CompassPage({ params }: PageProps<"/[locale]/compa
           <p className="mt-4 text-on-surface-variant">{t("subtitle")}</p>
         </header>
         <div className="mx-auto mt-12 max-w-6xl">
-          <AcademyView />
+          <AcademyView progress={progress} />
         </div>
       </main>
       <MarketingFooter />

@@ -221,7 +221,7 @@ function toIdea(r: IdeaRow, client: Localized | null, owner: Localized | null) {
     stage: r.stage,
     title: r.title,
     client: client ?? EMPTY,
-    clientId: r.clientId,
+    clientId: r.clientId ?? undefined,
     briefId: r.briefId,
     format: r.format ?? EMPTY,
     owner: owner ?? EMPTY,

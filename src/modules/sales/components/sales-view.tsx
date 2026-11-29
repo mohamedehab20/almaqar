@@ -2,11 +2,15 @@
 
 import { ArrowDownToLine, ArrowUpFromLine, Check, Clock, ShoppingCart, Tag, X, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { clients } from "@/modules/marketing/sections-mock";
-import { orders as demoOrders, orderTotal, suppliers, type Order, type OrderStatus, type OrderType } from "../mock";
-import { OrderDialog, type NewOrder } from "./order-dialog";
+import type { ActionResult } from "@/server/action";
+import { createOrder as saveOrder, createSupplier, setOrderStatus } from "../actions";
+import { orderTotal, type Order, type OrderStatus, type OrderType } from "../mock";
+import { OrderDialog, type NewOrder, type Party } from "./order-dialog";
+
+export type SalesData = { orders: Order[]; clients: Party[]; suppliers: Party[] };
 
 const statusStyle: Record<OrderStatus, string> = {
   draft: "bg-surface-container text-on-surface-variant",
@@ -21,10 +25,20 @@ const typeStyle: Record<OrderType, { className: string; icon: LucideIcon }> = {
   purchase: { className: "bg-primary-fixed text-primary", icon: ArrowDownToLine },
 };
 
-export function SalesView() {
+/** `companyId` null = the public demo (changes stay in the browser). */
+export function SalesView({ data, companyId }: { data: SalesData; companyId: string | null }) {
   const t = useTranslations("sales");
+  const tErr = useTranslations("auth.errors");
   const locale = useLocale() as "ar" | "en";
-  const [orders, setOrders] = useState<Order[]>(demoOrders);
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [state, setState] = useState(data);
+  const [source, setSource] = useState(data);
+  if (data !== source) {
+    setSource(data);
+    setState(data);
+  }
+  const { orders } = state;
   const [filter, setFilter] = useState<OrderType | "all">("all");
   const [dialogType, setDialogType] = useState<OrderType | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -35,8 +49,9 @@ export function SalesView() {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const errorText = (code: string) => (code === "forbidden" ? t("errors.forbidden") : tErr(code));
   const partyName = (order: Pick<Order, "type" | "partyId">) =>
-    (order.type === "sale" ? clients : suppliers).find((p) => p.id === order.partyId)?.name[locale] ?? "—";
+    (order.type === "sale" ? state.clients : state.suppliers).find((p) => p.id === order.partyId)?.name[locale] || "—";
   const money = (value: number) => (
     <span className="whitespace-nowrap">
       <span dir="ltr" className="font-mono">{value.toLocaleString("en-US")}</span> {t("currency")}
@@ -49,30 +64,76 @@ export function SalesView() {
   const pendingCount = orders.filter((o) => o.status === "pending").length;
   const visible = filter === "all" ? orders : orders.filter((o) => o.type === filter);
 
-  const setStatus = (id: string, status: OrderStatus) => {
-    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
-    const order = orders.find((o) => o.id === id);
-    if (order) setNotice(t(`notices.${status}`, { number: order.number }));
+  /** Runs a server action; on failure says why and returns null. */
+  const call = async <T,>(remote: () => Promise<ActionResult<T>>): Promise<T | null> => {
+    const result = await remote();
+    if (result.ok) return result.data;
+    setNotice(errorText(result.error));
+    return null;
   };
 
-  const createOrder = ({ type, partyId, items, deliveryDate, submit }: NewOrder) => {
-    // TODO(backend): save the order and start its approval workflow
-    const prefix = type === "sale" ? "SO" : "PO";
-    const last = Math.max(...orders.filter((o) => o.type === type).map((o) => Number(o.number.split("-")[1])), type === "sale" ? 1000 : 2000);
-    const order: Order = {
-      id: `new-${Date.now()}`,
-      number: `${prefix}-${last + 1}`,
-      type,
-      partyId,
-      items,
-      date: new Date().toISOString().slice(0, 10),
-      deliveryDate,
-      status: submit ? "pending" : "draft",
+  const setStatus = (id: string, status: OrderStatus) => {
+    const order = orders.find((o) => o.id === id);
+    if (!order) return;
+    const done = t(`notices.${status}`, { number: order.number });
+    if (companyId === null) {
+      setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === id ? { ...o, status } : o)) }));
+      return setNotice(done);
+    }
+    startTransition(async () => {
+      const saved = await call(() => setOrderStatus({ orderId: id, status }));
+      if (!saved) return;
+      setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === id ? { ...o, ...saved } : o)) }));
+      setNotice(done);
+      router.refresh();
+    });
+  };
+
+  const createOrder = ({ type, partyId, newSupplier, items, deliveryDate, submit }: NewOrder) => {
+    if (items.length === 0) return setNotice(t("errors.noItems"));
+    const status = submit ? "pending" : "draft";
+    const after = (order: Order) => {
+      setState((prev) => ({ ...prev, orders: [order, ...prev.orders.filter((o) => o.id !== order.id)] }));
+      setDialogType(null);
+      setFilter("all");
+      setNotice(t(submit ? "notices.created" : "notices.drafted", { number: order.number }));
     };
-    setOrders((prev) => [order, ...prev]);
-    setDialogType(null);
-    setFilter("all");
-    setNotice(t(submit ? "notices.created" : "notices.drafted", { number: order.number }));
+
+    if (companyId === null) {
+      let party = partyId;
+      if (newSupplier) {
+        party = `new-supplier-${Date.now()}`;
+        const supplier: Party = { id: party, name: { ar: newSupplier, en: newSupplier } };
+        setState((prev) => ({ ...prev, suppliers: [...prev.suppliers, supplier] }));
+      }
+      const prefix = type === "sale" ? "SO" : "PO";
+      const numbers = orders.filter((o) => o.type === type).map((o) => Number(o.number.split("-")[1]) || 0);
+      const last = Math.max(...numbers, type === "sale" ? 1000 : 2000);
+      return after({
+        id: `new-${Date.now()}`,
+        number: `${prefix}-${last + 1}`,
+        type,
+        partyId: party,
+        items,
+        date: new Date().toISOString().slice(0, 10),
+        deliveryDate: deliveryDate || "—",
+        status,
+      });
+    }
+
+    startTransition(async () => {
+      let party = partyId;
+      if (newSupplier) {
+        const supplier = await call(() => createSupplier({ companyId, name: { ar: newSupplier, en: newSupplier } }));
+        if (!supplier) return;
+        party = supplier.id;
+        setState((prev) => ({ ...prev, suppliers: [...prev.suppliers, { id: supplier.id, name: supplier.name }] }));
+      }
+      const order = await call(() => saveOrder({ companyId, type, partyId: party, items, deliveryDate: deliveryDate || null, status }));
+      if (!order) return;
+      after(order);
+      router.refresh();
+    });
   };
 
   return (
@@ -175,6 +236,7 @@ export function SalesView() {
                               label={t(order.status === "draft" ? "actions.submit" : "actions.approve")}
                               icon={Check}
                               className="text-success hover:bg-success-container"
+                              disabled={busy}
                               onClick={() => setStatus(order.id, order.status === "draft" ? "pending" : "approved")}
                             />
                           )}
@@ -183,6 +245,7 @@ export function SalesView() {
                               label={t(order.type === "sale" ? "actions.deliver" : "actions.receive")}
                               icon={order.type === "sale" ? ArrowUpFromLine : ArrowDownToLine}
                               className="text-primary hover:bg-primary-fixed"
+                              disabled={busy}
                               onClick={() => setStatus(order.id, "fulfilled")}
                             />
                           )}
@@ -191,6 +254,7 @@ export function SalesView() {
                               label={t("actions.cancel")}
                               icon={X}
                               className="text-danger hover:bg-danger-container"
+                              disabled={busy}
                               onClick={() => setStatus(order.id, "cancelled")}
                             />
                           )}
@@ -205,7 +269,16 @@ export function SalesView() {
         </section>
       </div>
 
-      {dialogType && <OrderDialog initialType={dialogType} onClose={() => setDialogType(null)} onCreate={createOrder} />}
+      {dialogType && (
+        <OrderDialog
+          initialType={dialogType}
+          clients={state.clients}
+          suppliers={state.suppliers}
+          busy={busy}
+          onClose={() => setDialogType(null)}
+          onCreate={createOrder}
+        />
+      )}
 
       {notice && (
         <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
@@ -230,13 +303,14 @@ function Metric({ icon: Icon, iconClass, label, value }: { icon: LucideIcon; ico
   );
 }
 
-function ActionButton({ label, icon: Icon, className, onClick }: { label: string; icon: LucideIcon; className: string; onClick: () => void }) {
+function ActionButton({ label, icon: Icon, className, onClick, disabled }: { label: string; icon: LucideIcon; className: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       title={label}
-      className={cn("flex h-8 items-center gap-1 whitespace-nowrap rounded-sm px-2 text-xs font-semibold transition-colors", className)}
+      className={cn("flex h-8 items-center gap-1 whitespace-nowrap rounded-sm px-2 text-xs font-semibold transition-colors disabled:opacity-50", className)}
     >
       <Icon className="size-3.5" aria-hidden />
       {label}

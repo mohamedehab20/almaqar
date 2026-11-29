@@ -966,6 +966,9 @@
         "tested": "Best version in testing ({version}): {views} views, {completion} watched to the end, {engagement} engagement",
         "feedback": "Client feedback"
       }
+    },
+    "errors": {
+      "forbidden": "You don't have permission for this in marketing. Ask the owner in Permissions."
     }
   },
   "automation": {
@@ -1190,7 +1193,10 @@
       "total": "Total",
       "saveDraft": "Save as draft",
       "submit": "Submit for approval",
-      "close": "Close"
+      "close": "Close",
+      "newSupplier": "+ New supplier…",
+      "newSupplierName": "New supplier's name",
+      "noClients": "No clients yet. Add them in the marketing room."
     },
     "notices": {
       "created": "Order {number} created and sent for approval.",
@@ -1200,6 +1206,10 @@
       "fulfilled": "Order {number} fulfilled.",
       "cancelled": "Order {number} cancelled.",
       "draft": "Order {number} moved back to draft."
+    },
+    "errors": {
+      "forbidden": "You don't have permission for this order. Ask the owner in Permissions.",
+      "noItems": "Add at least one item with a name or a price."
     }
   },
   "clientPortal": {
@@ -1397,7 +1407,17 @@
       "assigned": "Task sent to {name}: {task}",
       "paused": "{name} paused",
       "resumed": "{name} is running again",
-      "newSoon": "Custom agents are coming soon"
+      "added": "{name} was added to the bag"
+    },
+    "empty": "No agents in the bag yet. Press «New agent» and add one of the ready-made agents.",
+    "errors": {
+      "forbidden": "You don't have permission for agents. Ask the owner in Permissions.",
+      "invalid": "This agent is paused. Resume it before giving it a task."
+    },
+    "add": {
+      "title": "Add an agent",
+      "hint": "Pick a ready-made agent to add to your company's bag.",
+      "allAdded": "All the ready-made agents are already in the bag."
     }
   },
   "compass": {

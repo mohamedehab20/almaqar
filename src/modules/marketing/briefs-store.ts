@@ -4,12 +4,12 @@ import { useSyncExternalStore } from "react";
 import { briefs as demoBriefs, type Brief } from "./briefs-mock";
 
 /**
- * Briefs shared between the client's portal (visitor login) and the Marketing team's inbox.
+ * The public demo's briefs, shared between the demo client portal and the demo marketing room.
  *
- * Until the backend exists they live in the browser's localStorage, so a brief sent from the
- * client portal shows up in Marketing → Client portal → Incoming requests (same browser, any tab),
- * and the team's "received / needs clarification" shows up for the client.
- * TODO(backend): replace with an API + realtime subscription; keep `useBriefs` / `updateBriefs`.
+ * They live in the browser's localStorage, so a brief sent from the demo client portal shows up in
+ * Marketing → Client portal → Incoming requests (same browser, any tab), and the team's
+ * "received / needs clarification" shows up for the client. A signed-in company uses the database
+ * (`listBriefs`, `sendBrief`, `setBriefStatus`) instead.
  */
 
 const KEY = "almaqr.briefs.v1";

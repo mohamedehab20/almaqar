@@ -2,6 +2,16 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Cleanup step 2: screens wired to the backend (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src` | Pass. |
+| `npm run test:db` | 99 of 99 pass. |
+| Reachability from the pages | Every file in `src` is now reached by a page, except `db/seed.ts` (used by the seed script). |
+| Guest demo, headless Edge | Sales and Al Jarab were opened only for this test (their redirects were put back afterwards, no diff). Sales: 6 orders; a purchase order with a new supplier typed in the dialog → PO-2044 at the top (the send buttons stay disabled until the name is typed). Al Jarab: 8 agents, the add dialog says all are added, a task was assigned. Marketing: a new idea lands in the bank; the five sections render from props. `/compass` renders for a visitor. No console errors. |
+| Not run | Signed-in saving against Supabase (needs a signed-in session and `DATABASE_URL`). The actions themselves are covered by `test:db`. |
+
 ## 2026-11-26 — Cleanup step 1: dead files (local)
 
 | Check | Result |

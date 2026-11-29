@@ -3,10 +3,12 @@
 import { FileText, Link2, Link2Off, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { accounts, budgets, campaigns, channels, clients, type CampaignStage } from "../sections-mock";
+import type { Campaign, CampaignStage, ChannelStat, Client, SocialAccount } from "../sections-mock";
+
+export type Budget = { clientId: string; allocated: number; spent: number };
 
 const fmt = (value: number) => value.toLocaleString("en-US");
-const clientName = (id: string, locale: "ar" | "en") => clients.find((c) => c.id === id)?.name[locale] ?? "—";
+const clientName = (clients: Pick<Client, "id" | "name">[], id: string, locale: "ar" | "en") => clients.find((c) => c.id === id)?.name[locale] || "—";
 
 function useLang() {
   return useLocale() as "ar" | "en";
@@ -45,7 +47,7 @@ const clientStatus = {
   paused: "bg-surface-container text-on-surface-variant",
 } as const;
 
-export function ClientsSection() {
+export function ClientsSection({ clients }: { clients: Client[] }) {
   const t = useTranslations("marketing.clients");
   const locale = useLang();
   return (
@@ -109,7 +111,7 @@ const accountStatus: Record<string, { className: string; icon: LucideIcon }> = {
   disconnected: { className: "bg-danger-container text-danger", icon: Link2Off },
 };
 
-export function AccountsSection() {
+export function AccountsSection({ accounts, clients }: { accounts: SocialAccount[]; clients: Client[] }) {
   const t = useTranslations("marketing.accounts");
   const locale = useLang();
   return (
@@ -124,7 +126,7 @@ export function AccountsSection() {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-tertiary" dir="ltr">{account.platform}</p>
                   <p className="mt-1 truncate font-bold" dir="ltr">{account.handle}</p>
-                  <p className="mt-1 text-sm text-muted">{clientName(account.clientId, locale)}</p>
+                  <p className="mt-1 text-sm text-muted">{clientName(clients, account.clientId, locale)}</p>
                 </div>
                 <Pill className={cn("items-center gap-1", status.className)}>
                   <StatusIcon className="size-3.5" aria-hidden />
@@ -158,7 +160,7 @@ const stageStyle: Record<CampaignStage, string> = {
   done: "bg-success-container text-success",
 };
 
-export function CampaignsSection() {
+export function CampaignsSection({ campaigns, clients }: { campaigns: Campaign[]; clients: Client[] }) {
   const t = useTranslations("marketing.campaigns");
   const locale = useLang();
   const stages: CampaignStage[] = ["planning", "running", "review", "done"];
@@ -182,7 +184,7 @@ export function CampaignsSection() {
                   <Pill className={stageStyle[campaign.stage]}>{t(`stage.${campaign.stage}`)}</Pill>
                 </div>
                 <p className="mt-1 text-sm text-muted">
-                  {clientName(campaign.clientId, locale)} · <span dir="ltr">{campaign.channels.join(" · ")}</span>
+                  {clientName(clients, campaign.clientId, locale)} · <span dir="ltr">{campaign.channels.join(" · ")}</span>
                 </p>
               </div>
               <div>
@@ -206,7 +208,7 @@ export function CampaignsSection() {
 
 /* ── Budgets ─────────────────────────────────────────────── */
 
-export function BudgetsSection() {
+export function BudgetsSection({ budgets, clients }: { budgets: Budget[]; clients: Client[] }) {
   const t = useTranslations("marketing.budgets");
   const locale = useLang();
   const allocated = budgets.reduce((sum, b) => sum + b.allocated, 0);
@@ -236,7 +238,7 @@ export function BudgetsSection() {
             return (
               <li key={budget.clientId}>
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                  <span className="font-semibold">{clientName(budget.clientId, locale)}</span>
+                  <span className="font-semibold">{clientName(clients, budget.clientId, locale)}</span>
                   <span className="text-muted">
                     <Money value={budget.spent} /> / <Money value={budget.allocated} />
                     <span className="ms-2 font-mono" dir="ltr">({Math.round(ratio * 100)}%)</span>
@@ -255,7 +257,7 @@ export function BudgetsSection() {
 
 /* ── Channels ────────────────────────────────────────────── */
 
-export function ChannelsSection() {
+export function ChannelsSection({ channels }: { channels: ChannelStat[] }) {
   const t = useTranslations("marketing.channels");
   return (
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

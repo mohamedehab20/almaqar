@@ -6,6 +6,7 @@ import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { setLessonDone } from "../actions";
 import { courseMinutes, courses, guides, type Course, type Level, type Track } from "../mock";
 
 const trackIcons: Record<Track, LucideIcon> = { owner: Crown, employee: Briefcase, client: Handshake };
@@ -18,21 +19,30 @@ const levelStyle: Record<Level, string> = {
 
 type Filter = Track | "all";
 
-/** Al Maqr Academy — "your compass": learning tracks by role, courses with lessons, and hands-on guides. */
-export function AcademyView() {
+/**
+ * Al Maqr Academy — "your compass": learning tracks by role, courses with lessons, and hands-on guides.
+ * `progress`: the signed-in user's completed lessons, saved on every tick. null = a visitor (ticks stay on the page).
+ */
+export function AcademyView({ progress }: { progress: string[] | null }) {
   const t = useTranslations("compass");
   const locale = useLocale() as "ar" | "en";
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const [filter, setFilter] = useState<Filter>("all");
   const [openCourse, setOpenCourse] = useState<string | null>(null);
-  // TODO(backend): persist lesson progress per user
-  const [done, setDone] = useState<string[]>([]);
+  const [done, setDone] = useState<string[]>(progress ?? []);
 
   const visible = filter === "all" ? courses : courses.filter((c) => c.track === filter);
   const lessonCount = courses.reduce((sum, c) => sum + c.lessons.length, 0);
   const totalMinutes = courses.reduce((sum, c) => sum + courseMinutes(c), 0);
 
-  const toggleLesson = (id: string) => setDone((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleLesson = (id: string) => {
+    const before = done;
+    const finished = !before.includes(id);
+    setDone(finished ? [...before, id] : before.filter((x) => x !== id));
+    if (progress === null) return;
+    // Shown right away; the saved list comes back from the server (or the tick is undone if saving failed)
+    void setLessonDone({ lessonId: id, done: finished }).then((result) => setDone(result.ok ? result.data : before));
+  };
 
   return (
     <div className="flex flex-col gap-16">

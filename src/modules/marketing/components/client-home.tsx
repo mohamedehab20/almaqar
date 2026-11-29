@@ -198,7 +198,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
                         </span>
                         <span className="flex items-center gap-1">
                           <CalendarDays className="size-3" aria-hidden />
-                          {tp("fields.deadline")}: <span dir="ltr">{brief.deadline}</span>
+                          {tp("fields.deadline")}: <span dir="ltr">{brief.deadline || "—"}</span>
                         </span>
                         <span>
                           {t("sentOn")} <span dir="ltr">{brief.receivedOn}</span>
