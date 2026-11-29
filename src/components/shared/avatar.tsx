@@ -1,4 +1,4 @@
-import type { PresenceStatus } from "@/modules/hq/mock";
+import type { PresenceStatus } from "@/modules/hq/model";
 import { cn } from "@/lib/utils";
 
 const statusColor: Record<PresenceStatus, string> = {

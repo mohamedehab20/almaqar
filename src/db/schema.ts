@@ -22,9 +22,10 @@ import {
   uuid,
   index,
 } from "drizzle-orm/pg-core";
+export type { Localized } from "../lib/localized";
+import type { Localized } from "../lib/localized";
 
 /** Bilingual text, same as the `Localized` type in the frontend. */
-export type Localized = { ar: string; en: string };
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const companyId = () =>

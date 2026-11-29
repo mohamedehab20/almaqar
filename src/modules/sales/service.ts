@@ -7,7 +7,7 @@ import { departmentOf, requirePermission } from "@/server/permissions";
 import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
 import { startOperation } from "@/modules/automation/service";
-import type { Order, OrderStatus, OrderType, Supplier } from "./mock";
+import type { Order, OrderStatus, OrderType, Supplier } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 

@@ -4,7 +4,7 @@
  * (up to four), with a desk for each of its people. Same 1000 × 650 grid as the floor editor.
  * Pure, so the main hall shows the real team from the first day.
  */
-import type { FurnitureItem, Room, Zone } from "./mock";
+import type { FurnitureItem, Room, Zone } from "./model";
 
 type Person = { id: string; departmentId: string | null };
 type Dept = { id: string };

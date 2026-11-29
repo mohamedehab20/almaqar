@@ -3,19 +3,7 @@
  * Amounts are in SAR, like the rest of the demo.
  */
 
-type Localized = { ar: string; en: string };
-
-export type Client = {
-  id: string;
-  name: Localized;
-  industry: Localized;
-  manager: Localized;
-  activeCampaigns: number;
-  monthlyBudget: number;
-  status: "active" | "onboarding" | "paused";
-  /** Link to the signed contract (PDF); missing while there is none */
-  contractUrl?: string;
-};
+import { type Client, type SocialAccount, type Campaign, type ChannelStat } from "./model";
 
 /** Demo contract (the real one comes from storage via getAttachmentUrl(client.contractPath)). */
 const DEMO_CONTRACT = "/demo/contract-sample.pdf";
@@ -28,18 +16,6 @@ export const clients: Client[] = [
   { id: "c5", name: { ar: "تطبيق مشوار", en: "Mishwar App" }, industry: { ar: "تقنية", en: "Technology" }, manager: { ar: "كريم عادل", en: "Karim Adel" }, activeCampaigns: 0, monthlyBudget: 20000, status: "paused" },
 ];
 
-export type Platform = "Instagram" | "TikTok" | "Snapchat" | "X" | "Google Ads" | "LinkedIn" | "Facebook" | "Email";
-
-export type SocialAccount = {
-  id: string;
-  platform: Platform;
-  handle: string;
-  clientId: string;
-  followers: number;
-  status: "connected" | "attention" | "disconnected";
-  lastPost: Localized;
-};
-
 export const accounts: SocialAccount[] = [
   { id: "a1", platform: "Instagram", handle: "@morning.bakery", clientId: "c1", followers: 48200, status: "connected", lastPost: { ar: "من ساعتين", en: "2 hours ago" } },
   { id: "a2", platform: "TikTok", handle: "@morningbakery", clientId: "c1", followers: 91500, status: "connected", lastPost: { ar: "أمس", en: "Yesterday" } },
@@ -48,20 +24,6 @@ export const accounts: SocialAccount[] = [
   { id: "a5", platform: "LinkedIn", handle: "Al Masar Academy", clientId: "c3", followers: 13400, status: "connected", lastPost: { ar: "من ٣ أيام", en: "3 days ago" } },
   { id: "a6", platform: "X", handle: "@mishwar_app", clientId: "c5", followers: 30900, status: "disconnected", lastPost: { ar: "من شهر", en: "A month ago" } },
 ];
-
-export type CampaignStage = "planning" | "running" | "review" | "done";
-
-export type Campaign = {
-  id: string;
-  name: Localized;
-  clientId: string;
-  channels: Platform[];
-  stage: CampaignStage;
-  progress: number;
-  start: string;
-  end: string;
-  spent: number;
-};
 
 export const campaigns: Campaign[] = [
   { id: "k1", name: { ar: "إطلاق منيو الشتاء", en: "Winter menu launch" }, clientId: "c1", channels: ["Instagram", "TikTok"], stage: "running", progress: 0.55, start: "2026-10-01", end: "2026-10-31", spent: 9800 },
@@ -79,15 +41,6 @@ export const budgets: { clientId: string; allocated: number; spent: number }[] =
   { clientId: "c4", allocated: 12000, spent: 0 },
   { clientId: "c5", allocated: 20000, spent: 2100 },
 ];
-
-export type ChannelStat = {
-  platform: Platform;
-  campaigns: number;
-  reach: number;
-  costPerResult: number;
-  conversion: number;
-  spendShare: number;
-};
 
 export const channels: ChannelStat[] = [
   { platform: "Instagram", campaigns: 3, reach: 412000, costPerResult: 4.2, conversion: 3.1, spendShare: 0.32 },

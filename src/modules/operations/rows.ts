@@ -2,9 +2,8 @@
  * A saved operation (workflow run) as a row of the Operations table, and the figures behind the Analysis
  * button. Pure, shared by the server (real company) and the demo.
  */
-import type { OpsCategory, RowStatus, WorkflowRow } from "./mock";
-
-type Localized = { ar: string; en: string };
+import type { OpsCategory, RowStatus, WorkflowRow } from "./model";
+import type { Localized } from "@/lib/localized";
 
 export const OPS_CATEGORIES: OpsCategory[] = ["contracts", "purchasing", "finance", "maintenance", "operations", "sales"];
 

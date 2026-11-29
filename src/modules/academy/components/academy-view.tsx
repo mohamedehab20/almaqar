@@ -7,7 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { setLessonDone } from "../actions";
-import { courseMinutes, courses, guides, type Course, type Level, type Track } from "../mock";
+import { courses, guides } from "../mock";
+import { courseMinutes, type Course, type Level, type Track } from "../model";
 
 const trackIcons: Record<Track, LucideIcon> = { owner: Crown, employee: Briefcase, client: Handshake };
 

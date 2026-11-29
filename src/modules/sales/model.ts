@@ -1,0 +1,26 @@
+/** sales: the domain types, constants and small rules. The service, the screens and the demo data all use these. */
+export type { Localized } from "@/lib/localized";
+import type { Localized } from "@/lib/localized";
+
+export type OrderType = "sale" | "purchase";
+
+export type OrderStatus = "draft" | "pending" | "approved" | "fulfilled" | "cancelled";
+
+export type OrderItem = { name: string; qty: number; unitPrice: number };
+
+export type Order = {
+  id: string;
+  number: string;
+  type: OrderType;
+  /** Client id for sales, supplier id for purchases */
+  partyId: string;
+  items: OrderItem[];
+  date: string;
+  deliveryDate: string;
+  status: OrderStatus;
+};
+
+export type Supplier = { id: string; name: Localized; category: Localized };
+
+export const orderTotal = (order: Pick<Order, "items">) =>
+  order.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);

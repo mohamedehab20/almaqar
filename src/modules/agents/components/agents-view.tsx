@@ -24,7 +24,8 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { createAgent, queueTask, setAgentStatus } from "../actions";
-import { agents as templates, type Agent, type AgentKind, type AgentStatus } from "../mock";
+import { readyAgents as templates } from "../catalog";
+import { type Agent, type AgentKind, type AgentStatus } from "../model";
 
 /** Icons of the ready-made agents, by template id. An added agent finds its template by its English name. */
 const icons: Record<string, LucideIcon> = {

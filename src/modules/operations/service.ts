@@ -8,7 +8,7 @@ import { emitEvent } from "@/modules/events/service";
 import { localParts, readWorkSettings } from "@/modules/hours/calc";
 import { noteConcernsDepartment, type Note } from "./notes";
 import type { ScheduleItem, Transport } from "./schedule";
-import type { WorkflowRow } from "./mock";
+import type { WorkflowRow } from "./model";
 import { OPS_CATEGORIES, runToRow, type OpsKpis } from "./rows";
 import type { Task, TaskPriority, TaskStatus } from "./tasks";
 

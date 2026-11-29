@@ -6,8 +6,8 @@ import { Fragment, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { MARGIN_GREEN, MARGIN_RED, type ClientMonth, type ClientReport, type ProfitReport, type ProfitSettings, type Zone } from "../calc";
 import { ProfitabilitySettingsForm } from "./settings-form";
+import type { Localized } from "@/lib/localized";
 
-type Localized = { ar: string; en: string };
 type SortKey = "name" | "margin" | "effectiveHourly" | "usage" | "avgRevisions" | "latePaymentDays" | "profit";
 
 const fmt = (n: number, digits = 0) => n.toLocaleString("en-US", { maximumFractionDigits: digits });

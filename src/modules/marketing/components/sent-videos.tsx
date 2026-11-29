@@ -4,7 +4,7 @@ import { CalendarDays, Clapperboard, Eye, FileVideo, MessageSquareQuote, Refresh
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import type { DeliveryStatus, Idea } from "../mock";
+import type { DeliveryStatus, Idea } from "../model";
 import { clients } from "../sections-mock";
 
 /** Keeps "61%" left to right inside Arabic text (Unicode isolate marks) */

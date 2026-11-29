@@ -10,12 +10,12 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Workflow, WorkflowAttachment } from "../workflows";
 import { AttachmentChip } from "./attachment-chip";
+import type { Localized } from "@/lib/localized";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPT = "image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt";
 
 type DraftStep = { title: string; assigneeId: string };
-type Localized = { ar: string; en: string };
 type Person = { id: string; name: Localized; title: Localized | null };
 
 /** Build a new approval workflow: ordered steps, each owned by an employee. */

@@ -12,8 +12,7 @@ import { uploadFile } from "@/modules/files/upload";
 import { FileList, FilePicker } from "@/modules/approvals/components/approvals-section";
 import { createNote, deleteNote, setNotePinned } from "../actions";
 import { noteConcernsDepartment, type Note, type NoteAudience } from "../notes";
-
-type Localized = { ar: string; en: string };
+import type { Localized } from "@/lib/localized";
 
 type NotesSectionProps = {
   notes: Note[];

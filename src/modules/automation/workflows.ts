@@ -7,8 +7,7 @@
  *
  * Demo data until the backend exists. Employees come from the HQ member list.
  */
-
-type Localized = { ar: string; en: string };
+import type { Localized } from "@/lib/localized";
 
 export type WorkflowStep = { id: string; title: Localized; assigneeId: string };
 

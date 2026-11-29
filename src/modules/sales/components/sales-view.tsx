@@ -8,7 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { createOrder as saveOrder, createSupplier, setOrderStatus } from "../actions";
-import { orderTotal, type Order, type OrderStatus, type OrderType } from "../mock";
+import { orderTotal, type Order, type OrderStatus, type OrderType } from "../model";
 import { OrderDialog, type NewOrder, type Party } from "./order-dialog";
 
 export type SalesData = { orders: Order[]; clients: Party[]; suppliers: Party[] };

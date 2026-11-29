@@ -1,4 +1,5 @@
 import { roundTo } from "@/lib/utils";
+import type { Localized } from "@/lib/localized";
 /**
  * Client profitability: how much each client really earns the agency per month, not just what it pays.
  * Pure functions (no database, no Next.js): the service feeds them real rows, the demo feeds sample rows,
@@ -14,8 +15,6 @@ import { roundTo } from "@/lib/utils";
  *   avg revisions per deliverable
  * Without income, hours or cost settings the month is "insufficient data", never a made-up number.
  */
-
-type Localized = { ar: string; en: string };
 
 export const TASK_TYPES = ["post", "reel", "carousel", "story", "video", "design", "other"] as const;
 export type TaskType = (typeof TASK_TYPES)[number];

@@ -15,9 +15,9 @@ import type { ActionResult } from "@/server/action";
 import { assignRole, createRole, deleteRole, renameRole, setMemberOverrides, setRolePermissions } from "../actions";
 import { AREAS, PERMISSIONS, SCOPED_KEYS, type PermissionKey } from "../catalog";
 import type { getPermissionsOverview } from "../service";
+import type { Localized } from "@/lib/localized";
 
 export type PermissionsOverview = Awaited<ReturnType<typeof getPermissionsOverview>>;
-type Localized = { ar: string; en: string };
 type Role = PermissionsOverview["roles"][number];
 type MemberRow = PermissionsOverview["members"][number];
 type Department = PermissionsOverview["departments"][number];

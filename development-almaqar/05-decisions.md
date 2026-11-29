@@ -4,6 +4,17 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-11-29 — Architecture review: the order of the fixes
+A review ranked the structural problems. They are fixed in this order, one commit each:
+1. **Types out of the demo data.** A backend that imports from demo files breaks the day the demo is removed.
+2. **One transaction per page.** Every query opened its own transaction, about 11 for the marketing page, on a pool of 10.
+3. **Company core out of `hq`.**
+4. **One code path for the demo and real companies.**
+
+The adapter route was chosen over a seeded demo company in the database, because seeding needs a production migration and that waits for the product owner's approval.
+
+Changes that need a production database migration are prepared but not applied: the Storage policies for the office designer and an events outbox.
+
 ### 2026-11-29 — Repeated UI code goes in `src/lib/hooks.ts`; small math in `src/lib/utils.ts`
 - **New screens** use `useNotice`, `useServerState`, `useEscape` and `useDateFormat` instead of copying them.
 - **`round` stays a local name** in each module, because the default number of decimals differs (1 in marketing, 2 in profitability). The formula itself is shared as `roundTo`.

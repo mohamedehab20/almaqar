@@ -8,9 +8,9 @@ import { Field } from "@/components/ui/field";
 import { Input, inputBaseClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { campaignTypes, type Brief, type BriefStatus, type CampaignType } from "../briefs-mock";
-import type { Client } from "../sections-mock";
-import type { Idea } from "../mock";
+import { campaignTypes, type Brief, type BriefStatus, type CampaignType } from "../model";
+import type { Client } from "../model";
+import type { Idea } from "../model";
 import { SentVideos } from "./sent-videos";
 
 const statusStyle: Record<BriefStatus, string> = {

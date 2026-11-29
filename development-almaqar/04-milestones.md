@@ -14,6 +14,16 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 1/7: types out of the demo data (`model.ts`)
+No visible change.
+- **`model.ts` per module:** each module now has a `model.ts` with its types, constants and small rules (`orderTotal`, `campaignTypes`, `criteria`, `courseMinutes`, `selectableStatuses`). Services, screens and the demo data import from it. `mock.ts` holds only the demo's sample data.
+- **No backend file reads demo data anymore.** The seed script still does, which is its job.
+- **Catalogs out of the demo:** the ready-made flows are now in `automation/templates.ts` and the ready-made agents in `agents/catalog.ts`. They are product content that real companies see too.
+- **One `Localized` type** in `src/lib/localized.ts`, instead of 10 copies.
+- **Deleted:** the unused `memberLabel` / `memberRole` from `hq`.
+
+Files: `src/modules/*/model.ts`, `src/modules/*/mock.ts`, `automation/templates.ts`, `agents/catalog.ts`, `src/lib/localized.ts`, and the files that imported them.
+
 ### 2026-11-29 — Cleanup: shared hooks for the repeated screen code
 No visible change. Code that was copied from screen to screen now lives in `src/lib/hooks.ts`:
 - `useNotice()`: the message that hides after 3.5 s. Used in 14 screens.

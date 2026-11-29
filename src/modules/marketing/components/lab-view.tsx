@@ -3,7 +3,7 @@
 import { Play } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { criteria, type Criterion, type Idea } from "../mock";
+import { criteria, type Criterion, type Idea } from "../model";
 
 export type Decision = "continue" | "revise" | "cancel";
 

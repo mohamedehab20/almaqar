@@ -9,7 +9,7 @@ import { Logo } from "@/components/layout/logo";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { Brief, BriefStatus } from "../briefs-mock";
+import type { Brief, BriefStatus } from "../model";
 import { replyToBrief, sendBrief } from "../actions";
 import { updateBriefs, useBriefs } from "../briefs-store";
 import { clients } from "../sections-mock";
@@ -26,11 +26,11 @@ import {
   type PortalMeeting,
   type PortalOperation,
 } from "./portal-sections";
+import type { Localized } from "@/lib/localized";
 
 /** The demo client (public demo). A signed-in client user gets their own client from the page. */
 export const DEMO_CLIENT_ID = "c1";
 
-type Localized = { ar: string; en: string };
 type Feature = "briefs" | "invoices" | "meetings" | "files" | "operation" | "application";
 
 /** A signed-in client user's portal: their client and only what the company allows them (`access`). */

@@ -3,7 +3,7 @@
 import { FileText, Link2, Link2Off, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import type { Campaign, CampaignStage, ChannelStat, Client, SocialAccount } from "../sections-mock";
+import type { Campaign, CampaignStage, ChannelStat, Client, SocialAccount } from "../model";
 
 export type Budget = { clientId: string; allocated: number; spent: number };
 

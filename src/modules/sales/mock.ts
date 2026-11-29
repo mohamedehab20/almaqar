@@ -3,26 +3,7 @@
  * Amounts are in SAR like the rest of the demo. Clients come from the marketing client list.
  */
 
-type Localized = { ar: string; en: string };
-
-export type OrderType = "sale" | "purchase";
-export type OrderStatus = "draft" | "pending" | "approved" | "fulfilled" | "cancelled";
-
-export type OrderItem = { name: string; qty: number; unitPrice: number };
-
-export type Order = {
-  id: string;
-  number: string;
-  type: OrderType;
-  /** Client id for sales, supplier id for purchases */
-  partyId: string;
-  items: OrderItem[];
-  date: string;
-  deliveryDate: string;
-  status: OrderStatus;
-};
-
-export type Supplier = { id: string; name: Localized; category: Localized };
+import { type Order, type Supplier } from "./model";
 
 export const suppliers: Supplier[] = [
   { id: "s1", name: { ar: "مؤسسة الأثاث الحديث", en: "Modern Furniture Est." }, category: { ar: "أثاث مكتبي", en: "Office furniture" } },
@@ -102,6 +83,3 @@ export const orders: Order[] = [
     status: "draft",
   },
 ];
-
-export const orderTotal = (order: Pick<Order, "items">) =>
-  order.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);

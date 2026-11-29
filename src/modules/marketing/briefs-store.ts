@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { briefs as demoBriefs, type Brief } from "./briefs-mock";
+import { briefs as demoBriefs } from "./briefs-mock";
+import { type Brief } from "./model";
 
 /**
  * The public demo's briefs, shared between the demo client portal and the demo marketing room.

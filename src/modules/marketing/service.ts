@@ -19,8 +19,8 @@ import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
-import type { Brief, BriefStatus, CampaignType } from "./briefs-mock";
-import type { Campaign, ChannelStat, Client, Platform, SocialAccount } from "./sections-mock";
+import type { Brief, BriefStatus, CampaignType } from "./model";
+import type { Campaign, ChannelStat, Client, Platform, SocialAccount } from "./model";
 import { roundTo } from "@/lib/utils";
 
 const EMPTY: Localized = { ar: "", en: "" };

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { action } from "@/server/action";
 import { withUser } from "@/server/session";
 import { companyInput, id, isoDate, localized, optionalLocalized } from "@/server/validation";
-import { campaignTypes } from "./briefs-mock";
+import { campaignTypes } from "./model";
 import * as svc from "./service";
 
 const clientStatus = z.enum(["active", "onboarding", "paused"]);

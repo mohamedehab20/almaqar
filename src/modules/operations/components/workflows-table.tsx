@@ -18,7 +18,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import type { RowNature, RowStatus, WorkflowRow } from "../mock";
+import type { RowNature, RowStatus, WorkflowRow } from "../model";
 
 const natureStyle: Record<RowNature, { className: string; icon: LucideIcon }> = {
   human: { className: "bg-danger-container text-danger", icon: Fingerprint },

@@ -3,57 +3,7 @@
  * until the backend exists. Text is company data, so it is stored per language.
  */
 
-type Localized = { ar: string; en: string };
-
-export type Stage = "bank" | "lab" | "delivery";
-
-export type Criterion = "hook" | "clarity" | "fit" | "effort";
-export const criteria: Criterion[] = ["hook", "clarity", "fit", "effort"];
-
-export type Version = {
-  id: string;
-  label: string;
-  description: Localized;
-  duration: string;
-  views: number;
-  completion: number;
-  engagement: number;
-};
-
-export type DeliveryStatus = "awaiting" | "approved" | "changes";
-
-/** One file sent to the client for approval */
-export type SentVideo = {
-  id: string;
-  name: string;
-  /** "0:45" */
-  duration: string;
-  /** "9:16", "16:9", "1:1" */
-  aspect: string;
-  sizeMb: number;
-  /** Lab version it came from (A, B…) or the revision number (v2…) */
-  version: string;
-};
-
-export type Idea = {
-  id: string;
-  stage: Stage;
-  title: Localized;
-  client: Localized;
-  format: Localized;
-  owner: Localized;
-  hook: Localized;
-  message: Localized;
-  /** Lab only */
-  versions?: Version[];
-  ratings?: Record<Criterion, number>;
-  /** Delivery only */
-  delivery?: { status: DeliveryStatus; sentOn: string; /** The client's reply when asking for changes */ feedback?: Localized; /** Rounds of changes so far */ rounds?: number };
-  /** The client it is for (sections-mock clients) */
-  clientId?: string;
-  /** Files sent to the client (videos, or images for posts) */
-  videos?: SentVideo[];
-};
+import { type Idea } from "./model";
 
 const placeholderClient = { ar: "[اسم العميل]", en: "[Client name]" };
 const placeholderOwner = { ar: "[اسم المسوّق]", en: "[Marketer name]" };

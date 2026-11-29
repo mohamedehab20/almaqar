@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { actOnRun, startRun as startRunAction } from "../actions";
 import { applyRunAction, type RunStatus, type Workflow, type WorkflowRun } from "../workflows";
 import { AttachmentChip } from "./attachment-chip";
+import type { Localized } from "@/lib/localized";
 
 const statusStyle: Record<RunStatus, string> = {
   in_progress: "bg-primary-fixed text-primary",
@@ -18,7 +19,6 @@ const statusStyle: Record<RunStatus, string> = {
 };
 
 /** Approval workflows as a flowchart: each step is owned by an employee; runs move forward on approval and back on rejection. */
-type Localized = { ar: string; en: string };
 
 type WorkflowsSectionProps = {
   workflows: Workflow[];

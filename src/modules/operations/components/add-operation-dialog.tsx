@@ -7,7 +7,8 @@ import { useEscape } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { categoryCounts, type OpsCategory, type RowNature } from "../mock";
+import { categoryCounts } from "../mock";
+import { type OpsCategory, type RowNature } from "../model";
 
 export type NewOperation = { name: string; category: OpsCategory; nature: Extract<RowNature, "human" | "automated"> };
 

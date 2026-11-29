@@ -55,4 +55,4 @@ grep -rn "TODO(backend)" src
 
 ## Contracts
 
-The frontend types in each module's `mock.ts` are the API contract. Services map database rows to them (`toMember`, `toBrief`, `toOrder`, …) and add a few extra fields where the backend knows more (for example `role` and `linked` on members, `code` and `category` on runs, and `inviteCode` on clients).
+Each module's `model.ts` holds the types the screens and the services share; it is the API contract. `mock.ts` (and `marketing/*-mock.ts`) only hold the demo's sample data, typed by `model.ts`. Services map database rows to them (`toMember`, `toBrief`, `toOrder`, …) and add a few extra fields where the backend knows more (for example `role` and `linked` on members, `code` and `category` on runs, and `inviteCode` on clients).

@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { found } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
-import type { Agent, AgentKind, AgentStatus } from "./mock";
+import type { Agent, AgentKind, AgentStatus } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 

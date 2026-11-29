@@ -4,8 +4,7 @@
  * A task counts in the department of its assignee today (tasks have no department of their own).
  */
 import { workingDays } from "@/modules/leave/calc";
-
-type Localized = { ar: string; en: string };
+import type { Localized } from "@/lib/localized";
 
 /** Ratios built on fewer items than this show «بيانات غير كافية» (BR-02). */
 export const MIN_SAMPLE = 5;

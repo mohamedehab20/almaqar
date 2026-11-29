@@ -7,7 +7,7 @@ import { useNotice, useServerState } from "@/lib/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { startOperation } from "../actions";
-import type { OpsCategory, WorkflowRow } from "../mock";
+import type { OpsCategory, WorkflowRow } from "../model";
 import { OPS_CATEGORIES } from "../rows";
 import type { OperationsData } from "../service";
 import { AddOperationDialog, type NewOperation } from "./add-operation-dialog";

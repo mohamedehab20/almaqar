@@ -5,8 +5,7 @@
  * member the action is about (target member, task assignee, note author, order creator).
  * `*.view` opens or closes a whole room and is never scoped.
  */
-
-type Localized = { ar: string; en: string };
+import type { Localized } from "@/lib/localized";
 
 export type PermissionArea = "hr" | "operations" | "automation" | "sales" | "marketing" | "agents" | "analytics" | "company";
 

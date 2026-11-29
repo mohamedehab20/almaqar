@@ -3,9 +3,7 @@
  * Text is stored per language because it is company data, not UI copy.
  */
 
-type Localized = { ar: string; en: string };
-
-export type OpsCategory = "contracts" | "purchasing" | "finance" | "maintenance" | "operations" | "sales";
+import { type OpsCategory, type WorkflowRow } from "./model";
 
 export const categoryCounts: Record<OpsCategory, number> = {
   contracts: 8,
@@ -21,22 +19,6 @@ export const kpis = {
   pendingApprovals: { value: 7, oldest: { hours: 4, minutes: 12 } },
   automationRate: { value: 94.8, perWeek: 1420 },
   cycleTime: { hours: 2.4, previousHours: 48, saved: 95 },
-};
-
-export type RowNature = "human" | "automated" | "autoCompleted";
-export type RowStatus = "pending" | "processing" | "done" | "review";
-
-export type WorkflowRow = {
-  id: string;
-  code: string;
-  category: OpsCategory;
-  title: Localized;
-  categoryLabel: Localized;
-  owner: { name: Localized; role: Localized; bot?: boolean };
-  step: { title: Localized; by: Localized; tone: "danger" | "info" | "muted" };
-  nature: RowNature;
-  deciders: string[] | Localized;
-  status: RowStatus;
 };
 
 export const workflowRows: WorkflowRow[] = [

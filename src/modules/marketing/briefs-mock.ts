@@ -3,28 +3,7 @@
  * The client list itself lives in sections-mock.ts.
  */
 
-type Localized = { ar: string; en: string };
-
-export const campaignTypes = ["shortVideo", "paidAds", "monthlySocial", "productShoot", "productLaunch", "influencers"] as const;
-export type CampaignType = (typeof campaignTypes)[number];
-
-export type BriefStatus = "new" | "received" | "clarification";
-
-export type Brief = {
-  id: string;
-  clientId: string;
-  type: CampaignType;
-  objective: Localized;
-  audience: Localized;
-  details: Localized;
-  budget: number;
-  deadline: string;
-  receivedOn: string;
-  attachment?: string;
-  status: BriefStatus;
-  /** The client's answer after the team asked for clarification */
-  clientReply?: string;
-};
+import { type Brief } from "./model";
 
 export const briefs: Brief[] = [
   {

@@ -32,7 +32,7 @@ import { Select } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
-import type { DepartmentColor } from "@/modules/hq/mock";
+import type { DepartmentColor } from "@/modules/hq/model";
 import { createDepartment, deleteDepartment, updateDepartment } from "@/modules/hq/actions";
 import { setRoom } from "../actions";
 import type { RoomKey } from "../rooms";

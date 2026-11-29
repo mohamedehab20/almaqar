@@ -9,7 +9,7 @@ import { emitEvent, listActivity } from "@/modules/events/service";
 import { localParts, readWorkSettings } from "@/modules/hours/calc";
 import { normalizePhone } from "@/lib/phone";
 import { defaultOffice } from "./layout";
-import type { ActivityItem, Department, FurnitureItem, Member, PresenceStatus, Room, Zone } from "./mock";
+import type { ActivityItem, Department, FurnitureItem, Member, PresenceStatus, Room, Zone } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 

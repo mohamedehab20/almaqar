@@ -8,7 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { orderTotal, type OrderItem, type OrderType } from "../mock";
+import { orderTotal, type OrderItem, type OrderType } from "../model";
 
 export type Party = { id: string; name: { ar: string; en: string } };
 /** `newSupplier`: a supplier typed in the dialog, created together with the order. `deliveryDate` may be "". */

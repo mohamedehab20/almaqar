@@ -7,7 +7,8 @@ import { requirePermission } from "@/server/permissions";
 import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
 import { applyRunAction, workflowTemplates, type Workflow, type WorkflowRun } from "./workflows";
-import { templates as flowTemplates, type AutomationFlow } from "./mock";
+import { templates as flowTemplates } from "./templates";
+import { type AutomationFlow } from "./model";
 
 type WorkflowRow = typeof workflows.$inferSelect;
 type RunRow = typeof workflowRuns.$inferSelect;
