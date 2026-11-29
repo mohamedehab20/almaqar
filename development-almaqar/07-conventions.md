@@ -25,6 +25,7 @@
 - Small math lives in `src/lib/utils.ts`: `clamp`, `roundTo`, `pad2`.
 - Error messages for server codes come from `useTranslations("errors")`. Add a room-specific message only where it says more (pass it in `errors` on the step).
 - To open or close a room as "coming soon", edit `COMING_SOON_ROOMS` in `src/lib/rooms.ts`, and nothing else.
+- **Keep a screen file to its state and actions.** Put each tab or panel in its own file next to it. Put the styles and types they share in `<screen>-shared.tsx`. Aim for under ~500 lines per file.
 - **Every action on a screen goes through `useActionRunner`** (`src/lib/action-runner.ts`):
   - Write `{ check, save, demo, apply, success }` once.
   - Never write `if (demo)` or `companyId === null` in an action.

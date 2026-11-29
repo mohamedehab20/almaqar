@@ -14,6 +14,28 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-11-29 — Architecture 7/7: large screens split; the office designer speaks next-intl
+No visible change.
+
+**Five large screens are now several files each.** The screen file keeps the state and the actions, and each tab or panel has its own file:
+
+| Screen | Lines before → after | New files |
+|---|---|---|
+| `hours-view` | 1127 → 284 | `my-hours`, `team-hours`, `work-day-settings`, `hours-shared` |
+| `recruitment-view` | 1030 → 266 | `candidates`, `jobs`, `recruitment-shared` |
+| `leave-view` | 822 → 202 | `my-leave`, `team-leave`, `leave-settings`, `leave-shared` |
+| `client-portal-view` | 807 → 315 | `client-form`, `client-parts`, `client-portal-shared` |
+| `permissions-manager` | 612 → 178 | `role-editor`, `members-tab`, `permissions-types` |
+
+**Office designer text:** it now lives in `messages/{ar,en}.json` under `officeDesigner` (124 keys) and is read with next-intl, like the rest of the app. `components/i18n.ts` keeps only the types.
+
+**Waiting for approval** (written up as D1–D3 in 08-backend-tasks.md):
+- **Files without the secret key:** this is a Supabase setting, Clerk as a third-party auth provider. The Storage policies already exist.
+- **An events outbox:** the migration is drafted but not applied.
+- **Splitting the office designer's editor:** one 1600-line component.
+
+Files: the five screens and their new parts, `office-designer/components/{i18n,office-designer}.tsx`, `messages/{ar,en}.json`, `08-backend-tasks.md`.
+
 ### 2026-11-29 — Architecture 6/7: the schema split by area; one test that keeps the two permission layers together
 No visible change.
 - **Schema:** `src/db/schema.ts` (864 lines, 38 tables) is now `src/db/schema/`, with one file per area: company, permissions, clients, leave, hours, recruitment, approvals, operations, events, and so on. `index.ts` re-exports them, so `import … from "@/db/schema"` does not change.

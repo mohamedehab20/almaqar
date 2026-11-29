@@ -2,6 +2,20 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-11-29 — Architecture 7/7: split screens, designer text (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests` | Pass, 0 warnings. |
+| `npm run test:db` | 106 of 106 pass. |
+| Hours | The month table (30 rows), the team tab, the working-day tab and the add form work. |
+| Leave | The balances render. |
+| Recruitment | The pipeline renders, a candidate opens, and the jobs tab works. |
+| Client portal | The rows render and the add form opens. |
+| Permissions | The roles and members tabs work. |
+| Office designer | Shows its text from the app messages in Arabic («رسم المسقط», «الكتالوج») and English («Catalog»). |
+| Console | No console errors. |
+
 ## 2026-11-29 — Architecture 6/7: schema split, permission agreement (local)
 
 | Check | Result |

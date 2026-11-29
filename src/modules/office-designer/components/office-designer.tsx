@@ -1,12 +1,12 @@
 "use client";
 
 import "../designer.css";
-import { useLocale } from "next-intl";
+import { useLocale, useMessages } from "next-intl";
 import { useMemo, useState } from "react";
 import { getOfficeDesign, saveOfficeLayout } from "../actions";
 import { setCompanyItems } from "../data/custom";
 import { FloorPlan, type DesignStore } from "./floor-plan-editor";
-import { STRINGS, type Lang } from "./i18n";
+import type { Lang, Strings } from "./i18n";
 
 const browserKey = (companyId: string | null) => `al-maqr-office-${companyId ?? "demo"}`;
 
@@ -63,7 +63,7 @@ function makeStore(companyId: string | null, onBrowserOnly: () => void): DesignS
  */
 export function OfficeDesigner({ companyId }: { companyId: string | null }) {
   const lang: Lang = useLocale() === "en" ? "en" : "ar";
-  const t = STRINGS[lang];
+  const t = useMessages().officeDesigner as Strings;
   const [shadow, setShadow] = useState(true);
   const [browserOnly, setBrowserOnly] = useState(false);
   const store = useMemo(() => makeStore(companyId, () => setBrowserOnly(true)), [companyId]);

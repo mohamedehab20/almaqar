@@ -28,6 +28,33 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting on something · ⬜ not star
 | B3 | End-to-end check with Clerk: owner sign-up creates the company, an invited employee joins, a visitor redeems an invite code | B | `DATABASE_URL` | ✅ (owner + employee on production; visitor still to try by hand) | Each flow reaches its page and the rows exist in Supabase |
 | B4 | Vercel: env vars + redeploy. Still to do: rename the Clerk app; create its production instance before launch. | B | — | ✅ (env + deploy) | Production can sign in |
 
+## Phase 3 — Architecture follow-ups (need the product owner's approval: they change production)
+
+From the architecture review of 2026-11-29. The code changes are done; these touch the live project, so they wait for a yes.
+
+| # | Task | Owner | Depends on | Status | Done when |
+|---|---|---|---|---|---|
+| D1 | **Files without the secret key.** Add Clerk as a third-party auth provider in Supabase. Then the browser talks to Storage as the user, and the existing policy «members manage company files» (`0002_storage_realtime_counters.sql`) applies. Move `office-designer/storage.ts` and `files/storage.ts` off `SUPABASE_SECRET_KEY` to that client. The same setting enables Realtime with Clerk (see 06). | A | approval | ⬜ | No server code reads `SUPABASE_SECRET_KEY` for a user's request; a member of company A cannot list company B's office files |
+| D2 | **Events outbox.** Before the automation engine and the agent runtime (Python) read `events`, give each event a processing state so a worker takes it once. Draft migration below. Do not apply it without approval. | A | approval | ⬜ | A worker claims events with `FOR UPDATE SKIP LOCKED`; a crashed worker's events are picked up again after the lease |
+| D3 | **Office designer editor.** `floor-plan-editor.tsx` (≈1600 lines) is one component. Split it into hooks (`usePlanState`, `useDrag`, `useHistory`) and panels. It was left out of the 2026-11-29 split because it is one function, not a file of several. | B | — | ⬜ | No file in `office-designer/components` over 600 lines; the plan behaves the same (drag, rotate, undo, draw) |
+
+**D2 — draft migration (not applied):**
+
+```sql
+ALTER TABLE public.events
+  ADD COLUMN processed_at timestamptz,          -- set when a worker finished it
+  ADD COLUMN claimed_at   timestamptz,          -- lease: when a worker took it
+  ADD COLUMN attempts     integer NOT NULL DEFAULT 0;
+CREATE INDEX events_unprocessed_idx ON public.events (created_at) WHERE processed_at IS NULL;
+
+-- A worker (service role) claims a batch; a lease older than 5 minutes counts as free again.
+-- UPDATE public.events SET claimed_at = now(), attempts = attempts + 1
+--  WHERE id IN (SELECT id FROM public.events
+--               WHERE processed_at IS NULL AND (claimed_at IS NULL OR claimed_at < now() - interval '5 minutes')
+--               ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED)
+--  RETURNING *;
+```
+
 ## Phase 3 — Backend for the screens that still have no data source
 
 | # | Task | Owner | Depends on | Status | Done when |
