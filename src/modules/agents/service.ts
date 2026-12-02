@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { found } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
-import type { Agent, AgentKind, AgentStatus } from "./model";
+import { canTakeTask, type Agent, type AgentKind, type AgentStatus } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 
@@ -59,7 +59,7 @@ export async function setAgentStatus(ctx: Ctx, input: { agentId: string; status:
 export async function queueTask(ctx: Ctx, input: { agentId: string; task: string }) {
   const [current] = await ctx.tx.select().from(agents).where(eq(agents.id, input.agentId));
   await requirePermission(ctx, found(current).companyId, "agents.use");
-  if (found(current).status === "paused") throw new AppError("invalid");
+  if (!canTakeTask(found(current))) throw new AppError("invalid");
   const [row] = await ctx.tx
     .update(agents)
     .set({ queue: sql`${agents.queue} + 1`, status: "busy" })

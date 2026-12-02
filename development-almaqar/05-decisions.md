@@ -4,10 +4,15 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-02 — The demo's answers live in demo.ts and are tested against the server
+`useActionRunner` made the demo answer in the server's shape (TypeScript), but not with the server's rules. Each answer was an object built in the screen, and two had drifted (a run's first step, order numbers). Now each module's `demo.ts` answers, the shared rules are functions both sides call, and `demo-parity.test.ts` compares the two on PGlite.
+- **Rejected: run the real services in the browser on PGlite.** It is the most faithful, but it ships Postgres (several MB) to every visitor of the demo.
+- **Kept in SQL:** counters and increments (`queue + 1`, order numbers) stay atomic in the database. The demo copies them, and the parity test checks the copy.
+
 ### 2026-12-02 — One list of rooms, and the sidebar fails closed
 Rooms were defined in five places, and the sidebar showed any room it found no rule for. Now `ROOMS` in `src/lib/rooms.ts` is the only definition, and a room with a page and no rule is hidden.
 - **Icons stay out of `rooms.ts`.** The proxy imports `rooms.ts`, and it should not pull in an icon library. They live in `room-icons.ts` as a `Record` over every room key, so a missing icon is a type error.
-- **Rejected: rooms in the database.** Rooms are code (pages), not company data. What a company can change, turning a room off, already lives in `room_settings`.
+- **Rejected: rooms in the database.** Rooms are code (pages), not company data. What a company can change, turning a room off, already lives in `company_rooms`.
 
 ### 2026-12-02 — One module writes each table
 The `clients` table had two writers, `marketing` and `clients`, with different rules. Now only `clients` inserts and updates it. Other modules read it through `clients/service` or join it in a read.

@@ -8,7 +8,7 @@ import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
 import { startOperation } from "@/modules/automation/service";
 import { listClients } from "@/modules/clients/service";
-import type { Order, OrderStatus, OrderType, Supplier, Party, SalesData } from "./model";
+import { orderTotal, type Order, type OrderStatus, type OrderType, type Supplier, type Party, type SalesData } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 
@@ -29,7 +29,6 @@ function toOrder(r: OrderRow): Order & { workflowId: string | null; runId: strin
   };
 }
 
-const orderTotal = (items: OrderItem[]) => items.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
 
 export async function listOrders(ctx: Ctx, companyId: string) {
   const rows = await ctx.tx.select().from(orders).where(eq(orders.companyId, companyId)).orderBy(desc(orders.createdAt));
@@ -85,7 +84,7 @@ export async function createOrder(
     .returning();
   await emitEvent(ctx, input.companyId, {
     type: "order.created",
-    payload: { orderId: inserted.id, number: inserted.number, type: inserted.type, amount: orderTotal(inserted.items) },
+    payload: { orderId: inserted.id, number: inserted.number, type: inserted.type, amount: orderTotal(inserted) },
   });
   const row = inserted.status === "pending" ? await startApproval(ctx, inserted) : inserted;
   return toOrder(row);

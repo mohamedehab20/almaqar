@@ -24,7 +24,8 @@ import { useEscape, useNotice, useServerState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { createAgent, queueTask, setAgentStatus } from "../actions";
 import { readyAgents as templates } from "../catalog";
-import { type Agent, type AgentKind, type AgentStatus } from "../model";
+import { agentsDemo } from "../demo";
+import { canTakeTask, resumedStatus, type Agent, type AgentKind, type AgentStatus } from "../model";
 
 /** Icons of the ready-made agents, by template id. An added agent finds its template by its English name. */
 const icons: Record<string, LucideIcon> = {
@@ -72,10 +73,10 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
   const put = (saved: Agent) => setAgents((prev) => (prev.some((a) => a.id === saved.id) ? prev.map((a) => (a.id === saved.id ? saved : a)) : [...prev, saved]));
 
   const togglePaused = (agent: Agent) => {
-    const status: AgentStatus = agent.status === "paused" ? (agent.queue > 0 ? "busy" : "active") : "paused";
+    const status: AgentStatus = agent.status === "paused" ? resumedStatus(agent) : "paused";
     void run({
       save: () => setAgentStatus({ agentId: agent.id, status }),
-      demo: () => ({ ...agent, status }),
+      demo: () => agentsDemo.setAgentStatus(agent, status),
       apply: put,
       success: t(status === "paused" ? "notices.paused" : "notices.resumed", { name: agent.name[locale] }),
     });
@@ -84,9 +85,9 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
   const assign = (agent: Agent, task: string) =>
     void run({
       // Same rule as the server (agents/service.ts queueTask): a paused agent takes no tasks
-      check: () => (agent.status === "paused" ? "invalid" : null),
+      check: () => (canTakeTask(agent) ? null : "invalid"),
       save: () => queueTask({ agentId: agent.id, task }),
-      demo: () => ({ ...agent, queue: agent.queue + 1, status: "busy" as const }),
+      demo: () => agentsDemo.queueTask(agent),
       apply: (saved) => {
         put(saved);
         setAssigning(null);
@@ -106,7 +107,7 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
           skills: template.skills,
           area: template.area,
         }),
-      demo: () => ({ ...template, id: `new-${Date.now()}`, status: "active" as const, tasksDone: 0, queue: 0 }),
+      demo: () => agentsDemo.createAgent(template),
       apply: (saved) => {
         put(saved);
         setAdding(false);

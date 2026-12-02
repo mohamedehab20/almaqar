@@ -26,6 +26,7 @@
 - Error messages for server codes come from `useTranslations("errors")`. Add a room-specific message only where it says more (pass it in `errors` on the step).
 - To open a room that is "coming soon", delete `soon: true` from its entry in `ROOMS` (`src/lib/rooms.ts`). To close one, add it. Nothing else changes.
 - **Keep a screen file to its state and actions.** Put each tab or panel in its own file next to it. Put the styles and types they share in `<screen>-shared.tsx`. Aim for under ~500 lines per file.
+- **The demo's answer comes from the module's `demo.ts`** (`<module>Demo.<actionName>(…)`), never from an object built in the screen. A rule the server applies goes in `model.ts` or `workflows.ts` and is called by both. Add a case to `tests/db/demo-parity.test.ts` for each new demo answer.
 - **Every action on a screen goes through `useActionRunner`** (`src/lib/action-runner.ts`):
   - Write `{ check, save, demo, apply, success }` once.
   - Never write `if (demo)` or `companyId === null` in an action.

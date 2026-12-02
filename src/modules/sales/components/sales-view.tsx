@@ -7,6 +7,7 @@ import { useActionRunner } from "@/lib/action-runner";
 import { useNotice, useServerState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { createOrder as saveOrder, createSupplier, setOrderStatus } from "../actions";
+import { salesDemo } from "../demo";
 import { orderTotal, type Order, type OrderStatus, type OrderType, type SalesData } from "../model";
 import { OrderDialog, type NewOrder } from "./order-dialog";
 
@@ -59,7 +60,7 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
     if (!order) return;
     void run({
       save: () => setOrderStatus({ orderId: id, status }),
-      demo: () => ({ ...order, status }),
+      demo: () => salesDemo.setOrderStatus(order, status),
       apply: (saved) => setState((prev) => ({ ...prev, orders: prev.orders.map((o) => (o.id === id ? { ...o, ...saved } : o)) })),
       success: t(`notices.${status}`, { number: order.number }),
     });
@@ -72,7 +73,7 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
       const name = { ar: newSupplier, en: newSupplier };
       const supplier = await run({
         save: () => createSupplier({ companyId: companyId!, name }),
-        demo: () => ({ id: `new-supplier-${Date.now()}`, name, category: { ar: "", en: "" } }),
+        demo: () => salesDemo.createSupplier(name),
         apply: (saved) => setState((prev) => ({ ...prev, suppliers: [...prev.suppliers, { id: saved.id, name: saved.name }] })),
       });
       if (!supplier) return;
@@ -81,12 +82,8 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
     const status: "pending" | "draft" = submit ? "pending" : "draft";
     await run({
       save: () => saveOrder({ companyId: companyId!, type, partyId: party, items, deliveryDate: deliveryDate || null, status }),
-      // The database numbers orders (SO-#### / PO-####); the demo continues from the highest number shown
-      demo: () => {
-        const numbers = orders.filter((o) => o.type === type).map((o) => Number(o.number.split("-")[1]) || 0);
-        const next = Math.max(...numbers, type === "sale" ? 1000 : 2000) + 1;
-        return { id: `new-${Date.now()}`, number: `${type === "sale" ? "SO" : "PO"}-${next}`, type, partyId: party, items, date: new Date().toISOString().slice(0, 10), deliveryDate: deliveryDate || "—", status, workflowId: null, runId: null };
-      },
+      // The database numbers orders (SO-#### / PO-####); the demo continues the series shown
+      demo: () => salesDemo.createOrder(orders, { type, partyId: party, items, deliveryDate: deliveryDate || null, status }),
       apply: (order) => {
         putOrder(order);
         setDialogType(null);

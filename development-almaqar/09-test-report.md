@@ -2,6 +2,16 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-02 — SOLID 3/4: demo answers in demo.ts, parity with the server (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests scripts` | Pass, 0 warnings. |
+| `npm run test:db` | 116 of 116 pass (5 new in `demo-parity.test.ts`). |
+| Mutation check | Putting back the old run start (step 0) and the old PO base (2000) fails the automation and sales parity tests. |
+| Demo in the browser | Sales and Al Jarab were opened for the test only (`soon` removed, then restored; `rooms.ts` unchanged). Passed: sales (create PO-2044, cancel), agents (assign; a paused agent refused), marketing (new idea, to the lab, receive a brief), operations (add), automation (turn a flow off). Leave, departments, client portal, permissions and meetings render. |
+| Console | No console errors. |
+
 ## 2026-12-02 — SOLID 2/4: one list of rooms (local)
 
 | Check | Result |

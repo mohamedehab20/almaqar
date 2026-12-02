@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { createIdea, sendBrief, setBriefStatus as saveBriefStatus, updateIdea } from "../actions";
 import type { Brief, Criterion, DeliveryStatus, Idea, MarketingData, Stage } from "../model";
 import { updateBriefs, useBriefs } from "../briefs-store";
+import { marketingDemo } from "../demo";
 import { ClientPortal, type NewBrief } from "./client-portal";
 import { LabView, type Decision } from "./lab-view";
 import { AccountsSection, BudgetsSection, CampaignsSection, ChannelsSection, ClientsSection } from "./sections";
@@ -107,10 +108,7 @@ export function MarketingView({
     void run({
       optimistic: () => setIdeas((prev) => prev.map((idea) => (idea.id === id ? change(idea) : idea))),
       save: () => updateIdea({ ideaId: id, ...patch }),
-      demo: () => {
-        const changed = change(current);
-        return { ...changed, clientId: current.clientId, briefId: null, ownerId: null, versions: changed.versions, ratings: changed.ratings, delivery: changed.delivery };
-      },
+      demo: () => marketingDemo.updateIdea(current, change(current)),
       success,
     });
   };
@@ -160,28 +158,11 @@ export function MarketingView({
     setSection("pipeline");
     setStage("bank");
   };
-  /** What the server answers for a new idea, made up for the demo. */
-  const demoIdea = (fields: Pick<Idea, "title"> & Partial<Idea>) => ({
-    id: `new-${Date.now()}`,
-    stage: "bank" as const,
-    client: { ar: "[اسم العميل]", en: "[Client name]" },
-    format: { ar: "—", en: "—" },
-    owner: { ar: "[اسم المسوّق]", en: "[Marketer name]" },
-    hook: { ar: "—", en: "—" },
-    message: { ar: "—", en: "—" },
-    clientId: undefined,
-    briefId: null,
-    ownerId: null,
-    versions: undefined,
-    ratings: undefined,
-    delivery: undefined,
-    ...fields,
-  });
 
   const addIdea = (title: string) =>
     void run({
       save: () => createIdea({ companyId: companyId!, title: { ar: title, en: title } }),
-      demo: () => demoIdea({ title: { ar: title, en: title } }),
+      demo: () => marketingDemo.createIdea({ title: { ar: title, en: title } }),
       apply: (idea) => {
         showNewIdea(idea);
         setAdding(false);
@@ -196,7 +177,7 @@ export function MarketingView({
   const setBriefStatus = (brief: Brief, status: Brief["status"], success?: string) =>
     run({
       save: () => saveBriefStatus({ briefId: brief.id, status }),
-      demo: () => ({ ...brief, status, companyId: "" }),
+      demo: () => marketingDemo.setBriefStatus(brief, status),
       apply: (saved) => setBriefs((prev) => prev.map((b) => (b.id === brief.id ? { ...b, ...saved } : b))),
       success,
     });
@@ -208,7 +189,7 @@ export function MarketingView({
     const format = { ar: type, en: type };
     const idea = await run({
       save: () => createIdea({ companyId: companyId!, title: brief.objective, briefId: brief.id, format, message: brief.details }),
-      demo: () => demoIdea({ id: `brief-${brief.id}`, title: brief.objective, format, message: brief.details, client: client?.name ?? { ar: "—", en: "—" } }),
+      demo: () => marketingDemo.createIdea({ id: `brief-${brief.id}`, title: brief.objective, format, message: brief.details, client: client?.name ?? { ar: "—", en: "—" } }),
       apply: (saved) => showNewIdea({ ...saved, client: client?.name ?? saved.client }),
     });
     if (idea) await setBriefStatus(brief, "received", tp("notices.received", { client: client?.name[locale] ?? "" }));
@@ -221,21 +202,7 @@ export function MarketingView({
   const submitBrief = ({ clientId, type, objective, audience, details, budget, deadline, attachment }: NewBrief) =>
     void run({
       save: () => sendBrief({ clientId, type, objective, audience, details, budget, deadline: deadline || null }),
-      demo: () => ({
-        id: `br-${Date.now()}`,
-        companyId: "",
-        clientId,
-        type,
-        objective,
-        audience,
-        details,
-        budget,
-        deadline,
-        attachment,
-        receivedOn: new Date().toISOString().slice(0, 10),
-        status: "new" as const,
-        clientReply: undefined,
-      }),
+      demo: () => marketingDemo.sendBrief({ clientId, type, objective, audience, details, budget, deadline, attachment }),
       apply: (saved) => setBriefs((prev) => [saved, ...prev]),
       success: tp("notices.submitted"),
     });

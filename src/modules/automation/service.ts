@@ -6,9 +6,9 @@ import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
-import { applyRunAction, workflowTemplates, type Workflow, type WorkflowRun } from "./workflows";
+import { applyRunAction, startRunState, workflowTemplates, type Workflow, type WorkflowRun } from "./workflows";
 import { templates as flowTemplates } from "./templates";
-import { type AutomationFlow } from "./model";
+import { relativeTime, type AutomationFlow } from "./model";
 
 type WorkflowRow = typeof workflows.$inferSelect;
 type RunRow = typeof workflowRuns.$inferSelect;
@@ -145,19 +145,13 @@ export async function startOperation(
   const me = await requireMember(ctx, input.companyId);
   if (!options.internal) await requirePermission(ctx, input.companyId, input.workflowId ? "runs.start" : "operations.create");
   if (options.countsTowardPlan !== false) await assertWithinPlan(ctx, input.companyId, "operationsPerMonth");
-  const now = new Date().toISOString();
-  const history: RunRow["history"] = [{ action: "started", stepIndex: 0, byId: me.id, at: now }];
-
-  let currentStep = 0;
-  let status: RunRow["status"] = "in_progress";
+  let stepCount = 0;
   if (input.workflowId) {
     const [workflow] = await ctx.tx.select().from(workflows).where(eq(workflows.id, input.workflowId));
-    const steps = found(workflow).steps;
-    if (steps.length === 0) throw new AppError("invalid");
-    history.push({ action: "approved", stepIndex: 0, byId: me.id, at: now });
-    if (steps.length === 1) status = "completed";
-    else currentStep = 1;
+    stepCount = found(workflow).steps.length;
+    if (stepCount === 0) throw new AppError("invalid");
   }
+  const { currentStep, status, history } = startRunState(stepCount, me.id, new Date().toISOString());
 
   const [row] = await ctx.tx
     .insert(workflowRuns)
@@ -214,19 +208,6 @@ export async function actOnRun(ctx: Ctx, input: { runId: string; action: "approv
 type FlowRow = typeof automationFlows.$inferSelect;
 
 const DAY = 86_400_000;
-
-/** "من ٣ ساعات" / "3 hours ago": the short relative time the flow cards show. */
-function relativeTime(at: Date | null, now = Date.now()): Localized {
-  if (!at) return { ar: "لسه ما اشتغلش", en: "Not run yet" };
-  const minutes = Math.max(0, Math.round((now - at.getTime()) / 60_000));
-  if (minutes < 1) return { ar: "الآن", en: "Just now" };
-  if (minutes < 60) return { ar: `من ${minutes} دقيقة`, en: `${minutes} min ago` };
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return { ar: `من ${hours} ساعة`, en: `${hours} h ago` };
-  if (now - at.getTime() < 2 * DAY) return { ar: "أمس", en: "Yesterday" };
-  const days = Math.round((now - at.getTime()) / DAY);
-  return { ar: `من ${days} يوم`, en: `${days} days ago` };
-}
 
 export function toFlow(r: FlowRow): AutomationFlow & { triggerEvent: string | null; templateId: string | null; lastRunAt: string | null } {
   return {

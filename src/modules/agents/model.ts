@@ -7,6 +7,12 @@ export type AgentKind = "general" | "specialist";
 
 export type AgentStatus = "active" | "busy" | "paused";
 
+/** A paused agent takes no tasks (the server, the screen and the demo all ask this). */
+export const canTakeTask = (agent: Pick<Agent, "status">) => agent.status !== "paused";
+
+/** The status after a pause is lifted: busy while tasks wait, otherwise active. */
+export const resumedStatus = (agent: Pick<Agent, "queue">): AgentStatus => (agent.queue > 0 ? "busy" : "active");
+
 export type Agent = {
   id: string;
   kind: AgentKind;

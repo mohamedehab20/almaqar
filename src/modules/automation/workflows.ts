@@ -114,6 +114,17 @@ export const runs: WorkflowRun[] = [
   },
 ];
 
+/**
+ * How a run starts. The starter completes step 0 at once, so a one-step workflow is already completed.
+ * `stepCount` 0 = a standalone task (no workflow). The server (startOperation) and the demo both use this.
+ */
+export function startRunState(stepCount: number, byId: string, at: string): Pick<WorkflowRun, "currentStep" | "status" | "history"> {
+  const history: RunHistoryEntry[] = [{ action: "started", stepIndex: 0, byId, at }];
+  if (stepCount === 0) return { currentStep: 0, status: "in_progress", history };
+  history.push({ action: "approved", stepIndex: 0, byId, at });
+  return stepCount === 1 ? { currentStep: 0, status: "completed", history } : { currentStep: 1, status: "in_progress", history };
+}
+
 /** Apply an action by `byId` to a run. Returns a new run; the input is not changed. */
 export function applyRunAction(
   run: WorkflowRun,

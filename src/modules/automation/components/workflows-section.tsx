@@ -7,6 +7,7 @@ import { useActionRunner } from "@/lib/action-runner";
 import { Avatar } from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
 import { actOnRun, startRun as startRunAction } from "../actions";
+import { automationDemo } from "../demo";
 import { applyRunAction, type RunStatus, type Workflow, type WorkflowRun } from "../workflows";
 import { AttachmentChip } from "./attachment-chip";
 import type { Localized } from "@/lib/localized";
@@ -100,14 +101,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
     const text = subject.trim() || t("defaultSubject", { workflow: workflow.name[locale] });
     void runner.run<WorkflowRun>({
       save: () => startRunAction({ companyId: companyId!, workflowId: workflow.id, subject: { ar: text, en: text } }),
-      demo: () => ({
-        id: `run-${Date.now()}`,
-        workflowId: workflow.id,
-        subject: { ar: text, en: text },
-        currentStep: 0,
-        status: "in_progress",
-        history: [{ action: "started", stepIndex: 0, byId: meId, at: new Date().toISOString() }],
-      }),
+      demo: () => automationDemo.startRun(workflow, { ar: text, en: text }, meId),
       apply: (created) => {
         setRuns((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
         setRunId(created.id);

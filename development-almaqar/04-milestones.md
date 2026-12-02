@@ -14,6 +14,31 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-02 — SOLID 3/4: the demo's answers out of the screens, checked against the server
+**Visible in the demo:**
+- **Starting a run** in a workflow now completes the first step for the person who starts it, as a real company does. A one-step workflow finishes at once.
+- **The first purchase order of an empty list** is PO-1001, as in the database. It used to be PO-2001.
+
+**The screens no longer describe the demo's backend.** Each module has a `demo.ts` with one function per action, named after the Server Action. The screen calls it in the step's `demo`:
+
+| Module | `demo.ts` | Rule now shared with the server |
+|---|---|---|
+| agents | `agentsDemo` (`setAgentStatus`, `queueTask`, `createAgent`) | `canTakeTask`, `resumedStatus` (`model.ts`). The service refuses a task with `canTakeTask` |
+| automation | `automationDemo` (`createWorkflowFromTemplate`, `createFlow`, `startRun`) | `startRunState` (`workflows.ts`). `startOperation` uses it. `relativeTime` moved to `model.ts` |
+| sales | `salesDemo` (`setOrderStatus`, `createSupplier`, `createOrder`), `nextOrderNumber` | `FIRST_ORDER_NUMBER` = 1001, as `private.next_number` counts. The service's own `orderTotal` copy is gone |
+| marketing | `marketingDemo` (`createIdea`, `updateIdea`, `setBriefStatus`, `sendBrief`) | — |
+
+**Drift that the new tests found and that is now fixed:**
+1. **A run's start.** The demo left a new run on step 0. The server completes step 0 for the starter.
+2. **Order numbers.** The demo began purchases at PO-2001. The database begins every series at 1001.
+3. **The delivery date.** The demo showed «—» where the server returns "".
+
+**`tests/db/demo-parity.test.ts` (new, 5 tests)** runs each action on PGlite and the demo function on the same input. It compares the fields and the values (ids and times aside) and the refusals (a paused agent). It was mutation-checked: putting the two old rules back makes it fail.
+
+The remaining `demo: () => null` steps (notes, tasks, schedule, permissions, settings) have no answer to make up, so they stay in the screens.
+
+Files: `agents/{demo,model,service}.ts`, `automation/{demo,model,service,workflows}.ts`, `sales/{demo,service}.ts`, `marketing/demo.ts`, the views of these four rooms, `tests/db/demo-parity.test.ts`.
+
 ### 2026-12-02 — SOLID 2/4: one list of rooms
 No visible change, except that Sales and Al Jarab now have a permission guard for when they open.
 

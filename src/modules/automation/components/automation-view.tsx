@@ -30,6 +30,7 @@ import { useActionRunner } from "@/lib/action-runner";
 
 import { createFlow, createFlowFromTemplate, createWorkflow, createWorkflowFromTemplate, updateFlow } from "../actions";
 import { templates } from "../templates";
+import { automationDemo } from "../demo";
 import { type AutomationFlow } from "../model";
 import type { AutomationData } from "../service";
 import { workflowTemplates, type Workflow, type WorkflowRun, type WorkflowTemplate } from "../workflows";
@@ -76,7 +77,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
     void run<Workflow>({
       // The template's steps start with the person who adds it; they can be reassigned in the builder later
       save: () => createWorkflowFromTemplate({ companyId: companyId!, templateId: template.id, assigneeIds: template.steps.map(() => data.meId) }),
-      demo: () => ({ id: workflowKey, name: template.name, steps: template.steps.map((step, i) => ({ ...step, id: `${workflowKey}-st-${i}` })) }),
+      demo: () => automationDemo.createWorkflowFromTemplate(template, workflowKey),
       apply: (workflow) => {
         showWorkflow(workflow);
         setView("workflows");
@@ -102,7 +103,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
         templateId
           ? createFlowFromTemplate({ companyId: companyId!, templateId })
           : createFlow({ companyId: companyId!, name: flow.name, trigger: flow.trigger, condition: flow.condition ?? null, action: flow.action }),
-      demo: () => ({ ...flow, id: `new-${Date.now()}`, runs: 0, lastRun: { ar: "لسه ما اشتغلش", en: "Not run yet" }, enabled: true }),
+      demo: () => automationDemo.createFlow(flow),
       apply: (created) => setFlows((prev) => [created, ...prev.filter((f) => f.id !== created.id)]),
       success: t("notices.created", { name: flow.name[locale] }),
     });
