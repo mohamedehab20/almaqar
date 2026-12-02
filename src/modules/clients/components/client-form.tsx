@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { ROOMS } from "@/modules/departments/rooms";
+import { SWITCHABLE_ROOMS } from "@/lib/rooms";
 import { defaultAccess, FEATURES_BY_KIND, PORTAL_FEATURES, type PortalFeature } from "@/modules/clients/access";
 import type { ClientPortalData, PortalClient } from "@/modules/clients/service";
 import { featureIcon, OwnerValue, ownerOf, kindOf, inputClass, Draft } from "./client-portal-shared";
@@ -77,9 +77,9 @@ export function ClientForm({
         {t("form.owner")}
         <Select value={d.owner} onChange={setOwner} className="h-10 bg-surface-container-low">
           <optgroup label={t("form.rooms")}>
-            {ROOMS.filter((r) => r.key !== "clients").map((r) => (
-              <option key={r.key} value={`room:${r.key}`}>
-                {ownerLabel(`room:${r.key}`)}
+            {SWITCHABLE_ROOMS.filter((key) => key !== "clients").map((key) => (
+              <option key={key} value={`room:${key}`}>
+                {ownerLabel(`room:${key}`)}
               </option>
             ))}
           </optgroup>

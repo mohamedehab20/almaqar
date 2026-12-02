@@ -2,7 +2,7 @@
 
 import type { Ctx } from "@/server/context";
 import { getMyPermissions } from "@/server/permissions";
-import { ROOM_VIEW } from "@/modules/permissions/catalog";
+import { ROOM_VIEW } from "@/lib/rooms";
 import { disabledRooms } from "@/modules/departments/service";
 import { getCompanyTimeZone } from "@/modules/hours/service";
 import { getCompanyBySlug } from "./service";

@@ -5,7 +5,7 @@ import { AppError } from "@/server/errors";
 import { requireMember } from "@/server/membership";
 import { hasPermission, requirePermission } from "@/server/permissions";
 import { assertMemberInCompany, listDepartments, listMembers } from "@/modules/company/service";
-import { isLocked, isSoon, ROOMS, type RoomKey } from "./rooms";
+import { isClosed, isLocked, SWITCHABLE_ROOMS, type RoomKey } from "@/lib/rooms";
 
 /** Rooms the company turned off (plus rooms still being built never count as on). */
 export async function disabledRooms(ctx: Ctx, companyId: string) {
@@ -29,10 +29,11 @@ export async function getDepartmentsData(ctx: Ctx, companyId: string) {
   return {
     canRooms,
     canDepartments,
-    rooms: ROOMS.map(({ key, soon }) => {
+    rooms: SWITCHABLE_ROOMS.map((key) => {
+      const soon = isClosed(key);
       const row = rows.find((r) => r.room === key);
       const locked = isLocked(key);
-      return { key: key as RoomKey, soon, locked, enabled: locked || (!soon && (row?.enabled ?? true)), managerId: row?.managerId ?? null };
+      return { key, soon, locked, enabled: locked || (!soon && (row?.enabled ?? true)), managerId: row?.managerId ?? null };
     }),
     departments: departments.map((d) => ({ ...d, active: d.active ?? true, managerId: d.managerId ?? null, memberCount: members.filter((m) => m.departmentId === d.id).length })),
     members: members.map((m) => ({ id: m.id, name: m.name, title: m.title, departmentId: m.departmentId })),
@@ -44,8 +45,8 @@ export type DepartmentsData = Awaited<ReturnType<typeof getDepartmentsData>>;
 /** Turn a room on or off for the whole company, or set who runs it (company.settings). */
 export async function setRoom(ctx: Ctx, input: { companyId: string; room: RoomKey; enabled?: boolean; managerId?: string | null }) {
   await requirePermission(ctx, input.companyId, "company.settings");
-  if (!ROOMS.some((r) => r.key === input.room)) throw new AppError("invalid");
-  if (input.enabled === true && isSoon(input.room)) throw new AppError("invalid");
+  if (!SWITCHABLE_ROOMS.includes(input.room)) throw new AppError("invalid");
+  if (input.enabled === true && isClosed(input.room)) throw new AppError("invalid");
   if (input.enabled === false && isLocked(input.room)) throw new AppError("invalid");
   await assertMemberInCompany(ctx, input.companyId, input.managerId);
   const [current] = await ctx.tx.select().from(companyRooms).where(and(eq(companyRooms.companyId, input.companyId), eq(companyRooms.room, input.room)));
@@ -57,5 +58,5 @@ export async function setRoom(ctx: Ctx, input: { companyId: string; room: RoomKe
     updatedAt: new Date(),
   };
   await ctx.tx.insert(companyRooms).values(values).onConflictDoUpdate({ target: [companyRooms.companyId, companyRooms.room], set: values });
-  return { room: values.room, enabled: !isSoon(values.room) && values.enabled, managerId: values.managerId };
+  return { room: values.room, enabled: !isClosed(values.room) && values.enabled, managerId: values.managerId };
 }

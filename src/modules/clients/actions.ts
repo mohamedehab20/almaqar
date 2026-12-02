@@ -4,7 +4,7 @@ import { z } from "zod";
 import { action } from "@/server/action";
 import { withUser } from "@/server/session";
 import { companyInput, id } from "@/server/validation";
-import { ROOM_KEYS } from "@/modules/departments/rooms";
+import { SWITCHABLE_ROOMS } from "@/lib/rooms";
 import { CLIENT_KINDS, PORTAL_FEATURES } from "./access";
 import { emailInvite } from "@/server/invite-email";
 import * as svc from "./service";
@@ -14,7 +14,7 @@ const fields = {
   kind: z.enum(CLIENT_KINDS).optional(),
   runId: id.nullable().optional(),
   candidateId: id.nullable().optional(),
-  room: z.enum(ROOM_KEYS as [string, ...string[]]).nullable().optional(),
+  room: z.enum(SWITCHABLE_ROOMS as [string, ...string[]]).nullable().optional(),
   departmentId: id.nullable().optional(),
   industry: text(80),
   status: z.enum(["active", "onboarding", "paused"]).optional(),

@@ -24,7 +24,7 @@
   - `useDateFormat(options)` for dates with Latin digits.
 - Small math lives in `src/lib/utils.ts`: `clamp`, `roundTo`, `pad2`.
 - Error messages for server codes come from `useTranslations("errors")`. Add a room-specific message only where it says more (pass it in `errors` on the step).
-- To open or close a room as "coming soon", edit `COMING_SOON_ROOMS` in `src/lib/rooms.ts`, and nothing else.
+- To open a room that is "coming soon", delete `soon: true` from its entry in `ROOMS` (`src/lib/rooms.ts`). To close one, add it. Nothing else changes.
 - **Keep a screen file to its state and actions.** Put each tab or panel in its own file next to it. Put the styles and types they share in `<screen>-shared.tsx`. Aim for under ~500 lines per file.
 - **Every action on a screen goes through `useActionRunner`** (`src/lib/action-runner.ts`):
   - Write `{ check, save, demo, apply, success }` once.
@@ -56,7 +56,7 @@
   - Pass the department of the member the action is about, for scoped keys.
   - Never check `members.role` for anything except "is the owner".
   - **A new permission:** add it to `src/modules/permissions/catalog.ts`, then add a migration that redefines `private.permission_keys()` (and `employee_default_permissions()` if needed). Test "the database knows exactly the catalog's permissions" fails until both match.
-- **A new room:** add its `.view` key to `ROOM_VIEW` and a `layout.tsx` with `RoomGuard`.
+- **A new room:** add one entry to `ROOMS` in `src/lib/rooms.ts` (key, path, `view` permission). Then add its icon to `ROOM_ICONS`, its label to `app.nav` in both languages, and a `layout.tsx` with `<RoomGuard room="<key>">`. `tests/db/rooms-registry.test.ts` fails if one is missing.
 - **Use `withUser` for all user data, never `db()`.** Only migrations, the seed and background jobs use `db()`.
 - **Throw `AppError(code)` for expected failures.** Postgres errors are mapped for you: RLS → `forbidden`, unique → `conflict`, foreign key → `not_found`.
 - **Changing the schema:**

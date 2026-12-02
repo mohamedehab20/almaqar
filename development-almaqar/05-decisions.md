@@ -4,6 +4,11 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-02 — One list of rooms, and the sidebar fails closed
+Rooms were defined in five places, and the sidebar showed any room it found no rule for. Now `ROOMS` in `src/lib/rooms.ts` is the only definition, and a room with a page and no rule is hidden.
+- **Icons stay out of `rooms.ts`.** The proxy imports `rooms.ts`, and it should not pull in an icon library. They live in `room-icons.ts` as a `Record` over every room key, so a missing icon is a type error.
+- **Rejected: rooms in the database.** Rooms are code (pages), not company data. What a company can change, turning a room off, already lives in `room_settings`.
+
 ### 2026-12-02 — One module writes each table
 The `clients` table had two writers, `marketing` and `clients`, with different rules. Now only `clients` inserts and updates it. Other modules read it through `clients/service` or join it in a read.
 - **Rejected: keep both and share a validation function.** Two entry points stay, and the next field added to one is forgotten in the other.

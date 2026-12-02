@@ -2,6 +2,18 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-02 — SOLID 2/4: one list of rooms (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests scripts` | Pass, 0 warnings. |
+| `npm run test:db` | 111 of 111 pass (5 new in `rooms-registry.test.ts`). |
+| Sidebar (demo, browser) | Links the 9 open rooms (tasks → `meetings?tab=tasks`). Sales and Al Jarab show as items without a link. 17 icons. |
+| Closed rooms | `/c/demo/sales` → `/c/demo`; `/en/c/demo/agents` → `/en/c/demo`. |
+| «إدارة الأقسام» | Room cards with icons. Links only to the 7 open rooms. |
+| Client form | The owner rooms come from the registry (no `clients`, `tasks` or `permissions`). |
+| Console | No console errors. |
+
 ## 2026-12-02 — SOLID 1/4: one owner for the clients table (local)
 
 | Check | Result |

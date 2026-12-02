@@ -1,39 +1,14 @@
 "use client";
 
-import {
-  Archive,
-  Award,
-  BriefcaseBusiness,
-  Banknote,
-  CalendarDays,
-  ChartColumn,
-  ChevronDown,
-  Circle,
-  CircleCheck,
-  Contact,
-  Handshake,
-  DoorOpen,
-  LayoutDashboard,
-  Megaphone,
-  MessageSquare,
-  ShieldCheck,
-  TrendingUp,
-  Users,
-  Video,
-  Volume2,
-  Workflow,
-  X,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { Award, CalendarDays, ChevronDown, Circle, LayoutDashboard, MessageSquare, Users, Video, Volume2, X, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useNotice } from "@/lib/hooks";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { isComingSoon } from "@/lib/rooms";
-import { ROOM_VIEW } from "@/modules/permissions/catalog";
+import { canSeeRoom, roomHref, ROOMS } from "@/lib/rooms";
+import { ROOM_ICONS } from "./room-icons";
 
 type NavItem = { key: string; icon: LucideIcon; href?: string };
 type NavGroup = NavItem & { children: NavItem[] };
@@ -45,16 +20,6 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
   const t = useTranslations("app");
   const pathname = usePathname();
   const base = `/c/${companySlug}`;
-
-  // Rooms without permission are hidden; the permissions page is the owner's (open in the demo).
-  const visible = (item: NavItem) => {
-    if (!access) return true;
-    if (item.key === "permissions") return access.owner;
-    const room = item.key === "tasks" ? "meetings" : item.key;
-    // Turned off by the company in «إدارة الأقسام»: hidden for everyone
-    if (access.closed.includes(room)) return false;
-    return !(room in ROOM_VIEW) || access.rooms.includes(room);
-  };
 
   // Items without href have no page yet and are marked "coming soon".
   const groups: NavGroup[] = [
@@ -73,25 +38,10 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
     {
       key: "departments",
       icon: Users,
-      children: [
-        { key: "hr", icon: Contact, href: `${base}/hr` },
-        { key: "clients", icon: Handshake, href: `${base}/clients` },
-        { key: "operations", icon: Workflow, href: `${base}/operations` },
-        { key: "automation", icon: Zap, href: `${base}/automation` },
-        { key: "accounts", icon: Banknote },
-        { key: "sales", icon: TrendingUp, href: `${base}/sales` },
-        { key: "marketing", icon: Megaphone, href: `${base}/marketing` },
-        { key: "analytics", icon: ChartColumn, href: `${base}/analytics` },
-        { key: "agents", icon: BriefcaseBusiness, href: `${base}/agents` },
-        { key: "archive", icon: Archive },
-        { key: "meetings", icon: DoorOpen, href: `${base}/meetings` },
-        { key: "tasks", icon: CircleCheck, href: `${base}/meetings?tab=tasks` },
-        { key: "permissions", icon: ShieldCheck, href: `${base}/permissions` },
-      ],
+      // The rooms from src/lib/rooms.ts the member may see (a closed one shows "coming soon" without a link)
+      children: ROOMS.filter((room) => canSeeRoom(room.key, access)).map((room) => ({ key: room.key, icon: ROOM_ICONS[room.key], href: roomHref(base, room.key) })),
     },
-  ]
-    // Closed rooms (src/lib/rooms.ts) lose their link and show "coming soon"
-    .map((group) => ({ ...group, children: group.children.filter(visible).map((child) => (isComingSoon(child.key) ? { ...child, href: undefined } : child)) }));
+  ];
 
   // A group starts open when the current page is one of its children
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>

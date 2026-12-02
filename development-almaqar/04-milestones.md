@@ -14,6 +14,31 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-02 — SOLID 2/4: one list of rooms
+No visible change, except that Sales and Al Jarab now have a permission guard for when they open.
+
+**Every room is defined once, in `ROOMS` (`src/lib/rooms.ts`).** Each entry holds the room's page, the permission that opens it, and whether it is `soon`, `locked`, a page of another room (`partOf`) or `ownerOnly`. These used to be five separate lists:
+
+| Was | Now |
+|---|---|
+| The sidebar's own list (`app-sidebar.tsx`) | Built from `ROOMS` with `canSeeRoom` and `roomHref` |
+| `ROOM_VIEW` in `permissions/catalog.ts` | Derived from `ROOMS` (`src/lib/rooms.ts`) |
+| `COMING_SOON_ROOMS` | `soon: true` on the room |
+| `departments/rooms.ts` (switches, `soon`, `locked`) | `SWITCHABLE_ROOMS`, `isClosed`, `isLocked` (file deleted) |
+| Two icon maps (the sidebar and «إدارة الأقسام») and the departments page's own paths | `ROOM_ICONS` (`components/layout/room-icons.ts`, typed: a room without an icon does not compile) and `roomHref` |
+
+**Fixes:**
+- **The sidebar fails closed.** Before, a room missing from `ROOM_VIEW` was shown to every member. Now a room with a page and no rule is hidden.
+- **Sales and Al Jarab have `RoomGuard`.** Their layouts only redirected while they were closed, so opening one would have shown it to members without `sales.view` / `agents.view`. `RoomGuard` now also sends a `soon` room back to the main hall, so every room layout is the same.
+
+**A new test, `tests/db/rooms-registry.test.ts`, checks that:**
+- every page folder is in `ROOMS`
+- every room with a page has a `RoomGuard` layout and a permission
+- every room has a label in both languages
+- the sidebar rule fails closed
+
+Files: `src/lib/rooms.ts`, `components/layout/{app-sidebar.tsx,room-icons.ts}`, `permissions/{catalog.ts,components/room-guard.tsx}`, `company/context.ts`, `departments/{service,actions,demo}.ts`, `departments-view.tsx`, `clients/{service,actions}.ts`, `client-form.tsx`, `sales/layout.tsx`, `agents/layout.tsx`, the tests.
+
 ### 2026-12-02 — SOLID 1/4: one owner for the clients table
 No visible change.
 

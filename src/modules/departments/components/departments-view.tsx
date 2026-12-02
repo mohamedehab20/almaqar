@@ -1,27 +1,15 @@
 "use client";
 import {
-  Archive,
   ArrowRight,
-  Banknote,
-  BriefcaseBusiness,
   Building2,
-  ChartColumn,
   Check,
-  Contact,
-  DoorOpen,
   ExternalLink,
-  Handshake,
   LayoutGrid,
-  Megaphone,
   Pencil,
   Plus,
   Trash2,
-  TrendingUp,
   Users,
-  Workflow,
   X,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -35,27 +23,13 @@ import { cn } from "@/lib/utils";
 import type { DepartmentColor } from "@/modules/company/model";
 import { createDepartment, deleteDepartment, updateDepartment } from "@/modules/company/actions";
 import { setRoom } from "../actions";
-import type { RoomKey } from "../rooms";
+import { roomHref } from "@/lib/rooms";
+import { ROOM_ICONS } from "@/components/layout/room-icons";
 import type { DepartmentsData } from "../service";
 
 type Room = DepartmentsData["rooms"][number];
 type Dept = DepartmentsData["departments"][number];
 
-const roomIcon: Record<RoomKey, LucideIcon> = {
-  hr: Contact,
-  clients: Handshake,
-  operations: Workflow,
-  automation: Zap,
-  marketing: Megaphone,
-  analytics: ChartColumn,
-  meetings: DoorOpen,
-  accounts: Banknote,
-  sales: TrendingUp,
-  agents: BriefcaseBusiness,
-  archive: Archive,
-};
-/** Room → its page under /c/<slug> */
-const roomPath: Partial<Record<RoomKey, string>> = { hr: "hr", clients: "clients", operations: "operations", automation: "automation", marketing: "marketing", analytics: "analytics", meetings: "meetings" };
 const COLORS: DepartmentColor[] = ["blue", "violet", "amber", "emerald"];
 const colorDot: Record<DepartmentColor, string> = { blue: "bg-[#2563eb]", violet: "bg-[#7c3aed]", amber: "bg-[#d97706]", emerald: "bg-[#059669]" };
 
@@ -170,8 +144,8 @@ export function DepartmentsView({ data, companyId, companySlug }: { data: Depart
           {!state.canRooms && <p className="text-sm text-on-surface-variant">{t("rooms.readOnly")}</p>}
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {state.rooms.map((room) => {
-              const Icon = roomIcon[room.key];
-              const path = roomPath[room.key];
+              const Icon = ROOM_ICONS[room.key];
+              const href = roomHref(`/c/${companySlug}`, room.key);
               return (
                 <li key={room.key} className={cn("flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-5 shadow-ambient", room.soon && "opacity-75")}>
                   <div className="flex items-start justify-between gap-3">
@@ -205,8 +179,8 @@ export function DepartmentsView({ data, companyId, companySlug }: { data: Depart
                   <p className="text-xs text-on-surface-variant">
                     {room.locked ? t("rooms.lockedHint") : room.soon ? t("rooms.soonHint") : room.enabled ? t("rooms.onHint") : t("rooms.offHint")}
                   </p>
-                  {path && room.enabled && (
-                    <Link href={`/c/${companySlug}/${path}`} className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                  {href && room.enabled && (
+                    <Link href={href} className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary hover:underline">
                       <ExternalLink className="size-3.5" aria-hidden />
                       {t("rooms.open")}
                     </Link>

@@ -13,7 +13,8 @@ import { getMyPermissions, type PermissionScope } from "../../src/server/permiss
 import * as company from "../../src/modules/company/service";
 import * as hq from "../../src/modules/hq/service";
 import * as permissions from "../../src/modules/permissions/service";
-import { EMPLOYEE_DEFAULTS, PERMISSION_KEYS, ROOM_VIEW, SCOPED_KEYS, type PermissionKey } from "../../src/modules/permissions/catalog";
+import { EMPLOYEE_DEFAULTS, PERMISSION_KEYS, SCOPED_KEYS, type PermissionKey } from "../../src/modules/permissions/catalog";
+import { ROOM_VIEW } from "../../src/lib/rooms";
 import { createTestDb, L, user } from "./setup";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;

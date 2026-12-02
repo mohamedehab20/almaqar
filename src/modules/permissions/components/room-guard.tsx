@@ -1,6 +1,8 @@
 import { DoorClosed, ShieldX } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { getLocale } from "next-intl/server";
+import { Link, redirect } from "@/i18n/navigation";
+import { isComingSoon, type GuardedRoom } from "@/lib/rooms";
 import { getRoomAccess } from "../queries";
 
 /** Shown instead of a room (or page) the member has no permission for, or that the company turned off. */
@@ -25,9 +27,11 @@ export function NoAccess({ companySlug, closed = false }: { companySlug: string;
 
 /**
  * Wraps a room's pages: a signed-in member without the room's `.view` permission gets NoAccess.
- * The public demo stays open. The server still checks every action on its own.
+ * A room marked `soon` (src/lib/rooms.ts) goes back to the main hall for everyone; the proxy usually redirects first.
+ * The public demo stays open otherwise. The server still checks every action on its own.
  */
-export async function RoomGuard({ companySlug, room, children }: { companySlug: string; room: string; children: React.ReactNode }) {
+export async function RoomGuard({ companySlug, room, children }: { companySlug: string; room: GuardedRoom; children: React.ReactNode }) {
+  if (isComingSoon(room)) redirect({ href: `/c/${companySlug}`, locale: await getLocale() });
   const access = await getRoomAccess(companySlug);
   if (access?.closed.includes(room)) return <NoAccess companySlug={companySlug} closed />;
   if (access && !access.rooms.includes(room)) return <NoAccess companySlug={companySlug} />;

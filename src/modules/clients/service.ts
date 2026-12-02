@@ -7,7 +7,7 @@ import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { hasPermission, requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
-import { ROOM_KEYS } from "@/modules/departments/rooms";
+import { SWITCHABLE_ROOMS } from "@/lib/rooms";
 import { assertMemberInCompany, listDepartments, listMembers } from "@/modules/company/service";
 import { listBriefs } from "@/modules/marketing/service";
 import { cleanAccess, defaultAccess, type ClientKind, type PortalFeature } from "./access";
@@ -78,7 +78,7 @@ async function checkOwner(ctx: Ctx, companyId: string, owner: Partial<ClientOwne
     if (c?.companyId !== companyId) throw new AppError("invalid");
   }
   if (owner.room && owner.departmentId) throw new AppError("invalid");
-  if (owner.room && !(ROOM_KEYS as string[]).includes(owner.room)) throw new AppError("invalid");
+  if (owner.room && !(SWITCHABLE_ROOMS as readonly string[]).includes(owner.room)) throw new AppError("invalid");
   if (owner.departmentId) {
     const [d] = await ctx.tx.select({ companyId: departments.companyId }).from(departments).where(eq(departments.id, owner.departmentId));
     if (d?.companyId !== companyId) throw new AppError("invalid");

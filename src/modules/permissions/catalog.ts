@@ -73,19 +73,6 @@ export const AREAS: { area: PermissionArea; label: Localized }[] = [
   { area: "company", label: { ar: "الشركة", en: "Company" } },
 ];
 
-/** Room → the permission that opens it (sidebar items and page guards). */
-export const ROOM_VIEW: Record<string, PermissionKey> = {
-  hr: "hr.view",
-  operations: "operations.view",
-  meetings: "operations.view",
-  automation: "automation.view",
-  sales: "sales.view",
-  marketing: "marketing.view",
-  agents: "agents.view",
-  analytics: "analytics.view",
-  clients: "clients.view",
-};
-
 /** Default "Employee" role: open every room, add things and use agents; no managing others. */
 export const EMPLOYEE_DEFAULTS: PermissionKey[] = [
   "hr.view",
