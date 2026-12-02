@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-02 — SOLID 4/4: office designer editor split (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests scripts` | Pass, 0 warnings. |
+| File sizes | No file in `office-designer/components` is over 600 lines (largest: `floor-plan-editor.tsx` 591, `shapes.tsx` 332). |
+| Before / after in the browser (`/en/c/demo`, local storage cleared) | Ran the same 28-step sequence on the old editor (changes stashed) and the new one. The transcripts are identical. The sequence: 52 pieces; select; R, M, Ctrl+Z, Ctrl+Y; right-click scale to 110%; a wall (17 → 18); a room (→ 22 walls, 6 floors); the wall inspector (260 cm); a single door, Delete, undo; width 1500; zoom 72%; a turn (1117 × 1500, piece at 90°); export menu (PNG, JSON); library (71 items, «desk» → 9); the catalog. |
+| Console | No console errors. |
+
 ## 2026-12-02 — SOLID 3/4: demo answers in demo.ts, parity with the server (local)
 
 | Check | Result |

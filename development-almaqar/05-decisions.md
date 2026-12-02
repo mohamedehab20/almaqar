@@ -4,6 +4,11 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-02 — The plan editor: state in one component, rules in pure files, panels as components
+The editor keeps its state in `FloorPlan`. The panels get what they show and the actions they call as props. The rules (`layout-model.ts`, `walls.ts`) are pure functions, so they can be tested without a browser.
+- **Rejected: a context or a store for the editor's state.** The panels are one level deep, so props are enough, and a store would hide where a change comes from.
+- **Kept in the editor:** the pointer handlers. They read and set the gesture, the selection and the tool together, and splitting them would pass most of the state twice.
+
 ### 2026-12-02 — The demo's answers live in demo.ts and are tested against the server
 `useActionRunner` made the demo answer in the server's shape (TypeScript), but not with the server's rules. Each answer was an object built in the screen, and two had drifted (a run's first step, order numbers). Now each module's `demo.ts` answers, the shared rules are functions both sides call, and `demo-parity.test.ts` compares the two on PGlite.
 - **Rejected: run the real services in the browser on PGlite.** It is the most faithful, but it ships Postgres (several MB) to every visitor of the demo.

@@ -14,6 +14,31 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-02 — SOLID 4/4: the office designer's editor split (D3)
+No visible change.
+
+`floor-plan-editor.tsx` was one 1632-line component. It is now 591 lines: the editor's state, the actions, and how the panels sit together. The code moved as it was:
+
+| File | What it holds | Lines |
+|---|---|---|
+| `use-plan-document.ts` | Loading once, saving 1.5 s after a change, undo / redo (100 steps), and `DesignStore` | 100 |
+| `plan/layout-model.ts` | Pure rules: sizes, footprints, overlaps (`findConflicts`, `usedArea`), reading a saved layout (`parseLayout`), doors and windows attached to walls, the tool hint | ≈150 |
+| `plan/walls.ts` | Pure wall operations: joined walls follow, deleting a room's last wall, dragging a wall or an end, a drawn room | 102 |
+| `plan/export.ts` | PNG and JSON export | 112 |
+| `plan/plan-canvas.tsx` | The SVG plan and the previews while drawing | 285 |
+| `plan/inspector.tsx` | The right panel (wall, door or window, floor, column, shape, piece) | 216 |
+| `plan/top-bar.tsx`, `plan/furniture-library.tsx`, `plan/plan-bars.tsx`, `plan/context-menu.tsx`, `plan/plan-svg.tsx` | The top bar, the library, the toolbar / orientation / status, the right-click menu, the small SVG pieces | 64–127 |
+
+**Checked the same:** one fixed sequence ran in the browser on the old and the new editor and gave identical transcripts. The sequence:
+- select, rotate, mirror, undo and redo
+- right-click and scale
+- draw a wall and a room, pick a wall
+- add a door, delete it and undo
+- set the width, zoom, turn the plan
+- open the export menu, search the library, open the catalog
+
+Files: `office-designer/components/floor-plan-editor.tsx`, `use-plan-document.ts`, `plan/{layout-model,walls,export,plan-svg}.ts(x)`, `plan/{plan-canvas,inspector,top-bar,furniture-library,plan-bars,context-menu}.tsx`.
+
 ### 2026-12-02 — SOLID 3/4: the demo's answers out of the screens, checked against the server
 **Visible in the demo:**
 - **Starting a run** in a workflow now completes the first step for the person who starts it, as a real company does. A one-step workflow finishes at once.
