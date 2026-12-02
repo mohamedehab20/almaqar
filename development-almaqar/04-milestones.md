@@ -14,6 +14,30 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-02 — SOLID 1/4: one owner for the clients table
+No visible change.
+
+**The `clients` module is now the only writer of the `clients` table.** Before, marketing had its own `createClient` and `updateClient`. They skipped the checks the client portal makes: the client's owner, the manager being a member, and the default portal access. Their Server Actions were exported, but no screen used them, so anyone could call them.
+
+| Moved | From → to |
+|---|---|
+| `newInviteCode`, `regenerateInviteCode` (service and action) | `marketing` → `clients` |
+| `listClients` (the company's clients with the manager's name), `getMyClients` | `marketing/service` → `clients/service` |
+| `monthlyBudget` and `contractPath` (checked: the company's own `contracts/` folder) | now fields of `createPortalClient` and `updatePortalClient` |
+| Ideas waiting on each client | `marketing.countDeliveryIdeas`. `marketing/room.ts` → `listMarketingClients` joins the two |
+
+**Deleted:** `marketing.createClient` and `marketing.updateClient`, with their actions.
+
+**Who reads what:**
+- Sales reads its clients from `clients` now, not from marketing.
+- Marketing's service no longer writes to the `clients` table. It still reads it in joins (a brief's or an idea's client, the budgets).
+
+**Tests:**
+- New helper `addClient` in `tests/db/setup.ts`.
+- Two tests assumed that yesterday is in the current month, so they failed on the 1st. `hours` now asks for the month of the leave day, and `analytics` keeps the work session inside one local day.
+
+Files: `clients/{service,actions}.ts`, `client-portal-view.tsx`, `marketing/{service,actions,room}.ts`, `sales/service.ts`, `tests/db/*`, `scripts/simulate-day.mts`.
+
 ### 2026-11-29 — Architecture 7/7: large screens split; the office designer speaks next-intl
 No visible change.
 

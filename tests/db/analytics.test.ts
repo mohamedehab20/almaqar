@@ -7,6 +7,7 @@ import * as analytics from "../../src/modules/analytics/service";
 import { computeAnalytics, expectedMinutes, runWaiting, type AnalyticsInput, type TaskInput } from "../../src/modules/analytics/calc";
 import { demoAnalyticsData } from "../../src/modules/analytics/demo";
 import * as permissions from "../../src/modules/permissions/service";
+import { DEFAULT_WORK_SETTINGS, localParts } from "../../src/modules/hours/calc";
 import { createTestDb, L, user } from "./setup";
 import * as companySvc from "@/modules/company/service";
 
@@ -142,6 +143,12 @@ const newCompany = (who: typeof owner, slug: string, code: string) =>
     return (res as unknown as { rows: { id: string }[] }).rows[0].id;
   });
 
+const HOUR = 3_600_000;
+const localDay = (ms: number) => localParts(new Date(ms).toISOString(), DEFAULT_WORK_SETTINGS.timeZone).date;
+let sessionEnd = Date.now() - HOUR;
+while (localDay(sessionEnd - 2 * HOUR) !== localDay(sessionEnd)) sessionEnd -= HOUR;
+const sessionMonth = localDay(sessionEnd).slice(0, 7);
+
 before(async () => {
   t = await createTestDb();
   companyId = await newCompany(owner, "ana", "ANA01");
@@ -173,9 +180,10 @@ before(async () => {
     await t.as(who, ({ tx }) => tx.execute(sql`select public.claim_invites()`));
   }
 
-  // Private rows the head may only see for Sales: hours, leave, a waiting approval
+  // Private rows the head may only see for Sales: hours, leave, a waiting approval.
+  // Two hours inside one local day (early on the 1st, three hours ago is last month)
   for (const id of [ids.Seller, ids.Techie]) {
-    await t.pg.query("INSERT INTO work_sessions (company_id, member_id, started_at, ended_at) VALUES ($1, $2, now() - interval '3 hours', now() - interval '1 hour')", [companyId, id]);
+    await t.pg.query("INSERT INTO work_sessions (company_id, member_id, started_at, ended_at) VALUES ($1, $2, $3, $4)", [companyId, id, new Date(sessionEnd - 2 * HOUR).toISOString(), new Date(sessionEnd).toISOString()]);
     await t.pg.query("INSERT INTO tasks (company_id, title, assignee_id, due_date, status) VALUES ($1, 'Late', $2, current_date - 5, 'todo')", [companyId, id]);
   }
   await t.pg.query("INSERT INTO approval_requests (company_id, requester_id, approver_id, title, created_at) VALUES ($1, $2, $3, 'Secret purchase', now() - interval '5 days')", [
@@ -191,7 +199,7 @@ test("SEC-TC-01/04: no analytics.view (or another company) → forbidden", async
 });
 
 test("SEC-TC-02/06: a head scoped to Sales sees Sales totals only, and no people", async () => {
-  const data = await t.as(head, (ctx) => analytics.getAnalyticsData(ctx, companyId));
+  const data = await t.as(head, (ctx) => analytics.getAnalyticsData(ctx, companyId, sessionMonth));
   assert.deepEqual(data.departments.map((d) => d.id), [ids.sales]);
   assert.equal(data.canSeeMembers, false);
   assert.ok(data.departments.every((d) => d.people === undefined));

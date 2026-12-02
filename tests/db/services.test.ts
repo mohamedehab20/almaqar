@@ -5,6 +5,8 @@ import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
 import * as hq from "../../src/modules/hq/service";
 import * as marketing from "../../src/modules/marketing/service";
+import * as clientsSvc from "../../src/modules/clients/service";
+import { listMarketingClients } from "../../src/modules/marketing/room";
 import * as automation from "../../src/modules/automation/service";
 import * as operations from "../../src/modules/operations/service";
 import * as sales from "../../src/modules/sales/service";
@@ -13,7 +15,7 @@ import * as agents from "../../src/modules/agents/service";
 import * as academy from "../../src/modules/academy/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { EMPLOYEE_DEFAULTS } from "../../src/modules/permissions/catalog";
-import { createTestDb, L, user } from "./setup";
+import { addClient, createTestDb, L, user } from "./setup";
 import * as companySvc from "@/modules/company/service";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -139,17 +141,17 @@ test("sales orders get numbers and events", async () => {
 });
 
 test("client portal: invite code, brief, clarification, idea", async () => {
-  const client = await t.as(employee, (ctx) => marketing.createClient(ctx, { companyId, name: L("Morning Bakery"), managerId: employeeMemberId }));
+  const client = await t.as(employee, (ctx) => addClient(ctx, { companyId, name: "Morning Bakery", managerId: employeeMemberId, status: "active" }));
   // The signed contract: only a file in this company's contracts folder
   const contractPath = `${companyId}/contracts/${crypto.randomUUID()}-contract.pdf`;
-  const withContract = await t.as(employee, (ctx) => marketing.updateClient(ctx, { clientId: client.id, contractPath }));
-  assert.equal(withContract.contractPath, contractPath);
-  await failsWith("invalid", t.as(employee, (ctx) => marketing.updateClient(ctx, { clientId: client.id, contractPath: `${crypto.randomUUID()}/contracts/x.pdf` })));
-  await failsWith("invalid", t.as(employee, (ctx) => marketing.updateClient(ctx, { clientId: client.id, contractPath: `${companyId}/workflows/x.pdf` })));
+  await t.as(employee, (ctx) => clientsSvc.updatePortalClient(ctx, { clientId: client.id, contractPath }));
+  assert.equal((await t.as(employee, (ctx) => clientsSvc.listClients(ctx, companyId))).find((c) => c.id === client.id)!.contractPath, contractPath);
+  await failsWith("invalid", t.as(employee, (ctx) => clientsSvc.updatePortalClient(ctx, { clientId: client.id, contractPath: `${crypto.randomUUID()}/contracts/x.pdf` })));
+  await failsWith("invalid", t.as(employee, (ctx) => clientsSvc.updatePortalClient(ctx, { clientId: client.id, contractPath: `${companyId}/workflows/x.pdf` })));
   assert.match(client.inviteCode!, /^[A-Z2-9]{7}$/);
 
   await t.as(visitor, ({ tx }) => tx.execute(sql`select public.redeem_client_invite(${client.inviteCode})`));
-  const mine = await t.as(visitor, (ctx) => marketing.getMyClients(ctx));
+  const mine = await t.as(visitor, (ctx) => clientsSvc.getMyClients(ctx));
   assert.deepEqual(mine.map((c) => c.id), [client.id]);
 
   const brief = await t.as(visitor, (ctx) =>
@@ -171,7 +173,7 @@ test("client portal: invite code, brief, clarification, idea", async () => {
   const idea = await t.as(employee, (ctx) => marketing.createIdea(ctx, { companyId, title: L("Iftar countdown reel"), briefId: brief.id }));
   assert.equal(idea.clientId, client.id);
   await t.as(employee, (ctx) => marketing.updateIdea(ctx, { ideaId: idea.id, stage: "delivery", delivery: { status: "awaiting", sentOn: "2026-10-12" } }));
-  const clients = await t.as(owner, (ctx) => marketing.listClients(ctx, companyId));
+  const clients = await t.as(owner, (ctx) => listMarketingClients(ctx, companyId));
   assert.equal(clients[0].activeCampaigns, 1);
   assert.deepEqual(clients[0].manager, L("Eman"));
 });
@@ -295,8 +297,8 @@ test("activity feed names the actor; operations KPIs come from the runs", async 
 });
 
 test("marketing sections: accounts, campaigns, budgets and channel stats; the client reads only its own", async () => {
-  const bakery = (await t.as(owner, (ctx) => marketing.listClients(ctx, companyId))).find((c) => c.name.en === "Morning Bakery")!;
-  const other = await t.as(owner, (ctx) => marketing.createClient(ctx, { companyId, name: L("Other client"), monthlyBudget: 5000 }));
+  const bakery = (await t.as(owner, (ctx) => clientsSvc.listClients(ctx, companyId))).find((c) => c.name.en === "Morning Bakery")!;
+  const other = await t.as(owner, (ctx) => addClient(ctx, { companyId, name: "Other client", monthlyBudget: 5000, status: "active" }));
 
   const account = await t.as(employee, (ctx) => marketing.createSocialAccount(ctx, { clientId: bakery.id, platform: "Instagram", handle: "@bakery", followers: 1200 }));
   assert.equal(account.status, "connected");
@@ -413,7 +415,7 @@ test("tasks: create, assign inside the company only, move to done, delete rules"
 
 test("schedule: meetings, trips and interviews with their details; organizer rules", async () => {
   const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-  const [bakery] = await t.as(owner, (ctx) => marketing.listClients(ctx, companyId));
+  const [bakery] = await t.as(owner, (ctx) => clientsSvc.listClients(ctx, companyId));
   const trip = await t.as(employee, (ctx) =>
     operations.createScheduleItem(ctx, {
       companyId,

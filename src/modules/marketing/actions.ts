@@ -7,37 +7,7 @@ import { companyInput, id, isoDate, localized, optionalLocalized } from "@/serve
 import { campaignTypes } from "./model";
 import * as svc from "./service";
 
-const clientStatus = z.enum(["active", "onboarding", "paused"]);
 const money = z.number().min(0).max(1e10);
-
-// ---------- Clients ----------
-
-export const createClient = action(
-  companyInput.extend({
-    name: localized(100),
-    industry: optionalLocalized(80).optional(),
-    managerId: id.nullable().optional(),
-    monthlyBudget: money.optional(),
-    status: clientStatus.optional(),
-  }),
-  (input) => withUser((ctx) => svc.createClient(ctx, input)),
-);
-
-export const updateClient = action(
-  z.object({
-    clientId: id,
-    name: localized(100).optional(),
-    industry: optionalLocalized(80).optional(),
-    managerId: id.nullable().optional(),
-    monthlyBudget: money.optional(),
-    status: clientStatus.optional(),
-    /** Storage path from uploadAttachment (folder "contracts"); null removes the contract */
-    contractPath: z.string().min(3).max(400).nullable().optional(),
-  }),
-  (input) => withUser((ctx) => svc.updateClient(ctx, input)),
-);
-
-export const regenerateInviteCode = action(z.object({ clientId: id }), (input) => withUser((ctx) => svc.regenerateInviteCode(ctx, input)));
 
 // ---------- Briefs ----------
 

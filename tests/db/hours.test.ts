@@ -154,7 +154,8 @@ test("a lead follows their department only, and sees its approved leave", async 
   const request = await t.as(staffA, (ctx) => leave.requestLeave(ctx, { companyId, type: "unpaid", startsOn: leaveDay, endsOn: leaveDay }));
   await t.as(admin, (ctx) => leave.decideLeave(ctx, { requestId: request.id, decision: "approved" }));
 
-  const data = await t.as(lead, (ctx) => hours.getWorkHoursData(ctx, companyId));
+  // The month of the leave day: on the 1st, the last working day is in the previous month
+  const data = await t.as(lead, (ctx) => hours.getWorkHoursData(ctx, companyId, leaveDay.slice(0, 7)));
   assert.equal(data.canManage, true);
   assert.equal(data.canSettings, false);
   assert.deepEqual(new Set(data.members.map((m) => m.id)), new Set([ids.Lead, ids["Staff A"]]));

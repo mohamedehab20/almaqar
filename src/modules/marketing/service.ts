@@ -2,7 +2,6 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   briefs,
   campaigns,
-  clientUsers,
   clients,
   marketingIdeas,
   members,
@@ -20,114 +19,26 @@ import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
 import type { Brief, BriefStatus, CampaignType } from "./model";
-import type { Campaign, ChannelStat, Client, Platform, SocialAccount } from "./model";
+import type { Campaign, ChannelStat, Platform, SocialAccount } from "./model";
 import { roundTo } from "@/lib/utils";
 
 const EMPTY: Localized = { ar: "", en: "" };
 
 /** Company of a row (company-side updates and deletes check the permission against it). */
-async function companyOfRow(ctx: Ctx, table: typeof clients | typeof marketingIdeas | typeof socialAccounts | typeof campaigns, id: string) {
+async function companyOfRow(ctx: Ctx, table: typeof marketingIdeas | typeof socialAccounts | typeof campaigns, id: string) {
   const [row] = await ctx.tx.select({ companyId: table.companyId }).from(table).where(eq(table.id, id));
   return found(row).companyId;
 }
 
-// ---------- Clients ----------
-
-/** Invite codes are 7 characters without look-alikes (0/O, 1/I). */
-export function newInviteCode() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(7));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
-}
-
-type ClientRow = typeof clients.$inferSelect;
-
-function toClient(
-  r: ClientRow,
-  manager: Localized | null,
-  activeCampaigns: number,
-): Client & { inviteCode: string | null; managerId: string | null; contractPath: string | null } {
-  return {
-    id: r.id,
-    name: r.name,
-    industry: r.industry ?? EMPTY,
-    manager: manager ?? EMPTY,
-    activeCampaigns,
-    monthlyBudget: r.monthlyBudget,
-    status: r.status,
-    inviteCode: r.inviteCode,
-    managerId: r.managerId,
-    contractPath: r.contractPath,
-  };
-}
-
-export async function listClients(ctx: Ctx, companyId: string) {
-  const [rows, ideas] = await Promise.all([
-    ctx.tx
-      .select({ client: clients, manager: members.name })
-      .from(clients)
-      .leftJoin(members, eq(members.id, clients.managerId))
-      // Clients only: meeting visitors, operation followers and candidates are not marketing clients
-      .where(and(eq(clients.companyId, companyId), eq(clients.kind, "client")))
-      .orderBy(asc(clients.createdAt)),
-    ctx.tx
-      .select({ clientId: marketingIdeas.clientId })
-      .from(marketingIdeas)
-      .where(and(eq(marketingIdeas.companyId, companyId), eq(marketingIdeas.stage, "delivery"))),
-  ]);
-  const active = (id: string) => ideas.filter((i) => i.clientId === id).length;
-  return rows.map(({ client, manager }) => toClient(client, manager, active(client.id)));
-}
-
-export async function createClient(
-  ctx: Ctx,
-  input: { companyId: string; name: Localized; industry?: Localized; managerId?: string | null; monthlyBudget?: number; status?: Client["status"] },
-) {
-  await requirePermission(ctx, input.companyId, "clients.manage");
-  const [row] = await ctx.tx
-    .insert(clients)
-    .values({ ...input, inviteCode: newInviteCode() })
-    .returning();
-  await emitEvent(ctx, input.companyId, { type: "client.created", payload: { clientId: row.id } });
-  return toClient(row, null, 0);
-}
-
-export async function updateClient(
-  ctx: Ctx,
-  input: {
-    clientId: string;
-    name?: Localized;
-    industry?: Localized;
-    managerId?: string | null;
-    monthlyBudget?: number;
-    status?: Client["status"];
-    /** Uploaded with folder "contracts"; must be in this company's folder */
-    contractPath?: string | null;
-  },
-) {
-  const { clientId, ...patch } = input;
-  const companyId = await companyOfRow(ctx, clients, clientId);
-  await requirePermission(ctx, companyId, "clients.manage");
-  if (input.contractPath && !input.contractPath.startsWith(`${companyId}/contracts/`)) throw new AppError("invalid");
-  const [row] = await ctx.tx.update(clients).set(patch).where(eq(clients.id, clientId)).returning();
-  return toClient(found(row), null, 0);
-}
-
-/** New invite code; the old one stops working. Portal users already linked keep access. */
-export async function regenerateInviteCode(ctx: Ctx, input: { clientId: string }) {
-  await requirePermission(ctx, await companyOfRow(ctx, clients, input.clientId), "clients.manage");
-  const [row] = await ctx.tx.update(clients).set({ inviteCode: newInviteCode() }).where(eq(clients.id, input.clientId)).returning();
-  return found(row).inviteCode;
-}
-
-/** Client portal: the client(s) the signed-in visitor can open. */
-export async function getMyClients(ctx: Ctx) {
+/** Ideas waiting on the client (delivery stage), per client: the marketing room shows them as active campaigns. */
+export async function countDeliveryIdeas(ctx: Ctx, companyId: string) {
   const rows = await ctx.tx
-    .select({ client: clients })
-    .from(clientUsers)
-    .innerJoin(clients, eq(clients.id, clientUsers.clientId))
-    .where(eq(clientUsers.userId, ctx.userId));
-  return rows.map(({ client }) => ({ id: client.id, companyId: client.companyId, name: client.name, status: client.status }));
+    .select({ clientId: marketingIdeas.clientId })
+    .from(marketingIdeas)
+    .where(and(eq(marketingIdeas.companyId, companyId), eq(marketingIdeas.stage, "delivery")));
+  const count: Record<string, number> = {};
+  for (const { clientId } of rows) if (clientId) count[clientId] = (count[clientId] ?? 0) + 1;
+  return count;
 }
 
 // ---------- Briefs ----------

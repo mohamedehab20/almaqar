@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import * as schema from "../../src/db/schema";
 import { runAsUser, type Claims, type Ctx, type Db } from "../../src/server/context";
+import { createPortalClient, listClients, type ClientInput } from "../../src/modules/clients/service";
 
 const MIGRATIONS = join(import.meta.dirname, "../../drizzle");
 
@@ -65,3 +66,9 @@ export function user(email?: string): Claims {
 }
 
 export const L = (s: string) => ({ ar: s, en: s });
+
+/** Adds a client through the clients module (the only writer) and returns it as the company's list shows it. */
+export async function addClient(ctx: Ctx, input: { companyId: string; name: string } & ClientInput) {
+  const id = await createPortalClient(ctx, input);
+  return (await listClients(ctx, input.companyId)).find((c) => c.id === id)!;
+}

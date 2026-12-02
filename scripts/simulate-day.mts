@@ -4,7 +4,7 @@
 // database (run it with the Supabase MCP execute_sql tool or the SQL editor).
 import { writeFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
-import { createTestDb } from "../tests/db/setup";
+import { addClient, createTestDb } from "../tests/db/setup";
 import * as hq from "../src/modules/hq/service";
 import * as marketing from "../src/modules/marketing/service";
 import * as automation from "../src/modules/automation/service";
@@ -67,7 +67,7 @@ await t.as(karim, (ctx) => automation.actOnRun(ctx, { runId: po.runId!, action: 
 step(`Karim approved → ${po.number} is ${(await t.as(owner, (ctx) => sales.listOrders(ctx, companyId))).find((o) => o.id === po.id)?.status}`);
 
 // 12:00 — a client is onboarded and sends a brief from the portal
-const bakery = await t.as(owner, (ctx) => marketing.createClient(ctx, { companyId, name: { ar: "مخبز الصباح", en: "Morning Bakery" }, managerId: karimM.id, monthlyBudget: 18000, status: "active" }));
+const bakery = await t.as(owner, (ctx) => addClient(ctx, { companyId, name: "Morning Bakery", managerId: karimM.id, monthlyBudget: 18000, status: "active" }));
 await t.as(client, ({ tx }) => tx.execute(sql`select public.redeem_client_invite(${bakery.inviteCode})`));
 const brief = await t.as(client, (ctx) => marketing.sendBrief(ctx, { clientId: bakery.id, type: "paidAds", objective: { ar: "زيادة الطلبات في رمضان", en: "More orders in Ramadan" }, audience: { ar: "العائلات", en: "Families" }, details: { ar: "عرض الإفطار", en: "Iftar offer" }, budget: 15000, deadline: "2026-11-01" }));
 step(`client 'Morning Bakery' joined the portal (code ${bakery.inviteCode}) and sent a brief`);

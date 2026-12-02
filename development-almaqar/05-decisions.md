@@ -4,6 +4,11 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-02 — One module writes each table
+The `clients` table had two writers, `marketing` and `clients`, with different rules. Now only `clients` inserts and updates it. Other modules read it through `clients/service` or join it in a read.
+- **Rejected: keep both and share a validation function.** Two entry points stay, and the next field added to one is forgotten in the other.
+- **Rule:** before adding an insert or update on a table, check which module owns it (`grep "insert(<table>)"`). Call that module's function instead of writing your own.
+
 ### 2026-11-29 — The demo is an adapter behind each action, not a branch in the screen
 Screens describe each action once for `useActionRunner`. Its `demo` part is the demo's backend: it answers in the server's shape, which TypeScript checks.
 - **Rejected: a seeded demo company in the database.** It is more faithful, but it needs a production migration and a reset job.

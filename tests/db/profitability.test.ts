@@ -9,7 +9,7 @@ import * as permissions from "../../src/modules/permissions/service";
 import * as profit from "../../src/modules/profitability/service";
 import { computeProfitability, monthRange, zoneOf, type ProfitInputs } from "../../src/modules/profitability/calc";
 import { demoProfitInputs } from "../../src/modules/profitability/demo";
-import { createTestDb, L, user } from "./setup";
+import { addClient, createTestDb, L, user } from "./setup";
 import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
@@ -163,7 +163,7 @@ test("only the owner and admins see profitability; only the owner sets the costs
 });
 
 test("the report adds up tasks, approval-portal revisions, meetings, invoices and freelancers", async () => {
-  const client = await t.as(owner, (ctx) => marketing.createClient(ctx, { companyId, name: L("Bakery"), industry: L("Food") }));
+  const client = await t.as(owner, (ctx) => addClient(ctx, { companyId, name: "Bakery", industry: "Food", status: "active" }));
   await t.as(owner, (ctx) => profit.setClientPackage(ctx, { clientId: client.id, deliverables: 4, revisionsPerPost: 1 }));
 
   const post = await t.as(staff, (ctx) => operations.createTask(ctx, { companyId, title: "Post 1", clientId: client.id, taskType: "post" }));

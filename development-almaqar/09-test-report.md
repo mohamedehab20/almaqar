@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-02 — SOLID 1/4: one owner for the clients table (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests scripts` | Pass, 0 warnings. |
+| `npm run test:db` | 106 of 106 pass. |
+| Month boundary | Before the fix, on 2026-12-01 two tests failed on the unchanged code too: `hours` (a lead sees the team's approved leave) and `analytics` (SEC-TC-02/06). Both assumed "yesterday" is in the current month. Fixed in the tests; the app was right. |
+| Contract path | Another company's folder or another folder → `invalid` (now in `updatePortalClient`). |
+
 ## 2026-11-29 — Architecture 7/7: split screens, designer text (local)
 
 | Check | Result |

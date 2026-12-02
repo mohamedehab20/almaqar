@@ -7,6 +7,7 @@ import * as automation from "../../src/modules/automation/service";
 import * as hq from "../../src/modules/hq/service";
 import { defaultOffice } from "../../src/modules/hq/layout";
 import * as marketing from "../../src/modules/marketing/service";
+import * as clientsSvc from "../../src/modules/clients/service";
 import * as ops from "../../src/modules/operations/service";
 import { runToRow } from "../../src/modules/operations/rows";
 import { createTestDb, L, user } from "./setup";
@@ -137,14 +138,14 @@ test("automation room: workflows, runs, flows and figures; an empty company has 
 });
 
 test("client portal: a visitor reads their own client and briefs, and sends one", async () => {
-  const client = await t.as(owner, (ctx) => marketing.createClient(ctx, { companyId, name: L("Acme") }));
+  const client = await t.as(owner, (ctx) => clientsSvc.createPortalClient(ctx, { companyId, name: "Acme" }).then((id) => ({ id })));
   const code = (await t.pg.query<{ invite_code: string }>("SELECT invite_code FROM clients WHERE id = $1", [client.id])).rows[0].invite_code;
   await t.as(visitor, ({ tx }) => tx.execute(sql`select public.redeem_client_invite(${code})`));
-  const [mine] = await t.as(visitor, (ctx) => marketing.getMyClients(ctx));
+  const [mine] = await t.as(visitor, (ctx) => clientsSvc.getMyClients(ctx));
   assert.equal(mine.name.en, "Acme");
   await t.as(visitor, (ctx) => marketing.sendBrief(ctx, { clientId: client.id, type: "shortVideo", objective: L("Launch"), audience: L("Youth"), details: L("30s ad"), budget: 1000 }));
   assert.equal((await t.as(visitor, (ctx) => marketing.listBriefs(ctx, { clientId: client.id }))).length, 1);
-  assert.equal((await t.as(outsider, (ctx) => marketing.getMyClients(ctx))).length, 0);
+  assert.equal((await t.as(outsider, (ctx) => clientsSvc.getMyClients(ctx))).length, 0);
 });
 
 test("invites keep the WhatsApp number in international form; a wrong number is refused", async () => {

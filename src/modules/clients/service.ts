@@ -1,5 +1,7 @@
-import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { candidates, clients, clientUsers, companies, departments, invoices, jobOpenings, meetings, workflowRuns } from "@/db/schema";
+import { and, asc, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { candidates, clients, clientUsers, companies, departments, invoices, jobOpenings, meetings, members, workflowRuns, type Localized } from "@/db/schema";
+
+const EMPTY: Localized = { ar: "", en: "" };
 import { rowsOf, type Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
@@ -7,7 +9,7 @@ import { hasPermission, requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
 import { ROOM_KEYS } from "@/modules/departments/rooms";
 import { assertMemberInCompany, listDepartments, listMembers } from "@/modules/company/service";
-import { listBriefs, newInviteCode } from "@/modules/marketing/service";
+import { listBriefs } from "@/modules/marketing/service";
 import { cleanAccess, defaultAccess, type ClientKind, type PortalFeature } from "./access";
 
 export type { ClientKind };
@@ -170,6 +172,9 @@ export type ClientInput = Partial<ClientOwner> & {
   contactEmail?: string | null;
   notes?: string | null;
   portalAccess?: PortalFeature[];
+  monthlyBudget?: number;
+  /** Uploaded with folder "contracts"; must be in this company's folder. null removes the contract. */
+  contractPath?: string | null;
 };
 
 function values(input: ClientInput) {
@@ -184,7 +189,21 @@ function values(input: ClientInput) {
     ...(input.contactEmail !== undefined && { contactEmail: clean(input.contactEmail)?.toLowerCase() ?? null }),
     ...(input.notes !== undefined && { notes: clean(input.notes) }),
     ...(input.portalAccess !== undefined && { portalAccess: cleanAccess(input.portalAccess) }),
+    ...(input.monthlyBudget !== undefined && { monthlyBudget: input.monthlyBudget }),
+    ...(input.contractPath !== undefined && { contractPath: input.contractPath }),
   };
+}
+
+/** A contract must sit in the company's own contracts folder. */
+function checkContract(companyId: string, path: string | null | undefined) {
+  if (path && !path.startsWith(`${companyId}/contracts/`)) throw new AppError("invalid");
+}
+
+/** Invite codes are 7 characters without look-alikes (0/O, 1/I). */
+export function newInviteCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(7));
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
 /** A new client (with a portal invite code) or a visitor. */
@@ -193,6 +212,7 @@ export async function createPortalClient(ctx: Ctx, input: { companyId: string; n
   const owner = ownerFor(input.kind ?? "client", input);
   await checkOwner(ctx, input.companyId, owner);
   await assertMemberInCompany(ctx, input.companyId, input.managerId);
+  checkContract(input.companyId, input.contractPath);
   const [row] = await ctx.tx
     .insert(clients)
     .values({ ...values(input), ...owner, portalAccess: cleanAccess(input.portalAccess ?? defaultAccess(owner.kind)), name: { ar: input.name.trim(), en: input.name.trim() }, companyId: input.companyId, status: input.status ?? (owner.kind === "visitor" ? "active" : "onboarding"), inviteCode: newInviteCode() })
@@ -210,12 +230,52 @@ export async function updatePortalClient(ctx: Ctx, input: { clientId: string } &
   const owner = ownerChanged ? ownerFor(input.kind ?? client.kind, input) : {};
   await checkOwner(ctx, client.companyId, owner);
   await assertMemberInCompany(ctx, client.companyId, input.managerId);
+  checkContract(client.companyId, input.contractPath);
   const [row] = await ctx.tx
     .update(clients)
     .set({ ...values(input), ...owner })
     .where(eq(clients.id, client.id))
     .returning();
   return row.id;
+}
+
+/** New invite code; the old one stops working. Portal users already linked keep access. */
+export async function regenerateInviteCode(ctx: Ctx, input: { clientId: string }) {
+  const [current] = await ctx.tx.select({ companyId: clients.companyId }).from(clients).where(eq(clients.id, input.clientId));
+  await requirePermission(ctx, found(current).companyId, "clients.manage");
+  const [row] = await ctx.tx.update(clients).set({ inviteCode: newInviteCode() }).where(eq(clients.id, input.clientId)).returning();
+  return found(row).inviteCode;
+}
+
+/** The company's clients (not visitors, followers or candidates), oldest first, with the manager's name. */
+export async function listClients(ctx: Ctx, companyId: string) {
+  const rows = await ctx.tx
+    .select({ client: clients, manager: members.name })
+    .from(clients)
+    .leftJoin(members, eq(members.id, clients.managerId))
+    .where(and(eq(clients.companyId, companyId), eq(clients.kind, "client")))
+    .orderBy(asc(clients.createdAt));
+  return rows.map(({ client: r, manager }) => ({
+    id: r.id,
+    name: r.name,
+    industry: r.industry ?? EMPTY,
+    manager: manager ?? EMPTY,
+    managerId: r.managerId,
+    monthlyBudget: r.monthlyBudget,
+    status: r.status,
+    inviteCode: r.inviteCode,
+    contractPath: r.contractPath,
+  }));
+}
+
+/** The client(s) the signed-in visitor can open. */
+export async function getMyClients(ctx: Ctx) {
+  const rows = await ctx.tx
+    .select({ client: clients })
+    .from(clientUsers)
+    .innerJoin(clients, eq(clients.id, clientUsers.clientId))
+    .where(eq(clientUsers.userId, ctx.userId));
+  return rows.map(({ client }) => ({ id: client.id, companyId: client.companyId, name: client.name, status: client.status }));
 }
 
 /** For an invite: the person's email and portal code (clients.manage). */

@@ -4,10 +4,10 @@ import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
 import * as cp from "../../src/modules/clients/service";
-import * as marketing from "../../src/modules/marketing/service";
+import { listMarketingClients } from "../../src/modules/marketing/room";
 import * as permissions from "../../src/modules/permissions/service";
 import { demoClientPortalData } from "../../src/modules/clients/demo";
-import { createTestDb, L, user } from "./setup";
+import { addClient, createTestDb, L, user } from "./setup";
 import * as companySvc from "@/modules/company/service";
 
 const failsWith = async (expected: string, p: Promise<unknown>) => {
@@ -77,10 +77,12 @@ test("owners: a room, a department, or a visitor; never two, never another compa
   assert.deepEqual([after.kind, after.departmentId], ["visitor", null]);
 });
 
-test("marketing clients created before keep working and default to the Marketing room", async () => {
-  const old = await t.as(admin, (ctx) => marketing.createClient(ctx, { companyId, name: L("Old client") }));
-  const row = (await t.as(admin, (ctx) => cp.getClientPortalData(ctx, companyId))).clients.find((c) => c.id === old.id)!;
-  assert.deepEqual([row.kind, row.room], ["client", null], "new marketing clients have no owner until set (the migration only moved existing rows)");
+test("a client added in the portal is the marketing room's client too, with its budget", async () => {
+  const added = await t.as(admin, (ctx) => addClient(ctx, { companyId, name: "Old client", monthlyBudget: 2500 }));
+  const row = (await t.as(admin, (ctx) => cp.getClientPortalData(ctx, companyId))).clients.find((c) => c.id === added.id)!;
+  assert.equal(row.kind, "client");
+  const listed = (await t.as(admin, (ctx) => listMarketingClients(ctx, companyId))).find((c) => c.id === added.id)!;
+  assert.deepEqual([listed.monthlyBudget, listed.activeCampaigns], [2500, 0]);
 });
 
 test("meetings with a client land in the schedule; only clients.manage changes clients", async () => {

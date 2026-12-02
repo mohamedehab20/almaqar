@@ -51,6 +51,7 @@
   - Logic goes in `modules/<f>/service.ts` as `fn(ctx, input)`. Never import Next.js there.
   - Reads for pages go in `queries.ts` (`import "server-only"`, wrapped in `cache()`).
   - Mutations go in `actions.ts` (`"use server"`, every export is `action(zodSchema, input => withUser(ctx => svc.fn(ctx, input)))`).
+- **One writer per table.** Only the owning module inserts or updates a table (for example, `clients` → `modules/clients`). Others read it, or call that module's function.
 - **Every company-side mutation checks a permission:** call `requirePermission(ctx, companyId, "<key>", departmentId?)` from `src/server/permissions.ts` before writing.
   - Pass the department of the member the action is about, for scoped keys.
   - Never check `members.role` for anything except "is the owner".

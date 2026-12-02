@@ -24,9 +24,12 @@ const fields = {
   contactEmail: z.email().max(200).nullable().optional().or(z.literal("").transform(() => null)),
   notes: text(2000),
   portalAccess: z.array(z.enum(PORTAL_FEATURES)).max(PORTAL_FEATURES.length).optional(),
+  monthlyBudget: z.number().min(0).max(1e10).optional(),
+  /** Storage path from uploadAttachment (folder "contracts"); null removes the contract */
+  contractPath: z.string().min(3).max(400).nullable().optional(),
 };
 
-/** Invite codes are renewed with marketing's regenerateInviteCode. */
+/** The only writers of the clients table: marketing, sales and the portal read their clients from this module. */
 export const createPortalClient = action(companyInput.extend({ name: z.string().trim().min(1).max(120), ...fields }), (input) =>
   withUser((ctx) => svc.createPortalClient(ctx, input)),
 );
@@ -43,6 +46,8 @@ export const sendPortalInviteEmail = action(z.object({ clientId: id, locale: z.e
   const target = await withUser((ctx) => svc.getInviteTarget(ctx, clientId));
   return { emailed: await emailInvite(target.email, `/visitor-login?invite=${encodeURIComponent(target.code)}`, locale ?? "ar") };
 });
+
+export const regenerateInviteCode = action(z.object({ clientId: id }), (input) => withUser((ctx) => svc.regenerateInviteCode(ctx, input)));
 
 export const deletePortalClient = action(z.object({ clientId: id }), (input) => withUser((ctx) => svc.deletePortalClient(ctx, input)));
 

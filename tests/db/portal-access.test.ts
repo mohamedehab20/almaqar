@@ -124,8 +124,7 @@ test("an operation follower sees their operation's steps; a candidate their stag
 });
 
 test("the client portal is its own room (clients.view) for Admin and Employee; marketing lists only real clients", async () => {
-  const marketing = await import("../../src/modules/marketing/service");
-  const list = await t.as(owner, (ctx) => marketing.listClients(ctx, companyId));
+  const list = await t.as(owner, (ctx) => clients.listClients(ctx, companyId));
   assert.ok(!list.some((c) => c.id === ids.visitor), "the meeting visitor is not a marketing client");
   const keys = await t.pg.query<{ system_key: string; n: number }>(
     "SELECT r.system_key, count(*)::int n FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE rp.permission = 'clients.view' AND r.company_id = $1 GROUP BY 1 ORDER BY 1",
