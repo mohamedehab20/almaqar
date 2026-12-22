@@ -8,7 +8,7 @@
 - **No hard-coded UI text.** Every string goes in `ar.json` **and** `en.json`.
 - **RTL-safe styling.** Use `ms-/me-/ps-/pe-/start-/end-`, never `ml-/mr-/left-/right-` for layout. Flip directional icons with `rtl:-scale-x-100` or by choosing `ArrowLeft`/`ArrowRight` from the locale. Don't put `dir="ltr"` on an absolutely positioned element that uses `start`/`end` — it flips its side.
 - **Arabic text** never in `font-mono` (it renders broken). Wrap codes/numbers in `<span dir="ltr">` when they must stay LTR.
-- **Links** from `@/i18n/navigation`, not `next/link`.
+- **Links** from `@/i18n/navigation`, not `next/link`. Navigate inside a room with plain links or `router.push`: the active tab follows the URL. Use `useTabs()` (`components/layout/tabs/provider.tsx`) only to open a new tab.
 - **Mark mocks** with `// TODO(backend): …` and list them in [06-backend-handoff.md](06-backend-handoff.md).
 - **Dialogs:** `role="dialog"`, `aria-modal`, label from the heading, focus the first control on open, close on Esc and on backdrop click.
 

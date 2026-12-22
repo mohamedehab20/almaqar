@@ -9,6 +9,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { canSeeRoom, roomHref, ROOMS } from "@/lib/rooms";
 import { ROOM_ICONS } from "./room-icons";
+import { useTabs } from "./tabs/provider";
 
 type NavItem = { key: string; icon: LucideIcon; href?: string };
 type NavGroup = NavItem & { children: NavItem[] };
@@ -19,6 +20,15 @@ export type RoomAccess = { owner: boolean; rooms: string[]; closed: string[] } |
 export function AppSidebar({ companySlug, access = null, onClose }: { companySlug: string; access?: RoomAccess; onClose?: () => void }) {
   const t = useTranslations("app");
   const pathname = usePathname();
+  const tabs = useTabs();
+  // Like a browser: a middle-click or Ctrl / ⌘ + click opens the room in a new tab; a plain click changes this tab
+  const inNewTab = (e: React.MouseEvent, href: string) => {
+    if (!tabs || !(e.button === 1 || e.ctrlKey || e.metaKey)) return false;
+    e.preventDefault();
+    tabs.newTab(href);
+    onClose?.();
+    return true;
+  };
   const base = `/c/${companySlug}`;
 
   // Items without href have no page yet and are marked "coming soon".
@@ -154,7 +164,13 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
                       return (
                         <li key={key}>
                           {href ? (
-                            <Link href={href} className={itemClass} aria-current={active ? "page" : undefined} onClick={onClose}>
+                            <Link
+                              href={href}
+                              className={itemClass}
+                              aria-current={active ? "page" : undefined}
+                              onClick={(e) => inNewTab(e, href) || onClose?.()}
+                              onAuxClick={(e) => inNewTab(e, href)}
+                            >
                               {content}
                             </Link>
                           ) : (

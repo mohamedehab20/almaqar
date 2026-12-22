@@ -14,6 +14,26 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-22 — Tabs, like a browser
+A strip of tabs under the top bar keeps several rooms open, and one click switches between them.
+
+**How it works, like a browser:**
+- **A plain click** in the sidebar changes the current tab.
+- **A new tab** opens with «+» (the main hall), a middle-click, or Ctrl / ⌘ + click on a room.
+- **A middle-click or × on a tab** closes it. Closing the active tab opens its neighbour, and the last tab cannot be closed.
+- **Dragging** reorders the tabs. **Alt + 1…9** jump to a tab, and the arrow keys move between tabs (mirrored in Arabic).
+- **At most 12 tabs.** They are kept per company in this browser and come back after a reload. Tabs of rooms the member can no longer open are dropped.
+- **Scroll:** each tab keeps its scroll position.
+
+**What it does not do:** a tab is a URL, not a page kept in the background. Switching back loads the page again (fast, from the router cache). A form typed into and left before saving is lost, as in a page refresh.
+
+**Code:** all in `src/components/layout/tabs/`:
+- `model.ts`: pure rules
+- `provider.tsx`: `TabsProvider`, `useTabs`, `TabContent`
+- `tab-strip.tsx`
+
+The wiring is in `app-shell.tsx` and `app-sidebar.tsx`. The text is under `app.tabs` in both languages.
+
 ### 2026-12-02 — SOLID 4/4: the office designer's editor split (D3)
 No visible change.
 

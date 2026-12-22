@@ -4,6 +4,12 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-22 — Tabs are URLs, not pages kept mounted
+Each tab holds a URL of the company. Switching navigates to it, and navigating inside a tab moves that tab (`follow`).
+- **Rejected: keep every tab's page mounted and hidden.** The App Router renders only the current route. Keeping pages alive would mean rendering the rooms outside the router, with their own data loading.
+- **Like a browser:** a plain click changes the current tab. Ctrl+T / Ctrl+W are left to the real browser, so the shortcut is Alt + number.
+- **Kept in localStorage per company** (a per-viewer convenience). Without storage, the strip starts with one tab.
+
 ### 2026-12-02 — The plan editor: state in one component, rules in pure files, panels as components
 The editor keeps its state in `FloorPlan`. The panels get what they show and the actions they call as props. The rules (`layout-model.ts`, `walls.ts`) are pure functions, so they can be tested without a browser.
 - **Rejected: a context or a store for the editor's state.** The panels are one level deep, so props are enough, and a store would hide where a change comes from.

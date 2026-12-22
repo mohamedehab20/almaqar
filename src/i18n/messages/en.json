@@ -378,7 +378,13 @@
     "signOut": "Sign out",
     "guestBanner": "You are browsing as a guest: this is a demo company and nothing is saved.",
     "guestCta": "Create your free account",
-    "guestLogin": "Sign in"
+    "guestLogin": "Sign in",
+    "tabs": {
+      "label": "Open tabs",
+      "new": "New tab",
+      "close": "Close {name}",
+      "limit": "You have {max} tabs open. Close one first."
+    }
   },
   "hq": {
     "title": "Main hall",
