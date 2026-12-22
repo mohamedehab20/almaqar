@@ -40,8 +40,6 @@ export const ownerStyle = (v: OwnerValue) =>
         ? "bg-secondary-container text-on-secondary-container"
         : "bg-surface-container text-muted";
 
-export const inputClass = "h-10 w-full rounded-md bg-surface-container-low px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40";
-
 export type Draft = {
   name: string;
   owner: OwnerValue;

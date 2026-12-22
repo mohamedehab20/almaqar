@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { canSeeRoom, roomHref, ROOMS } from "@/lib/rooms";
 import { ROOM_ICONS } from "./room-icons";
 import { useTabs } from "./tabs/provider";
+import { Notice } from "@/components/ui/notice";
 
 type NavItem = { key: string; icon: LucideIcon; href?: string };
 type NavGroup = NavItem & { children: NavItem[] };
@@ -205,14 +206,7 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
         </Link>
       </div>
 
-      {notice && (
-        <p
-          role="status"
-          className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-sm rounded-md bg-surface-container-lowest px-5 py-3 text-center text-sm font-semibold text-on-surface shadow-ambient-lg"
-        >
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

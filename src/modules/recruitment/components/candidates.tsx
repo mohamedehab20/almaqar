@@ -11,7 +11,8 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { ACTIVE_STAGES, daysSince, SOURCES, STAGES, stageCounts, type Candidate, type Job } from "@/modules/recruitment/pipeline";
 import type { RecruitmentData } from "@/modules/recruitment/service";
-import { stageStyle, inputClass, areaClass, NewCandidate, Shared } from "./recruitment-shared";
+import { stageStyle, NewCandidate, Shared } from "./recruitment-shared";
+import { fieldClass, areaClass } from "@/components/ui/input";
 
 export function Stars({ value, onChange, size = "size-4" }: { value: number | null; onChange?: (v: number | null) => void; size?: string }) {
   const t = useTranslations("recruitment");
@@ -190,7 +191,7 @@ export function CandidateForm({
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("candidate.name")}
-        <input required maxLength={120} value={draft.name} onChange={set("name")} className={inputClass} />
+        <input required maxLength={120} value={draft.name} onChange={set("name")} className={fieldClass} />
       </label>
       {!referral && (
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -206,15 +207,15 @@ export function CandidateForm({
       )}
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("candidate.email")}
-        <input type="email" dir="ltr" maxLength={200} value={draft.email} onChange={set("email")} className={inputClass} />
+        <input type="email" dir="ltr" maxLength={200} value={draft.email} onChange={set("email")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("candidate.phone")}
-        <input type="tel" dir="ltr" maxLength={40} value={draft.phone} onChange={set("phone")} className={inputClass} />
+        <input type="tel" dir="ltr" maxLength={40} value={draft.phone} onChange={set("phone")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("candidate.cv")}
-        <input type="url" dir="ltr" maxLength={1000} placeholder="https://" value={draft.cvUrl} onChange={set("cvUrl")} className={inputClass} />
+        <input type="url" dir="ltr" maxLength={1000} placeholder="https://" value={draft.cvUrl} onChange={set("cvUrl")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2 lg:col-span-3">
         {t(referral ? "referrals.why" : "candidate.notes")}
@@ -362,7 +363,7 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
                     setRejecting(false);
                   }}
                 >
-                  <input autoFocus maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("candidate.rejectReason")} className={inputClass} />
+                  <input autoFocus maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("candidate.rejectReason")} className={fieldClass} />
                   <div className="flex gap-2">
                     <Button type="submit" size="sm" disabled={pending} className="bg-danger bg-none text-white">
                       {t("candidate.confirmReject")}
@@ -416,11 +417,11 @@ export function InterviewForm({ pending, hiringManager, onSubmit, onClose }: { p
     >
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("interview.date")}
-        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("interview.time")}
-        <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("interview.duration")}
@@ -436,7 +437,7 @@ export function InterviewForm({ pending, hiringManager, onSubmit, onClose }: { p
         {t("interview.place")}
         <span className="relative">
           <MapPin className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input maxLength={300} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("interview.placeHint")} className={cn(inputClass, "bg-surface-container-lowest ps-9")} />
+          <input maxLength={300} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("interview.placeHint")} className={cn(fieldClass, "bg-surface-container-lowest ps-9")} />
         </span>
       </label>
       <p className="text-xs text-on-surface-variant sm:col-span-2">{hiringManager ? t("interview.withManager", { name: hiringManager }) : t("interview.inSchedule")}</p>

@@ -38,6 +38,7 @@ import type { AutomationData } from "../service";
 import { workflowTemplates, type Workflow, type WorkflowRun, type WorkflowTemplate } from "../workflows";
 import { WorkflowBuilderDialog } from "./workflow-builder-dialog";
 import { WorkflowsSection } from "./workflows-section";
+import { Notice } from "@/components/ui/notice";
 
 /** Unique id for items created in the browser (until the backend assigns ids). */
 const uniqueId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -373,14 +374,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
         />
       )}
 
-      {notice && (
-        <p
-          role="status"
-          className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg"
-        >
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import type { JobInput, RecruitmentData } from "../service";
 import { Pipeline, CandidatePanel } from "./candidates";
 import { Jobs, Referrals } from "./jobs";
 import { num, NewCandidate } from "./recruitment-shared";
+import { Notice } from "@/components/ui/notice";
 
 type Tab = "pipeline" | "jobs" | "referrals";
 
@@ -255,11 +256,7 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
 
       {open && <CandidatePanel {...shared} candidate={open} onClose={() => setOpenId(null)} />}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

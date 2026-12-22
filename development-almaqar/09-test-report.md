@@ -2,6 +2,16 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-22 — Frontend 2/5: Notice and field styles (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src` | Pass, 0 warnings. |
+| `npm run test:db` | 123 of 123 pass. |
+| Notices (browser, `/en/c/demo`) | The sidebar's «Accounts — coming soon» and adding an operation («“Notice test” was added to the log.») show the shared notice. |
+| Fields | Work hours, leave, recruitment (add) and the client portal (add): every field is 40 px. |
+| Console | No console errors. |
+
 ## 2026-12-22 — Frontend 1/5: one Dialog (local)
 
 | Check | Result |

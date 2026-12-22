@@ -13,9 +13,6 @@ export const statusStyle: Record<DayStatus, string> = {
   future: "bg-surface-container-low text-muted",
 };
 
-export const inputClass =
-  "h-10 w-full rounded-md bg-surface-container-lowest px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40";
-
 /** Last six months, newest first ("YYYY-MM"). */
 export function recentMonths(today: string) {
   const [y, m] = today.split("-").map(Number);

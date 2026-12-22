@@ -18,10 +18,6 @@ export const statusStyle: Record<JobStatus, string> = {
   closed: "bg-surface-container text-muted",
 };
 
-export const inputClass = "h-10 w-full rounded-md bg-surface-container-low px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40";
-
-export const areaClass = "w-full rounded-md bg-surface-container-low p-3 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40";
-
 export const num = (n: number) => n.toLocaleString("en-US");
 
 export type NewCandidate = { jobId: string; name: string; email: string; phone: string; source: Source; cvUrl: string; notes: string };

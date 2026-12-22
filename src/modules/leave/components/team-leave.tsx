@@ -11,7 +11,8 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { allowanceOf, balanceOf, daysInYear, LEAVE_TYPES, offOn, type LeaveType } from "@/modules/leave/calc";
 import { RequestCard } from "./my-leave";
-import { inputClass, num, Shared, touchesYear } from "./leave-shared";
+import { num, Shared, touchesYear } from "./leave-shared";
+import { fieldClass } from "@/components/ui/input";
 
 // ---------- Team requests (managers) ----------
 
@@ -124,7 +125,7 @@ export function TeamRequests({ state, year, nameOf, range, pending, actions, mem
                             setNote("");
                           }}
                         >
-                          <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={t("team.rejectNote")} className={cn(inputClass, "h-9 flex-1 bg-surface-container-lowest")} />
+                          <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={t("team.rejectNote")} className={cn(fieldClass, "h-9 flex-1 bg-surface-container-lowest")} />
                           <Button type="submit" size="sm" disabled={pending} className="bg-danger bg-none text-white">
                             {t("actions.confirmReject")}
                           </Button>

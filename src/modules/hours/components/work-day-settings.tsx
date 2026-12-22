@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { dailyMinutes, formatMinutes, TIME_ZONES, toMinutes } from "@/modules/hours/calc";
-import { inputClass, Shared } from "./hours-shared";
+import { Shared } from "./hours-shared";
+import { fieldOnCardClass } from "@/components/ui/input";
 
 // ---------- The company's working day ----------
 
@@ -38,7 +39,7 @@ export function WorkDaySettings({ state, pending, actions }: Shared) {
               required
               value={draft.dayStart}
               onChange={(e) => setDraft({ ...draft, dayStart: e.target.value })}
-              className={cn(inputClass, "bg-surface-container-low")}
+              className={cn(fieldOnCardClass, "bg-surface-container-low")}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -48,7 +49,7 @@ export function WorkDaySettings({ state, pending, actions }: Shared) {
               required
               value={draft.dayEnd}
               onChange={(e) => setDraft({ ...draft, dayEnd: e.target.value })}
-              className={cn(inputClass, "bg-surface-container-low")}
+              className={cn(fieldOnCardClass, "bg-surface-container-low")}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -65,7 +66,7 @@ export function WorkDaySettings({ state, pending, actions }: Shared) {
                   breakMinutes: Math.max(0, Number(e.target.value)),
                 })
               }
-              className={cn(inputClass, "bg-surface-container-low")}
+              className={cn(fieldOnCardClass, "bg-surface-container-low")}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -82,7 +83,7 @@ export function WorkDaySettings({ state, pending, actions }: Shared) {
                   graceMinutes: Math.max(0, Number(e.target.value)),
                 })
               }
-              className={cn(inputClass, "bg-surface-container-low")}
+              className={cn(fieldOnCardClass, "bg-surface-container-low")}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">

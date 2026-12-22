@@ -27,6 +27,7 @@ import { createAgent, queueTask, setAgentStatus } from "../actions";
 import { readyAgents as templates } from "../catalog";
 import { agentsDemo } from "../demo";
 import { canTakeTask, resumedStatus, type Agent, type AgentKind, type AgentStatus } from "../model";
+import { Notice } from "@/components/ui/notice";
 
 /** Icons of the ready-made agents, by template id. An added agent finds its template by its English name. */
 const icons: Record<string, LucideIcon> = {
@@ -197,11 +198,7 @@ export function AgentsView({ data, companyId }: { data: Agent[]; companyId: stri
       {assigning && <AssignDialog agent={assigning} busy={busy} onClose={() => setAssigning(null)} onSubmit={(task) => assign(assigning, task)} />}
       {adding && <AddDialog templates={missing} busy={busy} onClose={() => setAdding(false)} onAdd={add} />}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm font-semibold text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

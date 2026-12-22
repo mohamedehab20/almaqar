@@ -9,8 +9,7 @@ import { FormStatus } from "@/components/ui/form-status";
 
 import { saveProfitabilitySettings } from "../actions";
 import { hourlyCostOf, TASK_TYPES, type ProfitSettings, type TaskType } from "../calc";
-
-const inputClass = "h-10 w-full rounded-sm bg-surface-container-lowest px-3 text-sm ghost-border";
+import { fieldOnCardClass } from "@/components/ui/input";
 
 /**
  * Marketing → Client profitability → «إعدادات الربحية» (owner): the standard time of each task type, the time one revision
@@ -28,7 +27,7 @@ export function ProfitabilitySettingsForm({ companyId, settings, demo }: { compa
   const money = (key: "monthlySalaries" | "monthlyRent" | "monthlyTools" | "monthlyHours") => (
     <label className="flex flex-col gap-1 text-sm">
       <span className="font-semibold">{t(key)}</span>
-      <input type="number" min={0} inputMode="decimal" dir="ltr" value={draft[key] || ""} onChange={(e) => setDraft({ ...draft, [key]: num(e.target.value) })} className={inputClass} />
+      <input type="number" min={0} inputMode="decimal" dir="ltr" value={draft[key] || ""} onChange={(e) => setDraft({ ...draft, [key]: num(e.target.value) })} className={fieldOnCardClass} />
     </label>
   );
 
@@ -64,7 +63,7 @@ export function ProfitabilitySettingsForm({ companyId, settings, demo }: { compa
                   dir="ltr"
                   value={(draft.standardMinutes[type] ?? 0) / 60 || ""}
                   onChange={(e) => setDraft({ ...draft, standardMinutes: { ...draft.standardMinutes, [type]: Math.round(num(e.target.value) * 60) } })}
-                  className={inputClass}
+                  className={fieldOnCardClass}
                 />
                 <span className="text-xs text-on-surface-variant">{t("hoursUnit")}</span>
               </span>
@@ -73,7 +72,7 @@ export function ProfitabilitySettingsForm({ companyId, settings, demo }: { compa
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-semibold">{t("revisionMinutes")}</span>
             <span className="flex items-center gap-2">
-              <input type="number" min={0} dir="ltr" value={draft.revisionMinutes || ""} onChange={(e) => setDraft({ ...draft, revisionMinutes: Math.round(num(e.target.value)) })} className={inputClass} />
+              <input type="number" min={0} dir="ltr" value={draft.revisionMinutes || ""} onChange={(e) => setDraft({ ...draft, revisionMinutes: Math.round(num(e.target.value)) })} className={fieldOnCardClass} />
               <span className="text-xs text-on-surface-variant">{t("minutesUnit")}</span>
             </span>
           </label>

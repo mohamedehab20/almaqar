@@ -27,6 +27,7 @@ import {
   type PortalOperation,
 } from "./portal-sections";
 import type { Localized } from "@/lib/localized";
+import { Notice } from "@/components/ui/notice";
 
 /** The demo client (public demo). A signed-in client user gets their own client from the page. */
 export const DEMO_CLIENT_ID = "c1";
@@ -244,11 +245,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
         )}
       </main>
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

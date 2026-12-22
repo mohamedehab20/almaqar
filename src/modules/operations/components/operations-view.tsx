@@ -16,6 +16,7 @@ import { NotesSection } from "./notes-section";
 import { TasksSection } from "./tasks-section";
 import { ScheduleSection } from "./schedule-section";
 import { WorkflowsTable } from "./workflows-table";
+import { Notice } from "@/components/ui/notice";
 
 /**
  * Operations room: the operations log by category, the Analysis figures, notes, tasks and the schedule.
@@ -209,14 +210,7 @@ export function OperationsView({ data, companyId }: { data: OperationsData; comp
 
       {adding && <AddOperationDialog onClose={() => setAdding(false)} onAdd={(op) => !pending && addOperation(op)} />}
 
-      {notice && (
-        <p
-          role="status"
-          className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg"
-        >
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

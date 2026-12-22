@@ -14,6 +14,22 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-22 — Frontend 2/5: one notice, one set of field styles
+**Visible:**
+- **Notices:** the bottom notice looks the same everywhere: dark, the same width, above dialogs. The sidebar and the tab strip used a light one before.
+- **Fields:** in leave, the schedule form and the profitability settings, fields are now 40 px high like the other room forms (some were 44 px).
+
+**`<Notice message={…} />` (`components/ui/notice.tsx`)** replaces the same `<p role="status">` written in 15 files.
+
+**Field styles live in `components/ui/input.tsx`:**
+- `fieldClass`: a compact field in a room
+- `fieldOnCardClass`: on a light card (with a border)
+- `areaClass`: a textarea
+
+They replace 7 local `inputClass` definitions that had drifted in height, corners and background. `<Input>` stays the large field of the sign-in forms.
+
+Files: `components/ui/{notice,input}.tsx`; the 15 screens with a notice; the forms of approvals, clients, hours, leave, schedule, profitability and recruitment.
+
 ### 2026-12-22 — Frontend 1/5: one dialog component
 No visible change, except that Esc now also closes the candidate panel in recruitment.
 

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type PortalFeature } from "@/modules/clients/access";
 import type { ClientInvoice, ClientMeeting, PortalClient } from "@/modules/clients/service";
-import { featureIcon, today, inputClass } from "./client-portal-shared";
+import { featureIcon, today } from "./client-portal-shared";
+import { fieldClass } from "@/components/ui/input";
 
 export function FilterChip({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
   return (
@@ -114,11 +115,11 @@ export function InvoicesBox({ invoices, pending, onAdd, onPaid }: { invoices: Cl
         >
           <label className="flex flex-col gap-1 text-xs font-semibold">
             {t("amount")}
-            <input type="number" min={1} step="any" required dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} className={cn(inputClass, "w-32")} />
+            <input type="number" min={1} step="any" required dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} className={cn(fieldClass, "w-32")} />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold">
             {t("dueOn")}
-            <input type="date" required min={now} value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={cn(inputClass, "w-40")} />
+            <input type="date" required min={now} value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={cn(fieldClass, "w-40")} />
           </label>
           <Button type="submit" size="sm" disabled={pending} className="h-10">
             {t("save")}

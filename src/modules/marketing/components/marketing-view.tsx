@@ -37,6 +37,7 @@ import { AccountsSection, BudgetsSection, CampaignsSection, ChannelsSection, Cli
 type IdeaPatch = Omit<Parameters<typeof updateIdea>[0], "ideaId">;
 import type { ProfitReport, ProfitSettings } from "@/modules/profitability/calc";
 import { ProfitabilitySection } from "@/modules/profitability/components/profitability-section";
+import { Notice } from "@/components/ui/notice";
 
 const stages: { key: Stage; icon: typeof Lightbulb }[] = [
   { key: "bank", icon: Lightbulb },
@@ -376,14 +377,7 @@ export function MarketingView({
 
       {adding && <NewIdeaDialog busy={busy} onClose={() => setAdding(false)} onAdd={addIdea} />}
 
-      {notice && (
-        <p
-          role="status"
-          className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg"
-        >
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

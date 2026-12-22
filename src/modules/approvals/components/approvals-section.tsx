@@ -16,6 +16,7 @@ import { MAX_FILE_BYTES, uploadErrorText, uploadFiles } from "@/modules/files/up
 import { useTimeZone } from "@/lib/time-zone";
 import { cancelApproval, decideApproval, requestApproval } from "../actions";
 import type { Approval, ApprovalFile, ApprovalKind, ApprovalsData, ApprovalStatus } from "../service";
+import { fieldClass } from "@/components/ui/input";
 
 const MAX_FILES = 6;
 const statusStyle: Record<ApprovalStatus, string> = {
@@ -24,7 +25,6 @@ const statusStyle: Record<ApprovalStatus, string> = {
   rejected: "bg-danger-container text-danger",
   cancelled: "bg-surface-container text-muted",
 };
-const inputClass = "h-10 w-full rounded-md bg-surface-container-low px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40";
 const isImage = (f: Pick<ApprovalFile, "type">) => f.type.startsWith("image/");
 const size = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
@@ -228,7 +228,7 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
                         decide(a, deciding.decision);
                       }}
                     >
-                      <input autoFocus maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(deciding.decision === "approved" ? "notePlaceholderApprove" : "notePlaceholderReject")} className={inputClass} />
+                      <input autoFocus maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(deciding.decision === "approved" ? "notePlaceholderApprove" : "notePlaceholderReject")} className={fieldClass} />
                       <div className="flex gap-2">
                         <Button type="submit" size="sm" disabled={pending} className={cn("h-10", deciding.decision === "rejected" && "bg-danger bg-none text-white")}>
                           {t(deciding.decision === "approved" ? "confirmApprove" : "confirmReject")}
@@ -382,7 +382,7 @@ function AskForm({
       </fieldset>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
         {t("title")}
-        <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(`titleHint.${kind}`)} className={inputClass} />
+        <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(`titleHint.${kind}`)} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
         {t("details")}
@@ -390,7 +390,7 @@ function AskForm({
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("due")}
-        <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={inputClass} />
+        <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={fieldClass} />
       </label>
       <div className="flex flex-col gap-1 text-sm font-semibold">
         {t("files")}

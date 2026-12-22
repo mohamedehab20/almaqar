@@ -4,6 +4,16 @@ import { cn } from "@/lib/utils";
 export const inputBaseClass =
   "h-13 w-full rounded-md bg-surface-container-low px-4 text-sm text-on-surface outline-none transition-[background-color,box-shadow] placeholder:text-muted focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
 
+/** Compact field inside a room (a form, a dialog, a panel): text inputs, selects, dates and times. */
+export const fieldClass =
+  "h-10 w-full rounded-md bg-surface-container-low px-3 text-sm font-normal text-on-surface outline-none focus:ring-2 focus:ring-primary/40";
+/** The same field on a light card (the card is surface-container-lowest, so the field gets a border). */
+export const fieldOnCardClass =
+  "h-10 w-full rounded-md bg-surface-container-lowest px-3 text-sm font-normal text-on-surface ghost-border outline-none focus:ring-2 focus:ring-primary/40";
+/** A multi-line field (textarea) in a room. */
+export const areaClass =
+  "w-full rounded-md bg-surface-container-low p-3 text-sm font-normal text-on-surface outline-none focus:ring-2 focus:ring-primary/40";
+
 type InputProps = React.ComponentProps<"input"> & {
   /** Icon shown at the start of the field (right side in RTL) */
   icon?: LucideIcon;

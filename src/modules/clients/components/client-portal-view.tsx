@@ -15,6 +15,7 @@ import type { ClientInput, ClientInvoice, ClientPortalData, PortalClient } from 
 import { ClientForm, MeetingForm } from "./client-form";
 import { FilterChip, MeetingLine, AccessChips, InvoicesBox, PortalCode } from "./client-parts";
 import { today, OwnerValue, ownerOf, kindOf, ownerInput, statusStyle, ownerStyle, Draft } from "./client-portal-shared";
+import { Notice } from "@/components/ui/notice";
 
 /**
  * HR → «بوابة العملاء»: every client and visitor of the company and who they belong to (an HQ room such as
@@ -303,11 +304,7 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
         )}
       </div>
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

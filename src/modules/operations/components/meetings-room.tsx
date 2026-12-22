@@ -10,6 +10,7 @@ import type { ApprovalsData } from "@/modules/approvals/service";
 import type { ScheduleBoard, TaskBoard } from "../service";
 import { ScheduleSection } from "./schedule-section";
 import { TasksSection } from "./tasks-section";
+import { Notice } from "@/components/ui/notice";
 
 export type MeetingsTab = "schedule" | "tasks" | "approvals";
 
@@ -68,11 +69,7 @@ export function MeetingsRoom({ initialTab = "schedule", approvals, tasks, schedu
         )}
       </div>
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

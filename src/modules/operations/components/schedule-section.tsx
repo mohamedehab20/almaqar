@@ -30,6 +30,7 @@ import type { ActionResult } from "@/server/action";
 import { createScheduleItem, deleteScheduleItem, updateScheduleItem } from "../actions";
 import { conflicts, demoSchedule, scheduleKinds, transports, type ScheduleItem, type ScheduleKind, type Transport } from "../schedule";
 import type { ScheduleBoard } from "../service";
+import { fieldClass } from "@/components/ui/input";
 
 type ScheduleSectionProps = {
   board: ScheduleBoard;
@@ -48,7 +49,6 @@ const kindStyle: Record<ScheduleKind, string> = {
 /** Kinds that involve someone outside the company (contact name and phone) */
 const external = new Set<ScheduleKind>(["appointment", "trip", "interview"]);
 
-const inputClass = "h-11 rounded-md bg-surface-container-low px-3 text-sm font-normal outline-none focus:ring-2 focus:ring-primary/40";
 const localDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 /**
@@ -422,19 +422,19 @@ function NewItemForm({
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold md:col-span-1 xl:col-span-3">
         {t("titleField")}
-        <input name="title" maxLength={200} placeholder={t(`placeholders.${kind}`)} className={inputClass} />
+        <input name="title" maxLength={200} placeholder={t(`placeholders.${kind}`)} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold">
         {t("date")}
-        <input name="date" type="date" className={inputClass} />
+        <input name="date" type="date" className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold">
         {t("time")}
-        <input name="time" type="time" className={inputClass} />
+        <input name="time" type="time" className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold">
         {t("durationField")}
-        <input name="duration" type="number" min={5} step={5} defaultValue={60} dir="ltr" className={inputClass} />
+        <input name="duration" type="number" min={5} step={5} defaultValue={60} dir="ltr" className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold">
         {t("client")}
@@ -449,7 +449,7 @@ function NewItemForm({
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold md:col-span-2">
         {t("location")}
-        <input name="location" maxLength={300} placeholder={t(kind === "trip" ? "locationTrip" : "locationOffice")} className={inputClass} />
+        <input name="location" maxLength={300} placeholder={t(kind === "trip" ? "locationTrip" : "locationOffice")} className={fieldClass} />
       </label>
       {(kind === "trip" || kind === "appointment") && (
         <label className="flex flex-col gap-1.5 text-xs font-semibold">
@@ -468,25 +468,25 @@ function NewItemForm({
         <>
           <label className="flex flex-col gap-1.5 text-xs font-semibold">
             {kind === "interview" ? t("candidate") : t("contact")}
-            <input name="contactName" maxLength={120} className={inputClass} />
+            <input name="contactName" maxLength={120} className={fieldClass} />
           </label>
           <label className="flex flex-col gap-1.5 text-xs font-semibold">
             {t("phone")}
-            <input name="contactPhone" type="tel" dir="ltr" maxLength={30} className={inputClass} />
+            <input name="contactPhone" type="tel" dir="ltr" maxLength={30} className={fieldClass} />
           </label>
           <label className="flex flex-col gap-1.5 text-xs font-semibold">
             {kind === "interview" ? t("position") : t("contactRole")}
-            <input name="contactRole" maxLength={120} className={inputClass} />
+            <input name="contactRole" maxLength={120} className={fieldClass} />
           </label>
         </>
       )}
       <label className="flex flex-col gap-1.5 text-xs font-semibold md:col-span-2">
         {t("purpose")}
-        <input name="purpose" maxLength={300} className={inputClass} />
+        <input name="purpose" maxLength={300} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold md:col-span-2">
         {t("notes")}
-        <input name="notes" maxLength={500} placeholder={t("notesPlaceholder")} className={inputClass} />
+        <input name="notes" maxLength={500} placeholder={t("notesPlaceholder")} className={fieldClass} />
       </label>
       <fieldset className="flex flex-col gap-1.5 text-xs font-semibold md:col-span-2 xl:col-span-4">
         <legend className="mb-1.5">{t("attendees")}</legend>

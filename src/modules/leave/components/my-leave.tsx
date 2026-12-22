@@ -11,7 +11,8 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { balanceOf, checkRequest, LEAVE_TYPES, workingDays, type LeaveRequest, type LeaveType } from "@/modules/leave/calc";
 import type { LeaveData } from "@/modules/leave/service";
-import { typeIcon, typeStyle, statusStyle, inputClass, num, localToday, Shared, touchesYear } from "./leave-shared";
+import { typeIcon, typeStyle, statusStyle, num, localToday, Shared, touchesYear } from "./leave-shared";
+import { fieldClass } from "@/components/ui/input";
 
 // ---------- My leave ----------
 
@@ -151,12 +152,12 @@ export function RequestForm({
             setStartsOn(e.target.value);
             if (endsOn < e.target.value) setEndsOn(e.target.value);
           }}
-          className={cn(inputClass, "bg-surface-container-lowest")}
+          className={cn(fieldClass, "bg-surface-container-lowest")}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("form.to")}
-        <input type="date" required min={startsOn} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input type="date" required min={startsOn} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <div className="flex flex-col justify-center gap-1 rounded-md bg-surface-container-lowest px-4 py-2 text-sm">
         <span className="font-bold">{t("form.workingDays", { days: num(days) })}</span>

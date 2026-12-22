@@ -26,6 +26,7 @@ import { setRoom } from "../actions";
 import { roomHref } from "@/lib/rooms";
 import { ROOM_ICONS } from "@/components/layout/room-icons";
 import type { DepartmentsData } from "../service";
+import { Notice } from "@/components/ui/notice";
 
 type Room = DepartmentsData["rooms"][number];
 type Dept = DepartmentsData["departments"][number];
@@ -222,11 +223,7 @@ export function DepartmentsView({ data, companyId, companySlug }: { data: Depart
         </section>
       </div>
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

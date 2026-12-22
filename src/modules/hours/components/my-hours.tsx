@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatMinutes, localParts, sessionMinutes, toMinutes, type DayRow, type MonthSummary, type WorkSession } from "@/modules/hours/calc";
 import type { WorkHoursData } from "@/modules/hours/service";
-import { statusStyle, inputClass, signed, Actions, Shared } from "./hours-shared";
+import { statusStyle, signed, Actions, Shared } from "./hours-shared";
+import { fieldOnCardClass } from "@/components/ui/input";
 
 // ---------- My hours ----------
 
@@ -394,7 +395,7 @@ export function AddForm({
           max={state.today}
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className={inputClass}
+          className={fieldOnCardClass}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -404,7 +405,7 @@ export function AddForm({
           required
           value={from}
           onChange={(e) => setFrom(e.target.value)}
-          className={inputClass}
+          className={fieldOnCardClass}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -414,7 +415,7 @@ export function AddForm({
           required
           value={to}
           onChange={(e) => setTo(e.target.value)}
-          className={inputClass}
+          className={fieldOnCardClass}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
@@ -424,7 +425,7 @@ export function AddForm({
           onChange={(e) => setNote(e.target.value)}
           maxLength={500}
           placeholder={t("form.noteHint")}
-          className={inputClass}
+          className={fieldOnCardClass}
         />
       </label>
       <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-5">

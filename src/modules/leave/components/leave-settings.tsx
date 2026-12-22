@@ -8,7 +8,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LEAVE_TYPES } from "@/modules/leave/calc";
-import { inputClass, Shared } from "./leave-shared";
+import { Shared } from "./leave-shared";
+import { fieldClass } from "@/components/ui/input";
 
 // ---------- Company policy ----------
 
@@ -44,7 +45,7 @@ export function PolicySettings({ state, pending, actions }: Shared) {
                   value={allowances[type] ?? ""}
                   placeholder={t("settings.noLimit")}
                   onChange={(e) => setAllowances({ ...allowances, [type]: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
-                  className={inputClass}
+                  className={fieldClass}
                 />
                 <span className="shrink-0 text-on-surface-variant">{t("settings.perYear")}</span>
               </span>

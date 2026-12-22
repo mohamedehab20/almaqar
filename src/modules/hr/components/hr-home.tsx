@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import { useNotice } from "@/lib/hooks";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { Notice } from "@/components/ui/notice";
 
 /** Tools with their own page under /c/<slug>/hr, shown first (reading order: right → left in Arabic). */
 const ready: { key: string; icon: LucideIcon; page: string }[] = [
@@ -100,14 +101,7 @@ export function HrHome() {
         </ul>
       </div>
 
-      {notice && (
-        <p
-          role="status"
-          className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg"
-        >
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ROOM_ICONS } from "../room-icons";
 import { MAX_TABS, tabRoom } from "./model";
 import { useTabs } from "./provider";
+import { Notice } from "@/components/ui/notice";
 
 /**
  * The open tabs under the top bar, like a browser's. Click a tab to switch, middle-click or × to close,
@@ -148,11 +149,7 @@ export function TabStrip() {
       >
         <Plus className="size-4" aria-hidden />
       </button>
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-sm rounded-md bg-surface-container-lowest px-5 py-3 text-center text-sm font-semibold text-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

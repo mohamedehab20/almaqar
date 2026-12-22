@@ -20,8 +20,6 @@ export const statusStyle: Record<LeaveStatus, string> = {
   cancelled: "bg-surface-container text-muted",
 };
 
-export const inputClass = "h-11 w-full rounded-md bg-surface-container-low px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40";
-
 export const num = (n: number) => n.toLocaleString("en-US");
 
 export const localToday = () => {

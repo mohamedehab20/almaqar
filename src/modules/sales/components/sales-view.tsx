@@ -10,6 +10,7 @@ import { createOrder as saveOrder, createSupplier, setOrderStatus } from "../act
 import { salesDemo } from "../demo";
 import { orderTotal, type Order, type OrderStatus, type OrderType, type SalesData } from "../model";
 import { OrderDialog, type NewOrder } from "./order-dialog";
+import { Notice } from "@/components/ui/notice";
 
 const statusStyle: Record<OrderStatus, string> = {
   draft: "bg-surface-container text-on-surface-variant",
@@ -237,11 +238,7 @@ export function SalesView({ data, companyId }: { data: SalesData; companyId: str
         />
       )}
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-[60] mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }

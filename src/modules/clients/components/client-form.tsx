@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { SWITCHABLE_ROOMS } from "@/lib/rooms";
 import { defaultAccess, FEATURES_BY_KIND, PORTAL_FEATURES, type PortalFeature } from "@/modules/clients/access";
 import type { ClientPortalData, PortalClient } from "@/modules/clients/service";
-import { featureIcon, OwnerValue, ownerOf, kindOf, inputClass, Draft } from "./client-portal-shared";
+import { featureIcon, OwnerValue, ownerOf, kindOf, Draft } from "./client-portal-shared";
+import { fieldClass } from "@/components/ui/input";
 
 export function ClientForm({
   client,
@@ -71,7 +72,7 @@ export function ClientForm({
       <h3 className="text-lg font-bold sm:col-span-2 lg:col-span-4">{t(client ? "form.editTitle" : "form.newTitle")}</h3>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
         {t(visitor ? "form.visitorName" : "form.name")}
-        <input autoFocus required maxLength={120} value={d.name} onChange={set("name")} className={inputClass} />
+        <input autoFocus required maxLength={120} value={d.name} onChange={set("name")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
         {t("form.owner")}
@@ -134,7 +135,7 @@ export function ClientForm({
         <>
           <label className="flex flex-col gap-1 text-sm font-semibold">
             {t("form.industry")}
-            <input maxLength={80} value={d.industry} onChange={set("industry")} className={inputClass} />
+            <input maxLength={80} value={d.industry} onChange={set("industry")} className={fieldClass} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
             {t("form.status")}
@@ -161,15 +162,15 @@ export function ClientForm({
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("form.contactName")}
-        <input maxLength={120} value={d.contactName} onChange={set("contactName")} className={inputClass} />
+        <input maxLength={120} value={d.contactName} onChange={set("contactName")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("form.phone")}
-        <input type="tel" dir="ltr" maxLength={40} value={d.contactPhone} onChange={set("contactPhone")} className={inputClass} />
+        <input type="tel" dir="ltr" maxLength={40} value={d.contactPhone} onChange={set("contactPhone")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("form.email")}
-        <input type="email" dir="ltr" maxLength={200} value={d.contactEmail} onChange={set("contactEmail")} className={inputClass} />
+        <input type="email" dir="ltr" maxLength={200} value={d.contactEmail} onChange={set("contactEmail")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2 lg:col-span-4">
         {t(visitor ? "form.visitPurpose" : "form.notes")}
@@ -243,15 +244,15 @@ export function MeetingForm({
     >
       <label className="flex flex-col gap-1 text-xs font-semibold sm:col-span-2">
         {t("meeting.title")}
-        <input maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={client.name} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={client.name} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("meeting.date")}
-        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("meeting.time")}
-        <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("meeting.duration")}
@@ -265,7 +266,7 @@ export function MeetingForm({
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t("meeting.place")}
-        <input maxLength={300} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("meeting.placeHint")} className={cn(inputClass, "bg-surface-container-lowest")} />
+        <input maxLength={300} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("meeting.placeHint")} className={cn(fieldClass, "bg-surface-container-lowest")} />
       </label>
       <p className="text-xs text-on-surface-variant sm:col-span-2">{managerName ? t("meeting.withManager", { name: managerName }) : t("meeting.inSchedule")}</p>
       <div className="flex gap-2 sm:col-span-2">

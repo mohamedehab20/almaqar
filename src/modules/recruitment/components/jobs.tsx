@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { EMPLOYMENT_TYPES, JOB_STATUSES, STAGES, stageCounts, WORK_MODES, type Job, type JobStatus } from "@/modules/recruitment/pipeline";
 import type { JobInput, RecruitmentData } from "@/modules/recruitment/service";
 import { CandidateForm } from "./candidates";
-import { stageStyle, statusStyle, inputClass, areaClass, num, Shared } from "./recruitment-shared";
+import { stageStyle, statusStyle, num, Shared } from "./recruitment-shared";
+import { fieldClass, areaClass } from "@/components/ui/input";
 
 // ---------- Jobs ----------
 
@@ -152,7 +153,7 @@ export function JobForm({ state, job, pending, onSubmit, onClose }: { state: Rec
       <h3 className="text-lg font-bold sm:col-span-2 lg:col-span-4">{t(job ? "jobs.editTitle" : "jobs.newTitle")}</h3>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
         {t("jobs.title")}
-        <input required maxLength={120} value={draft.title} onChange={set("title")} placeholder={t("jobs.titleHint")} className={inputClass} />
+        <input required maxLength={120} value={draft.title} onChange={set("title")} placeholder={t("jobs.titleHint")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("jobs.department")}
@@ -200,16 +201,16 @@ export function JobForm({ state, job, pending, onSubmit, onClose }: { state: Rec
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("jobs.openingsLabel")}
-        <input type="number" min={1} max={500} dir="ltr" value={draft.openings} onChange={set("openings")} className={inputClass} />
+        <input type="number" min={1} max={500} dir="ltr" value={draft.openings} onChange={set("openings")} className={fieldClass} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t("jobs.salaryMin")}
-          <input type="number" min={0} dir="ltr" value={draft.salaryMin} onChange={set("salaryMin")} className={inputClass} />
+          <input type="number" min={0} dir="ltr" value={draft.salaryMin} onChange={set("salaryMin")} className={fieldClass} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t("jobs.salaryMax")}
-          <input type="number" min={0} dir="ltr" value={draft.salaryMax} onChange={set("salaryMax")} className={cn(inputClass, badSalary && "ring-2 ring-danger")} />
+          <input type="number" min={0} dir="ltr" value={draft.salaryMax} onChange={set("salaryMax")} className={cn(fieldClass, badSalary && "ring-2 ring-danger")} />
         </label>
       </div>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">

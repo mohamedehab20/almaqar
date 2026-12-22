@@ -14,6 +14,7 @@ import type { LeaveData } from "../service";
 import { MyLeave } from "./my-leave";
 import { TeamRequests, Balances } from "./team-leave";
 import { PolicySettings } from "./leave-settings";
+import { Notice } from "@/components/ui/notice";
 
 type Tab = "mine" | "team" | "balances" | "settings";
 
@@ -191,11 +192,7 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
         {tab === "settings" && state.canSettings && <PolicySettings {...shared} />}
       </div>
 
-      {notice && (
-        <p role="status" className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-md bg-inverse-surface px-5 py-3 text-center text-sm text-inverse-on-surface shadow-ambient-lg">
-          {notice}
-        </p>
-      )}
+      <Notice message={notice} />
     </div>
   );
 }
