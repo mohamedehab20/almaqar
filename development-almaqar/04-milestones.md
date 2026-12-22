@@ -14,6 +14,27 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-22 — Frontend 1/5: one dialog component
+No visible change, except that Esc now also closes the candidate panel in recruitment.
+
+**`<Dialog>` (`src/components/ui/dialog.tsx`) is the only modal shell.** It gives a backdrop that closes the dialog, Esc, `aria-modal`, and focus on the first field when it opens (once). `side="end"` makes it a side panel.
+
+**10 dialogs in 9 files now use it.** Each used to build its own wrapper:
+- the new flow and the workflow builder
+- the new idea and the client portal
+- adding an operation
+- the candidate panel
+- a sales or purchase order
+- a new agent and assigning a task
+
+The `useEscape` calls and the hand-made first-field focus (`inputRef`) went with the old wrappers.
+
+**Not moved:**
+- The office designer's upload dialog uses the designer's own styles (`.modal`).
+- The marketing site's explore menu is a drawer that stays mounted and animates (`inert`).
+
+Files: `components/ui/dialog.tsx`, `automation-view.tsx`, `workflow-builder-dialog.tsx`, `marketing-view.tsx`, `client-portal.tsx`, `add-operation-dialog.tsx`, `candidates.tsx`, `order-dialog.tsx`, `agents-view.tsx`.
+
 ### 2026-12-22 — Tabs, like a browser
 A strip of tabs under the top bar keeps several rooms open, and one click switches between them.
 

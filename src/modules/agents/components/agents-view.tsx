@@ -20,7 +20,8 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useActionRunner } from "@/lib/action-runner";
-import { useEscape, useNotice, useServerState } from "@/lib/hooks";
+import { useNotice, useServerState } from "@/lib/hooks";
+import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { createAgent, queueTask, setAgentStatus } from "../actions";
 import { readyAgents as templates } from "../catalog";
@@ -279,17 +280,8 @@ function AddDialog({ templates, busy, onClose, onAdd }: { templates: Agent[]; bu
   const t = useTranslations("agents");
   const locale = useLocale() as "ar" | "en";
 
-  useEscape(onClose);
-
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-agent-title"
-        onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[85dvh] w-full max-w-lg flex-col gap-4 rounded-lg bg-surface-container-lowest p-6 shadow-ambient-lg"
-      >
+    <Dialog onClose={onClose} labelledBy="add-agent-title" className="flex max-h-[85dvh] max-w-lg flex-col gap-4 rounded-lg p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="add-agent-title" className="text-lg font-extrabold">{t("add.title")}</h2>
@@ -327,8 +319,7 @@ function AddDialog({ templates, busy, onClose, onAdd }: { templates: Agent[]; bu
             })}
           </ul>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -338,16 +329,10 @@ function AssignDialog({ agent, busy, onClose, onSubmit }: { agent: Agent; busy: 
   const [task, setTask] = useState("");
   const [error, setError] = useState(false);
 
-  useEscape(onClose);
-
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+    <Dialog onClose={onClose} labelledBy="assign-title" className="max-w-lg rounded-lg">
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="assign-title"
         noValidate
-        onClick={(event) => event.stopPropagation()}
         onSubmit={(event) => {
           event.preventDefault();
           const body = task.trim();
@@ -357,7 +342,7 @@ function AssignDialog({ agent, busy, onClose, onSubmit }: { agent: Agent; busy: 
           }
           onSubmit(body);
         }}
-        className="flex w-full max-w-lg flex-col gap-4 rounded-lg bg-surface-container-lowest p-6 shadow-ambient-lg"
+        className="flex flex-col gap-4 p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -396,6 +381,6 @@ function AssignDialog({ agent, busy, onClose, onSubmit }: { agent: Agent; busy: 
           </button>
         </div>
       </form>
-    </div>
+    </Dialog>
   );
 }

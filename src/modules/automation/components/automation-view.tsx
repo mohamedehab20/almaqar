@@ -18,8 +18,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import { useEscape, useNotice, useServerState } from "@/lib/hooks";
+import { useState } from "react";
+import { useNotice, useServerState } from "@/lib/hooks";
+
+import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
@@ -423,63 +425,55 @@ function NewFlowDialog({
   onCreate: (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">) => void;
 }) {
   const t = useTranslations("automation");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Focus once when the dialog opens (not on every render of the page behind it)
-  useEffect(() => inputRef.current?.focus(), []);
-  useEscape(onClose);
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button type="button" aria-hidden tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby="new-flow-title" className="relative w-full max-w-lg rounded-xl bg-surface-container-lowest p-6 shadow-ambient-lg sm:p-8">
-        <header className="flex items-center justify-between gap-4">
-          <h2 id="new-flow-title" className="text-xl font-extrabold">{t("dialog.title")}</h2>
-          <button type="button" onClick={onClose} aria-label={t("dialog.close")} className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-low">
-            <X className="size-5" aria-hidden />
+    <Dialog onClose={onClose} labelledBy="new-flow-title" className="max-w-lg p-6 sm:p-8">
+      <header className="flex items-center justify-between gap-4">
+        <h2 id="new-flow-title" className="text-xl font-extrabold">{t("dialog.title")}</h2>
+        <button type="button" onClick={onClose} aria-label={t("dialog.close")} className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-low">
+          <X className="size-5" aria-hidden />
+        </button>
+      </header>
+      <form
+        className="mt-6 flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const text = (name: string, fallback: string) => {
+            const value = String(data.get(name) ?? "").trim() || fallback;
+            return { ar: value, en: value };
+          };
+          const condition = String(data.get("condition") ?? "").trim();
+          // Frontend phase: fall back to the examples instead of blocking on empty fields
+          onCreate({
+            name: text("name", t("dialog.placeholders.name")),
+            trigger: text("trigger", t("dialog.placeholders.trigger")),
+            condition: condition ? { ar: condition, en: condition } : undefined,
+            action: text("action", t("dialog.placeholders.action")),
+          });
+        }}
+      >
+        <Field label={t("dialog.name")} htmlFor="flowName">
+          <Input id="flowName" name="name" placeholder={t("dialog.placeholders.name")} autoComplete="off" />
+        </Field>
+        <Field label={`1 · ${t("steps.trigger")}`} htmlFor="flowTrigger" hint={t("dialog.hints.trigger")}>
+          <Input id="flowTrigger" name="trigger" placeholder={t("dialog.placeholders.trigger")} autoComplete="off" />
+        </Field>
+        <Field label={`2 · ${t("steps.condition")} (${t("dialog.optional")})`} htmlFor="flowCondition">
+          <Input id="flowCondition" name="condition" placeholder={t("dialog.placeholders.condition")} autoComplete="off" />
+        </Field>
+        <Field label={`3 · ${t("steps.action")}`} htmlFor="flowAction">
+          <Input id="flowAction" name="action" placeholder={t("dialog.placeholders.action")} autoComplete="off" />
+        </Field>
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
+            {t("dialog.cancel")}
           </button>
-        </header>
-        <form
-          className="mt-6 flex flex-col gap-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const text = (name: string, fallback: string) => {
-              const value = String(data.get(name) ?? "").trim() || fallback;
-              return { ar: value, en: value };
-            };
-            const condition = String(data.get("condition") ?? "").trim();
-            // Frontend phase: fall back to the examples instead of blocking on empty fields
-            onCreate({
-              name: text("name", t("dialog.placeholders.name")),
-              trigger: text("trigger", t("dialog.placeholders.trigger")),
-              condition: condition ? { ar: condition, en: condition } : undefined,
-              action: text("action", t("dialog.placeholders.action")),
-            });
-          }}
-        >
-          <Field label={t("dialog.name")} htmlFor="flowName">
-            <Input ref={inputRef} id="flowName" name="name" placeholder={t("dialog.placeholders.name")} autoComplete="off" />
-          </Field>
-          <Field label={`1 · ${t("steps.trigger")}`} htmlFor="flowTrigger" hint={t("dialog.hints.trigger")}>
-            <Input id="flowTrigger" name="trigger" placeholder={t("dialog.placeholders.trigger")} autoComplete="off" />
-          </Field>
-          <Field label={`2 · ${t("steps.condition")} (${t("dialog.optional")})`} htmlFor="flowCondition">
-            <Input id="flowCondition" name="condition" placeholder={t("dialog.placeholders.condition")} autoComplete="off" />
-          </Field>
-          <Field label={`3 · ${t("steps.action")}`} htmlFor="flowAction">
-            <Input id="flowAction" name="action" placeholder={t("dialog.placeholders.action")} autoComplete="off" />
-          </Field>
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
-              {t("dialog.cancel")}
-            </button>
-            <button type="submit" className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110">
-              {t("dialog.create")}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <button type="submit" className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110">
+            {t("dialog.create")}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

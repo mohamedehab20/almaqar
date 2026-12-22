@@ -4,6 +4,11 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-22 — Our own small Dialog, not a UI library
+Ten dialogs each built the same wrapper, and the accessibility rules drifted between them: one stole focus on every render, and the candidate panel had no Esc. Now one `<Dialog>` of about 60 lines holds those rules.
+- **Rejected: Radix / Headless UI.** A new dependency, and a styling layer next to Tailwind, for what the app uses today (no nested dialogs, no portals needed).
+- **Revisit when** a dialog needs focus trapping inside it or must open above another dialog.
+
 ### 2026-12-22 — Tabs are URLs, not pages kept mounted
 Each tab holds a URL of the company. Switching navigates to it, and navigating inside a tab moves that tab (`follow`).
 - **Rejected: keep every tab's page mounted and hidden.** The App Router renders only the current route. Keeping pages alive would mean rendering the rooms outside the router, with their own data loading.

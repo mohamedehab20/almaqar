@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-22 — Frontend 1/5: one Dialog (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src` | Pass, 0 warnings. |
+| `npm run test:db` | 123 of 123 pass. |
+| Every dialog in the browser (`/en/c/demo`) | Sales and Al Jarab were opened for the run only, then `rooms.ts` was restored unchanged. Each dialog opens, has focus inside it, and closes with Esc and with a backdrop click. The first field: `flowName`, `wfName`, `ideaTitle`, `operationName`, `orderParty`, the candidate notes, and the assign textarea. The panel itself in the client portal and «new agent», which have no fields. |
+| Console | No console errors. |
+
 ## 2026-12-22 — Tabs, like a browser (local)
 
 | Check | Result |

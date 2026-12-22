@@ -2,8 +2,8 @@
 
 import { CalendarDays, Check, Clapperboard, Inbox, MessageCircleQuestion, Paperclip, Send, Wallet, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Dialog } from "@/components/ui/dialog";
 import { useState } from "react";
-import { useEscape } from "@/lib/hooks";
 import { Field } from "@/components/ui/field";
 import { Input, inputBaseClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -46,17 +46,8 @@ export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onR
   const waiting = sent.filter((idea) => idea.delivery?.status === "awaiting").length;
   const newCount = briefs.filter((b) => b.status === "new").length;
 
-  useEscape(onClose);
-
   return (
-    <div className="fixed inset-0 z-50">
-      <button type="button" aria-hidden tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="client-portal-title"
-        className="absolute inset-y-0 end-0 flex w-full max-w-xl flex-col bg-surface shadow-ambient-lg"
-      >
+    <Dialog onClose={onClose} labelledBy="client-portal-title" side="end" className="max-w-xl">
         <header className="flex items-start justify-between gap-4 bg-surface-container-lowest p-6">
           <div>
             <h2 id="client-portal-title" className="text-xl font-extrabold">{t("title")}</h2>
@@ -119,8 +110,7 @@ export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onR
             />
           )}
         </div>
-      </aside>
-    </div>
+    </Dialog>
   );
 }
 

@@ -17,9 +17,12 @@ import {
   HandCoins,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useNotice, useServerState } from "@/lib/hooks";
+
 import { useActionRunner } from "@/lib/action-runner";
-import { useEscape, useNotice, useServerState } from "@/lib/hooks";
+
+import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -388,57 +391,49 @@ export function MarketingView({
 function NewIdeaDialog({ busy, onClose, onAdd }: { busy: boolean; onClose: () => void; onAdd: (title: string) => void }) {
   const t = useTranslations("marketing");
   const [title, setTitle] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Focus once when the dialog opens (not on every render of the page behind it)
-  useEffect(() => inputRef.current?.focus(), []);
-  useEscape(onClose);
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button type="button" aria-hidden tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby="new-idea-title" className="relative w-full max-w-md rounded-xl bg-surface-container-lowest p-6 shadow-ambient-lg sm:p-8">
-        <header className="flex items-center justify-between gap-4">
-          <h2 id="new-idea-title" className="text-xl font-extrabold">
-            {t("dialog.title")}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("dialog.close")}
-            className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-low"
-          >
-            <X className="size-5" aria-hidden />
-          </button>
-        </header>
-        <form
-          className="mt-6 flex flex-col gap-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            // An empty name takes the example text instead of blocking
-            onAdd(title.trim() || t("dialog.placeholder"));
-          }}
+    <Dialog onClose={onClose} labelledBy="new-idea-title" className="max-w-md p-6 sm:p-8">
+      <header className="flex items-center justify-between gap-4">
+        <h2 id="new-idea-title" className="text-xl font-extrabold">
+          {t("dialog.title")}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("dialog.close")}
+          className="grid size-9 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-low"
         >
-          <Field label={t("dialog.name")} htmlFor="ideaTitle">
-            <Input
-              ref={inputRef}
-              id="ideaTitle"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder={t("dialog.placeholder")}
-              autoComplete="off"
-            />
-          </Field>
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
-              {t("dialog.cancel")}
-            </button>
-            <button type="submit" disabled={busy} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110 disabled:opacity-50">
-              {t("dialog.add")}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <X className="size-5" aria-hidden />
+        </button>
+      </header>
+      <form
+        className="mt-6 flex flex-col gap-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          // An empty name takes the example text instead of blocking
+          onAdd(title.trim() || t("dialog.placeholder"));
+        }}
+      >
+        <Field label={t("dialog.name")} htmlFor="ideaTitle">
+          <Input
+           
+            id="ideaTitle"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={t("dialog.placeholder")}
+            autoComplete="off"
+          />
+        </Field>
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
+            {t("dialog.cancel")}
+          </button>
+          <button type="submit" disabled={busy} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110 disabled:opacity-50">
+            {t("dialog.add")}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

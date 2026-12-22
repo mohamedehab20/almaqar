@@ -4,6 +4,7 @@
 
 import { ArrowLeft, ArrowRight, CalendarClock, Check, FileText, Mail, MapPin, Phone, Star, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Dialog } from "@/components/ui/dialog";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -248,14 +249,7 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
   const ended = c.stage === "hired" || c.stage === "rejected";
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={c.name}
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-lg flex-col gap-5 overflow-y-auto bg-surface p-6 shadow-ambient-lg"
-      >
+    <Dialog onClose={onClose} label={c.name} side="end" className="max-w-lg gap-5 overflow-y-auto p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-2xl font-extrabold">{c.name}</h3>
@@ -399,8 +393,7 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
           <Trash2 className="size-4" aria-hidden />
           {t("candidate.delete")}
         </Button>
-      </aside>
-    </div>
+    </Dialog>
   );
 }
 
