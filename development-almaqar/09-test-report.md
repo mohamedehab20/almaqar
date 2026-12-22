@@ -6,9 +6,9 @@ A complete check of the frontend, the backend and the live Supabase database. Ne
 
 | Check | Result |
 |---|---|
-| error TS5025: Unknown compiler option '--noEmit'. Did you mean 'noEmit'?,  | Pass, 0 warnings. |
-|  | 123 of 123 pass (7 new in ). |
-| Browser, , ar and en at 1440 px | Middle-click and Ctrl+click open new tabs; a plain click changes only the active tab; a page inside a room (hr → hr/leave) moves its tab; Alt+2; the scroll position comes back; closing the active tab opens a neighbour; drag reorders; the tabs come back after a reload; the order follows the language direction; the last tab has no ×. |
+| `npx tsc --noEmit`, `npx eslint src tests scripts` | Pass, 0 warnings. |
+| `npm run test:db` | 123 of 123 pass (7 new in `tests/tabs.test.ts`). |
+| Browser, `/c/demo`, ar and en at 1440 px | Middle-click and Ctrl+click open new tabs; a plain click changes only the active tab; a page inside a room (hr → hr/leave) moves its tab; Alt+2; the scroll position comes back; closing the active tab opens a neighbour; drag reorders; the tabs come back after a reload; the order follows the language direction; the last tab has no ×. |
 | Narrow screen (390 px, ar) | «+» opens tabs, the strip scrolls, the page does not overflow. |
 | Found and fixed on the way | The first tab's id was made from the time, so the server and the browser disagreed (a hydration error); it now has a fixed id. A drag read the dragged tab from state before it updated; it now uses a ref. |
 | Console | No console errors. |
