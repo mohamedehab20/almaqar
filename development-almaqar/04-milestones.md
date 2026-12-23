@@ -14,6 +14,19 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-23 — Frontend 3/5: the schedule and the briefs follow the usual state patterns
+No visible change.
+
+**Schedule (`schedule-section.tsx`):**
+- It uses `useServerState` instead of its own copy (`source` / `setSource`).
+- The demo's items now come with the board (`demoScheduleBoard`, around today in the company's time zone) instead of being made inside the screen. The server and the browser now draw the same week. Before, each worked out "today" on its own.
+
+**Marketing briefs:**
+- The choice between the demo's browser store and the server is now `useRoomBriefs(serverBriefs, demo)` in `briefs-store.ts`.
+- `marketing-view.tsx` no longer picks between two hooks itself.
+
+Files: `operations/{demo.ts,components/schedule-section.tsx}`, `marketing/{briefs-store.ts,components/marketing-view.tsx}`.
+
 ### 2026-12-22 — Frontend 2/5: one notice, one set of field styles
 **Visible:**
 - **Notices:** the bottom notice looks the same everywhere: dark, the same width, above dialogs. The sidebar and the tab strip used a light one before.

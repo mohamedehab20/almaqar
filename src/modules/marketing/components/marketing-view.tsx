@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { createIdea, sendBrief, setBriefStatus as saveBriefStatus, updateIdea } from "../actions";
 import type { Brief, Criterion, DeliveryStatus, Idea, MarketingData, Stage } from "../model";
-import { updateBriefs, useBriefs } from "../briefs-store";
+import { useRoomBriefs } from "../briefs-store";
 import { marketingDemo } from "../demo";
 import { ClientPortal, type NewBrief } from "./client-portal";
 import { LabView, type Decision } from "./lab-view";
@@ -82,7 +82,6 @@ export function MarketingView({
   const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const [ideas, setIdeas] = useServerState<Idea[]>(data.ideas);
-  const [realBriefs, setRealBriefs] = useServerState<Brief[]>(data.briefs);
   const { clients } = data;
   const [section, setSection] = useState<Section>("pipeline");
   const [stage, setStage] = useState<Stage>("lab");
@@ -90,8 +89,7 @@ export function MarketingView({
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState(false);
   // Where briefs live: the demo keeps them in the browser, shared with the demo client portal in other tabs
-  const demoBriefs = useBriefs();
-  const [briefs, setBriefs] = companyId === null ? [demoBriefs, updateBriefs] : [realBriefs, setRealBriefs];
+  const [briefs, setBriefs] = useRoomBriefs(data.briefs, companyId === null);
   const [portalOpen, setPortalOpen] = useState(false);
   const [notice, setNotice] = useNotice();
   const { run, pending: busy } = useActionRunner({

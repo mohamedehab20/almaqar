@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-23 — Frontend 3/5: schedule and briefs state (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint` | Pass, 0 warnings. |
+| `npm run test:db` | 123 of 123 pass. |
+| Browser (`/c/demo`) | Meetings: the demo items show («اجتماع الإدارة الأسبوعي»). Marketing: the client portal lists the demo briefs. |
+| Console | No console errors and no hydration warnings. |
+
 ## 2026-12-22 — Frontend 2/5: Notice and field styles (local)
 
 | Check | Result |

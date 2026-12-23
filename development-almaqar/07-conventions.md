@@ -10,6 +10,7 @@
 - **Arabic text** never in `font-mono` (it renders broken). Wrap codes/numbers in `<span dir="ltr">` when they must stay LTR.
 - **Links** from `@/i18n/navigation`, not `next/link`. Navigate inside a room with plain links or `router.push`: the active tab follows the URL. Use `useTabs()` (`components/layout/tabs/provider.tsx`) only to open a new tab.
 - **Mark mocks** with `// TODO(backend): …` and list them in [06-backend-handoff.md](06-backend-handoff.md).
+- **Data from the page:** a screen keeps server data with `useServerState(data.x)`, never its own `source` / `setSource` copy. The demo's sample data comes from the module's `demo.ts` through the page; the screen never picks it. When a screen has two possible sources (a demo store and the server), a hook chooses between them (see `useRoomBriefs`).
 - **Notices and fields:** show a notice with `<Notice message={notice} />` (and `useNotice`). Style a field inside a room with `fieldClass` (`fieldOnCardClass` on a light card, `areaClass` for a textarea) from `components/ui/input.tsx`. Never write a local `inputClass`.
 - **Dialogs:** use `<Dialog onClose labelledBy="<heading id>">` from `components/ui/dialog.tsx` (`side="end"` for a side panel). It already handles `aria-modal`, the backdrop, Esc and the first focus, so do not add `useEscape` or a focus `useEffect` around it.
 

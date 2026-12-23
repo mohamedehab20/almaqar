@@ -1,9 +1,10 @@
 /** Demo data for the public demo (/c/demo): the Operations room and the task board, from the sample data. */
 import { currentUserId, departments, members } from "@/modules/company/mock";
-import { DEFAULT_WORK_SETTINGS } from "@/modules/hours/calc";
+import { DEFAULT_WORK_SETTINGS, localParts } from "@/modules/hours/calc";
 import { clients } from "@/modules/marketing/sections-mock";
 import { categoryCounts, kpis, workflowRows } from "./mock";
 import { notes } from "./notes";
+import { demoSchedule } from "./schedule";
 import type { OperationsData, ScheduleBoard, TaskBoard } from "./service";
 import { tasks } from "./tasks";
 
@@ -16,12 +17,14 @@ export function demoTaskBoard(): TaskBoard {
   };
 }
 
-/** The demo schedule is built in the browser from today (ScheduleSection), so items stay empty here. */
+/** The demo schedule around today in the company's time zone, built once so the server and the browser draw the same week. */
 export function demoScheduleBoard(): ScheduleBoard {
+  const timeZone = DEFAULT_WORK_SETTINGS.timeZone;
+  const [y, m, d] = localParts(new Date(), timeZone).date.split("-").map(Number);
   return {
     meId: currentUserId,
-    timeZone: DEFAULT_WORK_SETTINGS.timeZone,
-    items: [],
+    timeZone,
+    items: demoSchedule(new Date(y, m - 1, d)),
     members: members.map((m) => ({ id: m.id, name: m.name })),
     clients: clients.map((c) => ({ id: c.id, name: c.name })),
   };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useServerState } from "@/lib/hooks";
 import { briefs as demoBriefs } from "./briefs-mock";
 import { type Brief } from "./model";
 
@@ -45,6 +46,16 @@ function subscribe(listener: () => void) {
 
 export function useBriefs(): Brief[] {
   return useSyncExternalStore(subscribe, read, () => demoBriefs);
+}
+
+/**
+ * The marketing room's briefs and how to change them: from the server for a company, from this browser's store
+ * in the public demo (`demo` true), so a brief sent from the demo client portal shows up here.
+ */
+export function useRoomBriefs(serverBriefs: Brief[], demo: boolean): [Brief[], (update: (prev: Brief[]) => Brief[]) => void] {
+  const stored = useBriefs();
+  const [fromServer, setFromServer] = useServerState<Brief[]>(serverBriefs);
+  return demo ? [stored, updateBriefs] : [fromServer, setFromServer];
 }
 
 export function updateBriefs(update: (prev: Brief[]) => Brief[]) {

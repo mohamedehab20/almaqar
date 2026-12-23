@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { useServerState } from "@/lib/hooks";
 import { useActionRunner } from "@/lib/action-runner";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
@@ -28,7 +29,7 @@ import { cn, pad2 } from "@/lib/utils";
 import { zonedToUtc } from "@/modules/hours/calc";
 import type { ActionResult } from "@/server/action";
 import { createScheduleItem, deleteScheduleItem, updateScheduleItem } from "../actions";
-import { conflicts, demoSchedule, scheduleKinds, transports, type ScheduleItem, type ScheduleKind, type Transport } from "../schedule";
+import { conflicts, scheduleKinds, transports, type ScheduleItem, type ScheduleKind, type Transport } from "../schedule";
 import type { ScheduleBoard } from "../service";
 import { fieldClass } from "@/components/ui/input";
 
@@ -61,13 +62,8 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const locale = useLocale() as "ar" | "en";
   const { meId, members, clients } = board;
   const [[today, tomorrow]] = useState(() => [localDay(new Date()), localDay(new Date(Date.now() + 86_400_000))]);
-  const [source, setSource] = useState(board);
-  const [items, setItems] = useState<ScheduleItem[]>(() => (companyId ? board.items : demoSchedule()));
+  const [items, setItems] = useServerState<ScheduleItem[]>(board.items);
   const { run } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
-  if (companyId && board !== source) {
-    setSource(board);
-    setItems(board.items);
-  }
   const [kindFilter, setKindFilter] = useState<ScheduleKind | "all">("all");
   const [onlyMine, setOnlyMine] = useState(false);
   const [range, setRange] = useState<"upcoming" | "past">("upcoming");
