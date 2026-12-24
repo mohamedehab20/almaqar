@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CalendarPlus,
   Clock,
+  FileText,
   FolderOpen,
   MessagesSquare,
   ReceiptText,
@@ -33,6 +34,7 @@ const ready: { key: string; icon: LucideIcon; page: string }[] = [
   { key: "leave", icon: CalendarPlus, page: "leave" },
   { key: "workHours", icon: Timer, page: "work-hours" },
   { key: "departments", icon: Users, page: "departments" },
+  { key: "documents", icon: FileText, page: "documents" },
   { key: "recruitment", icon: UserSearch, page: "recruitment" },
 ];
 

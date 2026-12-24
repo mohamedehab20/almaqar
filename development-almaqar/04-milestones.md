@@ -14,6 +14,10 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-24 — «إدارة المستندات» moves to /hr/documents and gets an HR tile
+The product owner looked for it on the HR home, next to «إدارة الأقسام», and did not find it. It now has a tile there and lives at `/c/<slug>/hr/documents`, guarded by HR’s layout (its own layout is gone). The sidebar item stays.
+Files: `src/app/[locale]/(app)/c/[companySlug]/hr/documents/page.tsx`, `src/modules/hr/components/hr-home.tsx`, `src/lib/rooms.ts`, `scripts/check-routes.mjs`, messages (`hr.tools.documents`).
+
 ### 2026-12-24 — «إدارة المستندات»: a PDF editor under «إدارة الأقسام»
 A new sidebar item right after HR opens PDF-OS, a browser-only PDF editor: read, annotate, sign, merge, split, compress, convert, fill forms, redact and OCR (English). Files stay in the browser and are never uploaded. Its "Ask" feature does not work here (it needs Claude). It follows `hr.view` and HR's switch.
 Files: `public/tools/pdf-os/` (the tool, copied as-is), `src/modules/documents/`, `src/app/[locale]/(app)/c/[companySlug]/documents/`, `src/lib/rooms.ts`, `src/components/layout/room-icons.ts`, `src/proxy.ts` (skips `/tools/`), `scripts/check-routes.mjs`, messages.

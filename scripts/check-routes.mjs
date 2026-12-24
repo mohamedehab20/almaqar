@@ -5,7 +5,7 @@ const base = process.env.BASE_URL ?? "http://localhost:3123";
 const pages = [
   ["/", "هنا يبدأ"], ["/pricing", "300"], ["/compass", "بوصلة"], ["/login", "افتح أبواب"], ["/employee-login", ""],
   ["/visitor-login", ""], ["/signup", ""], ["/join", "فعّل حسابك"], ["/client-portal", ""], ["/c/demo", ""], ["/c/demo/hr/employees", "إدارة الموظفين"], ["/c/demo/hr", "قريباً"], ["/c/demo/hr/leave", "الإجازات"], ["/c/demo/hr/recruitment", "مسار المرشحين"], ["/c/demo/hr/departments", "أقسام المقر"], ["/c/demo/hr/work-hours", "ساعات العمل"],
-  ["/c/demo/operations", ""], ["/c/demo/automation", ""], ["/c/demo/marketing", ""], ["/c/demo/permissions", "الصلاحيات"], ["/c/demo/meetings", "غرفة الاجتماعات"], ["/c/demo/meetings?tab=tasks", "إدارة المهام"], ["/c/demo/meetings?tab=approvals", "اعتماد شراء كاميرا"], ["/c/demo/analytics", "مقارنة الأقسام"], ["/c/demo/clients", "بوابة العملاء"], ["/c/demo/documents", "إدارة المستندات"],
+  ["/c/demo/operations", ""], ["/c/demo/automation", ""], ["/c/demo/marketing", ""], ["/c/demo/permissions", "الصلاحيات"], ["/c/demo/meetings", "غرفة الاجتماعات"], ["/c/demo/meetings?tab=tasks", "إدارة المهام"], ["/c/demo/meetings?tab=approvals", "اعتماد شراء كاميرا"], ["/c/demo/analytics", "مقارنة الأقسام"], ["/c/demo/clients", "بوابة العملاء"], ["/c/demo/hr/documents", "إدارة المستندات"],
 ];
 let failures = 0;
 const rows = [];
