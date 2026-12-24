@@ -4,6 +4,9 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-24 — PDF-OS is a static app in an iframe, and a page of HR
+It ships as a finished, minified app (`app.js` + WebAssembly engines), so it is copied into `public/tools/pdf-os` and shown in an iframe instead of being rewritten as React. The proxy skips `/tools/`, otherwise locale routing would catch its `.wasm`, `.mjs` and `.json` files. It uses `partOf: "hr"` instead of its own `documents.view` permission, which would need a migration (`private.permission_keys()`). Give it its own permission when documents are stored on the server. Keep `licences.txt` with the tool.
+
 ### 2026-12-24 — Refuse what would lose data, instead of changing the database
 Deleting a client with money, changing or deleting a workflow that a run waits on, and removing a member who holds a step are refused with `conflict` and a message that says what to do instead.
 - **Rejected for now: migrations.** These would be `restrict` on the invoice foreign keys, and runs that keep a copy of their workflow's steps. Both change the production database, which needs the product owner's approval. The service checks give the same protection today, and the migrations can come later without changing the screens.

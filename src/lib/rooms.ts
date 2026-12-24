@@ -23,6 +23,7 @@ type RoomDef = {
 
 export const ROOMS = [
   { key: "hr", path: "hr", view: "hr.view", locked: true },
+  { key: "documents", path: "documents", partOf: "hr" },
   { key: "clients", path: "clients", view: "clients.view" },
   { key: "operations", path: "operations", view: "operations.view" },
   { key: "automation", path: "automation", view: "automation.view" },

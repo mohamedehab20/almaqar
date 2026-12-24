@@ -35,8 +35,8 @@ export default process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 
 export const config = {
   matcher: [
-    // Pages: everything except Next internals and static files
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|pdf|docx?|xlsx?|zip|webmanifest)).*)",
+    // Pages: everything except Next internals, static files and the static tools under public/tools (PDF-OS loads .wasm, .mjs, .json)
+    "/((?!_next|tools/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|pdf|docx?|xlsx?|zip|webmanifest)).*)",
     "/(api|trpc)(.*)",
     "/__clerk/:path*",
   ],

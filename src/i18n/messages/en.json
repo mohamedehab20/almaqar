@@ -358,6 +358,7 @@
       "chat": "Chat",
       "departments": "Departments",
       "hr": "Human resources",
+      "documents": "Document management",
       "operations": "Operations room",
       "automation": "Automation room",
       "accounts": "Accounts",
@@ -2612,5 +2613,11 @@
       "bath": "Bathroom",
       "kitchen": "Kitchen"
     }
+  },
+  "documents": {
+    "title": "Document management",
+    "subtitle": "Read, annotate, sign, merge, compress and convert PDFs, and read text from images. Files stay in your browser and are never uploaded.",
+    "frame": "PDF document editor",
+    "newTab": "Open in a new tab"
   }
 }

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDF-OS (Copy)</title>
+<meta name="claude:search" content="PDF-OS is a full PDF editor that runs in the browser, an alternative to Adobe Acrobat. Open a PDF to read, comment, measure drawings, edit text, reorder pages, fill and sign forms, redact, run OCR, compare versions, convert, check accessibility and run batch recipes. It opens on four quick jobs: sign, merge, compress and PDF to Word. Pages lie on a sky-blue gridded board between live rulers, with tool-shaped pointers, a right-click tool wheel and a history path along the foot. Also known as a PDF reader, annotator, merger, splitter or form filler.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Homemade+Apple&display=swap">
+<script>try{const l=JSON.parse(localStorage.getItem("pdf-os-look-v1"));if(l==="light"||l==="dark")document.documentElement.dataset.look=l}catch{}try{const d=document.documentElement,m=JSON.parse(localStorage.getItem("pdf-os-mine-v1"))||{},f={newsreader:'Newsreader,Georgia,serif',iowan:'"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif'}[m.serif];d.dataset.ground=/^(mat|chalk|peg|night|cobalt|bloom|mist|dawn|ink|dots|plain)$/.test(m.ground)?m.ground:"board";if(m.grain===false)d.dataset.grain="off";if(f)d.style.setProperty("--serif",f)}catch{document.documentElement.dataset.ground="board"}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="board">
+  <header id="top"></header>
+  <nav id="modes" aria-label="Tasks"></nav>
+  <div id="strip" role="toolbar" aria-label="Tools for this task"></div>
+  <aside id="rail" aria-label="Pages and bookmarks"></aside>
+  <div id="stage"><button id="unit" data-do="unit" title="Change the ruler’s unit" aria-label="Change the ruler’s unit">in</button><canvas id="rx" class="rul" aria-hidden="true"></canvas><canvas id="ry" class="rul" aria-hidden="true"></canvas><main id="board" tabindex="0" aria-label="Document"></main></div>
+  <aside id="insp" aria-label="Details"></aside>
+  <p id="credit">Built by <a href="https://x.com/nebhron" target="_blank" rel="noopener">@nebhron</a> with Claude</p>
+  <footer id="foot"><div id="pill" hidden></div><div id="ticket"></div></footer>
+</div>
+<div id="ghost" hidden aria-hidden="true"></div><canvas id="loupe" hidden aria-hidden="true"></canvas><div id="peek" hidden role="tooltip"></div><div id="wheel" hidden role="menu" aria-label="Quick tools"></div><div id="selbar" hidden></div><div id="busy" hidden></div><div id="toast" role="status" aria-live="polite"></div>
+<div id="boot"><h1 class="wordmark">PDF-OS</h1><p>Laying out the bench. Your files stay in this browser.</p><progress id="bootp" max="1" value="0" aria-label="Loading"></progress></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="miy-palette" viewBox="0 0 256 256"><path d="M200.77,53.89A103.27,103.27,0,0,0,128,24h-1.07A104,104,0,0,0,24,128c0,43,26.58,79.06,69.36,94.17A32,32,0,0,0,136,192a16,16,0,0,1,16-16h46.21a31.81,31.81,0,0,0,31.2-24.88,104.43,104.43,0,0,0,2.59-24A103.28,103.28,0,0,0,200.77,53.89Zm13,93.71A15.89,15.89,0,0,1,198.21,160H152a32,32,0,0,0-32,32,16,16,0,0,1-21.31,15.07C62.49,194.3,40,164,40,128a88,88,0,0,1,87.09-88h.9a88.35,88.35,0,0,1,88,87.25A88.86,88.86,0,0,1,213.81,147.6ZM140,76a12,12,0,1,1-12-12A12,12,0,0,1,140,76ZM96,100A12,12,0,1,1,84,88,12,12,0,0,1,96,100Zm0,56a12,12,0,1,1-12-12A12,12,0,0,1,96,156Zm88-56a12,12,0,1,1-12-12A12,12,0,0,1,184,100Z"/></symbol><symbol id="miy-circle-half" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></symbol><symbol id="miy-sun" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></symbol><symbol id="miy-moon" viewBox="0 0 256 256"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></symbol></defs></svg><dialog class="miy"></dialog><dialog id="dlg"></dialog><dialog id="pal" aria-label="Find a tool"></dialog>
+<input type="file" id="file" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
