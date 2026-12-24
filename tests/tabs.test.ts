@@ -1,7 +1,7 @@
 // In-app tabs (src/components/layout/tabs/model.ts): pure rules, no browser.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activate, closeTab, follow, MAX_TABS, moveTab, openTab, restoreTabs, singleTab, tabRoom, type Tabs } from "../src/components/layout/tabs/model";
+import { activate, closeTab, follow, followHistory, MAX_TABS, moveTab, openTab, restoreTabs, singleTab, tabRoom, type Tabs } from "../src/components/layout/tabs/model";
 
 const urls = (t: Tabs) => t.list.map((x) => x.url);
 const activeUrl = (t: Tabs) => t.list.find((x) => x.id === t.active)!.url;
@@ -38,6 +38,16 @@ test("navigating inside a tab moves that tab only", () => {
   t = follow(t, "/c/acme/hr/leave");
   assert.deepEqual(urls(t), ["/c/acme", "/c/acme/hr/leave"]);
   assert.equal(follow(t, "/c/acme/hr/leave"), t, "same URL: nothing changes");
+});
+
+test("Back / Forward to another tab's page activates that tab instead of copying the page", () => {
+  // HR open, switch to the marketing tab, then Back: the URL is HR's again
+  let t = openTab(singleTab("/c/acme/hr", "a"), "/c/acme/marketing", "b");
+  t = followHistory(t, "/c/acme/hr");
+  assert.deepEqual([urls(t), t.active], [["/c/acme/hr", "/c/acme/marketing"], "a"]);
+  // Back to a page no tab shows: the active tab follows it
+  t = followHistory(t, "/c/acme/hr/leave");
+  assert.deepEqual([urls(t), t.active], [["/c/acme/hr/leave", "/c/acme/marketing"], "a"]);
 });
 
 test("dragging reorders without changing the active tab", () => {

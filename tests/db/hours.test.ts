@@ -6,7 +6,7 @@ import { toErrorCode } from "../../src/server/errors";
 import * as hours from "../../src/modules/hours/service";
 import * as leave from "../../src/modules/leave/service";
 import * as permissions from "../../src/modules/permissions/service";
-import { DEFAULT_WORK_SETTINGS, formatMinutes, localParts, summarizeMonth, zonedToUtc, type WorkSession } from "../../src/modules/hours/calc";
+import { checkManualEntry, DEFAULT_WORK_SETTINGS, formatMinutes, localParts, summarizeMonth, zonedToUtc, type WorkSession } from "../../src/modules/hours/calc";
 import { demoWorkHoursData } from "../../src/modules/hours/demo";
 import { createTestDb, L, user } from "./setup";
 import * as companySvc from "@/modules/company/service";
@@ -29,6 +29,14 @@ test("time zones: local times to instants and back, with daylight saving", () =>
   assert.equal(zonedToUtc("2026-12-01", "09:00", "Asia/Riyadh"), "2026-12-01T06:00:00.000Z");
   assert.deepEqual(localParts("2026-10-15T21:30:00Z", "Africa/Cairo"), { date: "2026-10-16", time: "00:30" });
   assert.deepEqual([formatMinutes(450), formatMinutes(-2850), formatMinutes(5)], ["7:30", "-47:30", "0:05"]);
+});
+
+test("hours typed by hand cannot end in the future (09:00–23:00 typed at 10:00 is refused)", () => {
+  const settings = DEFAULT_WORK_SETTINGS;
+  const now = zonedToUtc("2026-12-01", "10:00", settings.timeZone);
+  const entry = (from: string, to: string) => checkManualEntry({ memberId: "a", date: "2026-12-01", from, to }, { settings, sessions: [], now });
+  assert.equal(entry("09:00", "23:00").problem, "invalid");
+  assert.equal(entry("08:00", "09:30").problem, null);
 });
 
 test("month summary: expected vs worked, lateness, absence, leave, weekend work, today on its own", () => {

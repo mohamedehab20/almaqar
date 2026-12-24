@@ -1,12 +1,11 @@
 "use server";
 
-import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rowsOf, type Ctx } from "@/server/context";
 import { action } from "@/server/action";
 import { AppError } from "@/server/errors";
 import { withUser } from "@/server/session";
+import { assertCanAccess } from "./access";
 import { id } from "@/server/validation";
 
 /**
@@ -25,22 +24,6 @@ function storage() {
 }
 
 const safeName = (name: string) => name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-80);
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Same rule as the storage policies in 0002: members of the company, or the client's own portal users for its brief folder. */
-async function assertCanAccess(ctx: Ctx, path: string, write: boolean) {
-  const [companyId, folder, clientId] = path.split("/");
-  if (!uuid.test(companyId ?? "")) throw new AppError("not_found");
-  const [membership] = rowsOf<{ member: boolean }>(await ctx.tx.execute(sql`select private.is_member(${companyId}::uuid) as member`));
-  if (membership?.member) return;
-  if (folder === "briefs" && uuid.test(clientId ?? "")) {
-    const [portal] = rowsOf<{ ok: boolean }>(
-      await ctx.tx.execute(sql`select private.is_client_user(${clientId}::uuid) and private.client_company_id(${clientId}::uuid) = ${companyId}::uuid as ok`),
-    );
-    if (portal?.ok) return;
-  }
-  throw new AppError(write ? "forbidden" : "not_found");
-}
 
 /**
  * Uploads a file (FormData field "file") and returns its storage path and metadata.
@@ -59,7 +42,7 @@ export const uploadAttachment = action(
     if (input.folder === "briefs" && !input.clientId) throw new AppError("invalid");
     const dir = input.folder === "briefs" ? `${input.companyId}/briefs/${input.clientId}` : `${input.companyId}/${input.folder}`;
     const path = `${dir}/${crypto.randomUUID()}-${safeName(input.file.name)}`;
-    await withUser((ctx) => assertCanAccess(ctx, path, true));
+    await withUser((ctx) => assertCanAccess(ctx, path, "upload"));
 
     const { error } = await storage().upload(path, input.file, { contentType: input.file.type || undefined });
     if (error) throw new AppError("server_error", error.message);
@@ -80,7 +63,7 @@ export const createUploadTarget = action(
   }),
   async (input) => {
     const path = `${input.companyId}/${input.folder}/${crypto.randomUUID()}-${safeName(input.name)}`;
-    await withUser((ctx) => assertCanAccess(ctx, path, true));
+    await withUser((ctx) => assertCanAccess(ctx, path, "upload"));
     const { data, error } = await storage().createSignedUploadUrl(path);
     if (error || !data) throw new AppError("server_error", error?.message);
     return { path, signedUrl: data.signedUrl };
@@ -89,14 +72,14 @@ export const createUploadTarget = action(
 
 /** Short-lived link to open a stored file (only if the caller may read it). */
 export const getAttachmentUrl = action(z.object({ path: z.string().min(3).max(400) }), async ({ path }) => {
-  await withUser((ctx) => assertCanAccess(ctx, path, false));
+  await withUser((ctx) => assertCanAccess(ctx, path, "read"));
   const { data, error } = await storage().createSignedUrl(path, 60 * 10);
   if (error || !data) throw new AppError("not_found");
   return { url: data.signedUrl };
 });
 
 export const deleteAttachment = action(z.object({ path: z.string().min(3).max(400) }), async ({ path }) => {
-  await withUser((ctx) => assertCanAccess(ctx, path, true));
+  await withUser((ctx) => assertCanAccess(ctx, path, "delete"));
   const { error } = await storage().remove([path]);
   if (error) throw new AppError("server_error", error.message);
   return { deleted: true };

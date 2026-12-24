@@ -2,6 +2,25 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-24 — QA fixes, part 2: closed rooms, partial denies, files, leave in turn (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint` | Pass, 0 warnings. |
+| `npm run test:db` | 132 of 132 pass. New in `qa-guards.test.ts`: a room turned off closes its actions (HR and the company stay open); a deny for one department stops the leave policy while the other department still works; files follow their room (a contract without `clients.view`, `..` paths, another company, approval files only for the two people); two identical leave requests at once → one goes through. |
+| Browser | Not needed: the changes are server checks, and the demo doesn't call them. |
+
+The leave test runs on PGlite, which has one connection, so it checks the rule but not real parallel requests. On Postgres the advisory lock makes the second request wait for the first.
+
+## 2026-12-24 — QA fixes (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint` | Pass, 0 warnings. |
+| `npm run test:db` | 128 of 128 pass. New: `qa-guards.test.ts` (a client with invoices is not deleted; a step needs a member of the company; a waiting run keeps its steps and workflow; a member with a step stays), a hand entry ending in the future is refused, Back / Forward to another tab's page. |
+| Browser (`/c/demo`) | Tabs: HR, then marketing in a new tab, then Back → the HR tab is active and the marketing tab stays. Client portal (ar and en): deleting the client with invoices shows «مينفعش تمسح…». Tasks and meetings load. |
+| Console | No console errors. |
+
 ## 2026-12-24 — Frontend 4/5: designer text without props (local)
 
 | Check | Result |

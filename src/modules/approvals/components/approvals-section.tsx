@@ -13,7 +13,7 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { getAttachmentUrl } from "@/modules/files/actions";
 import { MAX_FILE_BYTES, uploadErrorText, uploadFiles } from "@/modules/files/upload";
-import { useTimeZone } from "@/lib/time-zone";
+import { useTimeZone, useToday } from "@/lib/time-zone";
 import { cancelApproval, decideApproval, requestApproval } from "../actions";
 import type { Approval, ApprovalFile, ApprovalKind, ApprovalsData, ApprovalStatus } from "../service";
 import { fieldClass } from "@/components/ui/input";
@@ -32,11 +32,19 @@ const size = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toF
 export function FileList({ files, onNotice }: { files: ApprovalFile[]; onNotice: (m: string) => void }) {
   const t = useTranslations("approvals");
   const tErr = useTranslations("errors");
+  // The window opens on the click itself (Safari blocks one opened after an await), then goes to a fresh link:
+  // the link in the page expires after 10 minutes, so it is only the fallback (the public demo has no server link)
   const open = async (f: ApprovalFile) => {
-    if (f.url) return window.open(f.url, "_blank", "noopener");
-    const res = await getAttachmentUrl({ path: f.path });
-    if (!res.ok) return onNotice(tErr(res.error));
-    window.open(res.data.url, "_blank", "noopener");
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
+    const res = await getAttachmentUrl({ path: f.path }).catch(() => null);
+    const url = res?.ok ? res.data.url : f.url;
+    if (!url) {
+      win?.close();
+      return onNotice(tErr(res && !res.ok ? res.error : "server_error"));
+    }
+    if (win) win.location.href = url;
+    else window.location.assign(url);
   };
   if (!files.length) return null;
   return (
@@ -85,6 +93,7 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
 
   const nameOf = (id: string) => state.members.find((m) => m.id === id)?.name[locale] ?? "—";
   const timeZone = useTimeZone();
+  const today = useToday();
   const fmt = useDateFormat({ day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
   const fmtDay = useDateFormat({ weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -184,7 +193,7 @@ export function ApprovalsSection({ data, companyId, onNotice }: { data: Approval
         <ul className="flex flex-col gap-3">
           {list.map((a) => {
             const forMe = a.approverId === state.meId && a.status === "pending";
-            const overdue = a.status === "pending" && a.dueOn && a.dueOn < new Date().toISOString().slice(0, 10);
+            const overdue = a.status === "pending" && a.dueOn && a.dueOn < today;
             return (
               <li key={a.id} className={cn("flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-ambient", forMe && "ring-2 ring-secondary-container")}>
                 <div className="flex flex-wrap items-start justify-between gap-3">

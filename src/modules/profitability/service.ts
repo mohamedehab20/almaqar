@@ -5,6 +5,8 @@ import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
+import { getCompanyTimeZone } from "@/modules/hours/service";
+import { localParts } from "@/modules/hours/calc";
 import {
   computeProfitability,
   DEFAULT_REVISION_MINUTES,
@@ -16,7 +18,9 @@ import {
 } from "./calc";
 
 const EMPTY = { ar: "", en: "" };
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today in the company's time zone (a day starts at local midnight, not UTC). */
+const todayIn = (timeZone: string) => localParts(new Date(), timeZone).date;
+const DAY = 86_400_000;
 
 /** Owner only (cost settings are the agency's own numbers). */
 async function requireOwner(ctx: Ctx, companyId: string) {
@@ -129,13 +133,19 @@ export async function createFreelancerPayment(ctx: Ctx, input: { clientId: strin
 /** Profitability of every client for the `count` months ending at `endMonth` (default: this month). */
 export async function getProfitabilityReport(ctx: Ctx, companyId: string, options: { endMonth?: Month; count?: number } = {}) {
   await requirePermission(ctx, companyId, "profitability.view");
-  const months = monthRange(options.endMonth ?? today().slice(0, 7), options.count ?? 6);
+  const timeZone = await getCompanyTimeZone(ctx, companyId);
+  const today = todayIn(timeZone);
+  const months = monthRange(options.endMonth ?? today.slice(0, 7), options.count ?? 6);
   const from = `${months[0]}-01`;
   const lastMonth = months[months.length - 1];
   const [y, m] = lastMonth.split("-").map(Number);
   const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
   // Payment delays look back six months before the first month shown
   const invoicesFrom = `${monthRange(months[0], 6)[0]}-01`;
+  // Instants a day wider than the months: each one is then placed on its local day
+  const fromAt = new Date(Date.parse(`${from}T00:00:00Z`) - DAY);
+  const toAt = new Date(Date.parse(`${to}T23:59:59Z`) + DAY);
+  const localDay = (at: Date) => localParts(at, timeZone).date;
 
   const [settings, clientRows, taskRows, meetingRows, invoiceRows, freelancerRows] = await Promise.all([
     getProfitabilitySettings(ctx, companyId),
@@ -148,20 +158,20 @@ export async function getProfitabilityReport(ctx: Ctx, companyId: string, option
           eq(tasks.companyId, companyId),
           isNotNull(tasks.clientId),
           eq(tasks.status, "done"),
-          gte(tasks.completedAt, new Date(`${from}T00:00:00Z`)),
-          lte(tasks.completedAt, new Date(`${to}T23:59:59Z`)),
+          gte(tasks.completedAt, fromAt),
+          lte(tasks.completedAt, toAt),
         ),
       ),
     ctx.tx
       .select()
       .from(meetings)
-      .where(and(eq(meetings.companyId, companyId), isNotNull(meetings.clientId), ne(meetings.status, "cancelled"), gte(meetings.startsAt, new Date(`${from}T00:00:00Z`)), lte(meetings.startsAt, new Date(`${to}T23:59:59Z`)))),
+      .where(and(eq(meetings.companyId, companyId), isNotNull(meetings.clientId), ne(meetings.status, "cancelled"), gte(meetings.startsAt, fromAt), lte(meetings.startsAt, toAt))),
     ctx.tx.select().from(invoices).where(and(eq(invoices.companyId, companyId), gte(invoices.period, invoicesFrom), lte(invoices.period, to))),
     ctx.tx.select().from(freelancerPayments).where(and(eq(freelancerPayments.companyId, companyId), gte(freelancerPayments.paidOn, from), lte(freelancerPayments.paidOn, to))),
   ]);
 
   return computeProfitability({
-    today: today(),
+    today,
     months,
     settings: settings.saved ? settings : null,
     clients: clientRows.map((c) => ({
@@ -176,9 +186,9 @@ export async function getProfitabilityReport(ctx: Ctx, companyId: string, option
       taskType: t.taskType,
       trackedMinutes: t.trackedMinutes,
       revisions: t.revisions,
-      completedOn: t.completedAt!.toISOString().slice(0, 10),
+      completedOn: localDay(t.completedAt!),
     })),
-    meetings: meetingRows.map((r) => ({ clientId: r.clientId!, on: r.startsAt.toISOString().slice(0, 10), minutes: r.durationMinutes })),
+    meetings: meetingRows.map((r) => ({ clientId: r.clientId!, on: localDay(r.startsAt), minutes: r.durationMinutes })),
     invoices: invoiceRows.map((i) => ({ clientId: i.clientId, period: i.period.slice(0, 7), amount: i.amount, dueOn: i.dueOn, paidOn: i.paidOn })),
     freelancers: freelancerRows.map((f) => ({ clientId: f.clientId, paidOn: f.paidOn, amount: f.amount })),
   });

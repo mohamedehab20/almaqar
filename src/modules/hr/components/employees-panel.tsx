@@ -199,7 +199,9 @@ export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRo
                           if (!window.confirm(t("removeConfirm", { name: text(m.name) }))) return;
                           startTransition(async () => {
                             const result = await removeMember({ companyId, memberId: m.id });
-                            setMessage(result.ok ? null : result.error === "forbidden" ? t("noPermission") : tErr(result.error));
+                            setMessage(
+                              result.ok ? null : result.error === "forbidden" ? t("noPermission") : result.error === "conflict" ? t("removeHasSteps") : tErr(result.error),
+                            );
                             router.refresh();
                           });
                         }}

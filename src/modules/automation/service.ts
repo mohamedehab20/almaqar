@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNotNull, sql, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, sql, sum } from "drizzle-orm";
 import { automationFlows, events, members, workflowRuns, workflows, type Localized, type WorkflowAttachment } from "@/db/schema";
 import type { Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
@@ -60,12 +60,35 @@ export async function listWorkflows(ctx: Ctx, companyId: string) {
 
 type StepInput = { title: Localized; assigneeId: string };
 
+/** Every step's assignee must be a member of this company (a step nobody can act on blocks its runs). */
+async function assertAssignees(ctx: Ctx, companyId: string, steps: { assigneeId: string }[]) {
+  const ids = [...new Set(steps.map((s) => s.assigneeId))];
+  if (!ids.length) return;
+  const rows = await ctx.tx.select({ id: members.id }).from(members).where(and(eq(members.companyId, companyId), inArray(members.id, ids)));
+  if (rows.length !== ids.length) throw new AppError("invalid");
+}
+
+/** Runs of this workflow still waiting on a step (they read the workflow's steps as they go). */
+async function hasOpenRuns(ctx: Ctx, workflowId: string) {
+  const [row] = await ctx.tx
+    .select({ id: workflowRuns.id })
+    .from(workflowRuns)
+    .where(and(eq(workflowRuns.workflowId, workflowId), inArray(workflowRuns.status, ["in_progress", "changes_requested"])))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** Same steps, in the same order, with the same assignees (titles may change). */
+const sameSteps = (a: { id?: string; assigneeId: string }[], b: { id: string; assigneeId: string }[]) =>
+  a.length === b.length && a.every((s, i) => s.id === b[i].id && s.assigneeId === b[i].assigneeId);
+
 export async function createWorkflow(
   ctx: Ctx,
   input: { companyId: string; name: Localized; steps: StepInput[]; attachments?: WorkflowAttachment[] },
 ) {
   await requirePermission(ctx, input.companyId, "workflows.manage");
   await assertWithinPlan(ctx, input.companyId, "workflows");
+  await assertAssignees(ctx, input.companyId, input.steps);
   const [row] = await ctx.tx
     .insert(workflows)
     .values({
@@ -90,11 +113,21 @@ export async function createWorkflowFromTemplate(ctx: Ctx, input: { companyId: s
   });
 }
 
+/**
+ * Renames, retitles steps or changes attachments at any time. Adding, removing, reordering or reassigning
+ * steps is refused (`conflict`) while a run still waits on this workflow: the run would point at another step.
+ */
 export async function updateWorkflow(
   ctx: Ctx,
   input: { workflowId: string; name?: Localized; steps?: (StepInput & { id?: string })[]; attachments?: WorkflowAttachment[] },
 ) {
-  await requirePermission(ctx, await companyOfRow(ctx, workflows, input.workflowId), "workflows.manage");
+  const [current] = await ctx.tx.select().from(workflows).where(eq(workflows.id, input.workflowId));
+  const workflow = found(current);
+  await requirePermission(ctx, workflow.companyId, "workflows.manage");
+  if (input.steps) {
+    await assertAssignees(ctx, workflow.companyId, input.steps);
+    if (!sameSteps(input.steps, workflow.steps) && (await hasOpenRuns(ctx, workflow.id))) throw new AppError("conflict");
+  }
   const [row] = await ctx.tx
     .update(workflows)
     .set({
@@ -107,8 +140,10 @@ export async function updateWorkflow(
   return toWorkflow(found(row));
 }
 
+/** Refused (`conflict`) while a run still waits on it: without its steps nobody could finish the run. */
 export async function deleteWorkflow(ctx: Ctx, input: { workflowId: string }) {
   await requirePermission(ctx, await companyOfRow(ctx, workflows, input.workflowId), "workflows.manage");
+  if (await hasOpenRuns(ctx, input.workflowId)) throw new AppError("conflict");
   const deleted = await ctx.tx.delete(workflows).where(eq(workflows.id, input.workflowId)).returning({ id: workflows.id });
   found(deleted[0]);
 }

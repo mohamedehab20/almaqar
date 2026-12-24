@@ -287,10 +287,24 @@ export async function getInviteTarget(ctx: Ctx, clientId: string) {
   return { email: client.contactEmail, code: client.inviteCode };
 }
 
-/** Removes the client with everything attached to it (briefs, portal users); its meetings stay in the schedule. */
+/**
+ * Removes the client with everything attached to it (briefs, portal users); its meetings stay in the schedule.
+ * Refused (`conflict`) while the client has invoices or freelancer payments: deleting would erase them from
+ * the profit figures of past months. Pause the client instead. Money rows are visible with profitability.view
+ * only (RLS), so deleting a client (not a visitor, follower or candidate) also needs it.
+ */
 export async function deletePortalClient(ctx: Ctx, input: { clientId: string }) {
-  const [current] = await ctx.tx.select({ companyId: clients.companyId }).from(clients).where(eq(clients.id, input.clientId));
-  await requirePermission(ctx, found(current).companyId, "clients.manage");
+  const [current] = await ctx.tx.select({ companyId: clients.companyId, kind: clients.kind }).from(clients).where(eq(clients.id, input.clientId));
+  const client = found(current);
+  await requirePermission(ctx, client.companyId, "clients.manage");
+  if (client.kind === "client") await requirePermission(ctx, client.companyId, "profitability.view");
+  const [money] = rowsOf<{ has: boolean }>(
+    await ctx.tx.execute(
+      sql`select exists(select 1 from public.invoices where client_id = ${input.clientId}::uuid)
+          or exists(select 1 from public.freelancer_payments where client_id = ${input.clientId}::uuid) as has`,
+    ),
+  );
+  if (money?.has) throw new AppError("conflict");
   await ctx.tx.update(meetings).set({ clientId: null }).where(eq(meetings.clientId, input.clientId));
   await ctx.tx.delete(clients).where(eq(clients.id, input.clientId));
 }

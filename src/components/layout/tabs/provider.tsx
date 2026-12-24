@@ -4,7 +4,7 @@ import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, u
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import type { RoomAccess } from "../app-sidebar";
-import { activate, activeTab, closeTab, follow, MAX_TABS, moveTab, openTab, restoreTabs, singleTab, type Tabs } from "./model";
+import { activate, activeTab, closeTab, follow, followHistory, MAX_TABS, moveTab, openTab, restoreTabs, singleTab, type Tabs } from "./model";
 
 type TabsApi = {
   tabs: Tabs;
@@ -22,19 +22,20 @@ const TabsContext = createContext<TabsApi | null>(null);
 /** The tabs of the company layout, or null outside it. */
 export const useTabs = () => useContext(TabsContext);
 
-const storageKey = (slug: string) => `almaqr-tabs:${slug}`;
+/** One key per company and person: two people signing in on one browser never get each other's tabs. */
+const storageKey = (slug: string, memberId = "guest") => `almaqr-tabs:${slug}:${memberId}`;
 
-function readSaved(slug: string): unknown {
+function readSaved(key: string): unknown {
   try {
-    return JSON.parse(localStorage.getItem(storageKey(slug)) ?? "null");
+    return JSON.parse(localStorage.getItem(key) ?? "null");
   } catch {
     return null;
   }
 }
 
-function writeSaved(slug: string, tabs: Tabs) {
+function writeSaved(key: string, tabs: Tabs) {
   try {
-    localStorage.setItem(storageKey(slug), JSON.stringify(tabs));
+    localStorage.setItem(key, JSON.stringify(tabs));
   } catch {
     // no storage (private window, blocked): the tabs last until the page closes
   }
@@ -55,7 +56,8 @@ function UrlWatcher({ onUrl }: { onUrl: (url: string) => void }) {
  * Holds the open tabs of one company. They follow the URL, so a sidebar click or a link moves the active tab;
  * they are kept per company in this browser and come back after a reload.
  */
-export function TabsProvider({ companySlug, access, children }: { companySlug: string; access: RoomAccess; children: React.ReactNode }) {
+export function TabsProvider({ companySlug, memberId, access, children }: { companySlug: string; memberId?: string; access: RoomAccess; children: React.ReactNode }) {
+  const key = storageKey(companySlug, memberId);
   const router = useRouter();
   const pathname = usePathname();
   // A fixed id for the first tab, so the server and the browser draw the same strip (new tabs get their own ids)
@@ -64,16 +66,29 @@ export function TabsProvider({ companySlug, access, children }: { companySlug: s
   const scrollOf = useRef(new Map<string, number>());
   const pendingScroll = useRef<{ id: string; top: number } | null>(null);
   const accessRef = useRef(access);
+  // The next URL change comes from the browser's Back / Forward
+  const fromHistory = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      fromHistory.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // The URL changed: on the first report bring back the saved tabs, then the active tab follows the page
   const onUrl = useCallback(
     (url: string) => {
-      const saved = restored.current ? null : restoreTabs(readSaved(companySlug), companySlug, accessRef.current);
+      const saved = restored.current ? null : restoreTabs(readSaved(key), companySlug, accessRef.current);
       restored.current = true;
       if (saved) {
         const open = saved.list.find((t) => t.url === url);
         setTabs(open ? activate(saved, open.id) : saved.list.length < MAX_TABS ? openTab(saved, url) : follow(saved, url));
+      } else if (fromHistory.current) {
+        // Back / Forward to another tab's page: that tab becomes active (not two tabs on one page)
+        setTabs((current) => followHistory(current, url));
       } else setTabs((current) => follow(current, url));
+      fromHistory.current = false;
       // Back on a tab: its scroll position once the page has drawn
       const pending = pendingScroll.current;
       if (pending) {
@@ -95,12 +110,12 @@ export function TabsProvider({ companySlug, access, children }: { companySlug: s
         setTimeout(restore, 50);
       }
     },
-    [companySlug],
+    [companySlug, key],
   );
 
   useEffect(() => {
-    if (restored.current) writeSaved(companySlug, tabs);
-  }, [companySlug, tabs]);
+    if (restored.current) writeSaved(key, tabs);
+  }, [key, tabs]);
 
   const rememberScroll = useCallback(() => {
     scrollOf.current.set(tabs.active, scroller()?.scrollTop ?? 0);

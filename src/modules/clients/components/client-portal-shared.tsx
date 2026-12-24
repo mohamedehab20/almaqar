@@ -6,8 +6,6 @@ import type { ClientInput, ClientStatus, PortalClient } from "@/modules/clients/
 
 export const featureIcon: Record<PortalFeature, LucideIcon> = { briefs: Send, invoices: Receipt, meetings: CalendarClock, files: FileText, operation: Workflow, application: UserSearch };
 
-export const today = () => new Date().toISOString().slice(0, 10);
-
 /** One value for who the person is: "room:<key>", "dept:<id>", "visitor", "operation", "candidate" or "" (a client not placed yet) */
 export type OwnerValue = string;
 

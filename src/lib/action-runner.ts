@@ -70,7 +70,8 @@ export function useActionRunner({ companyId, notify, errorText }: Options) {
     }
     return new Promise((resolve) => {
       startTransition(async () => {
-        const result = await step.save();
+        // The request itself can fail (offline, a deploy in between): show it like any server error
+        const result = await step.save().catch((): ActionResult<T> => ({ ok: false, error: "server_error" }));
         if (!result.ok) {
           fail(result.error);
           if (step.optimistic) router.refresh();

@@ -14,6 +14,43 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-24 — QA fixes: money, approval runs, time zones, tabs
+Bugs found by reading the code as QA. All of them are fixed in the code, with no database migration.
+
+**Data that could be lost or stuck:**
+- **Deleting a client with invoices or freelancer payments is refused** (`conflict`, «خلّي حالته متوقف بدل المسح»). The database deletes them with the client (`cascade`), which erased them from the profit figures of past months. Deleting a client also needs `profitability.view`, because without it RLS hides the invoices from the check.
+- **Approval workflows:**
+  - Every step's assignee must be a member of the company.
+  - While a run waits on a workflow, its steps cannot be added, removed, reordered or reassigned (titles can change), and the workflow cannot be deleted. Either one left the run with nobody allowed to act on it.
+  - A member who holds a step cannot be removed until the step goes to someone else.
+
+**Dates:**
+- "Today" follows the company's time zone, not UTC: cancelling approved leave, who is off, overdue tasks and approvals, new invoices, and the profit report (a task or meeting counts on its local day). Between midnight and 2–4 am, "today" used to still be yesterday.
+- Hours typed by hand cannot end in the future (09:00–23:00 typed at 10:00).
+
+**Screens:**
+- **Tabs:** the browser's Back / Forward to another tab's page activates that tab. Before, the active tab took that page, leaving two tabs on it.
+- **Saved tabs** are kept per person (`almaqr-tabs:<slug>:<memberId>`), not shared by everyone on one browser.
+- **A request that fails on the way** (offline, a deploy) shows the usual server error instead of the error page (`useActionRunner`).
+- **Approval attachments** open in Safari (the window opens on the click), always through a fresh link.
+- **Sign-up:** a second visit to `/api/auth/after-sign-in` creates no second company for someone who already owns one.
+
+Files: `clients/{service.ts,components/client-portal-view.tsx,client-parts.tsx,client-portal-shared.tsx}`, `automation/service.ts`, `company/service.ts`, `hr/components/employees-panel.tsx`, `leave/service.ts`, `profitability/service.ts`, `hours/calc.ts`, `lib/{time-zone.tsx,action-runner.ts}`, `components/layout/{app-shell.tsx,tabs/model.ts,tabs/provider.tsx}`, `operations/components/tasks-section.tsx`, `approvals/components/approvals-section.tsx`, `app/api/auth/after-sign-in/route.ts`, `c/[companySlug]/layout.tsx`, messages `clientsPortal.deleteHasMoney` and `hr.employees.removeHasSteps`, `tests/db/qa-guards.test.ts`.
+
+**Permissions and files (`server/permissions.ts`, `files/access.ts`):**
+- **A room turned off in «إدارة الأقسام» is closed on the server too:** every permission of that room answers no (`roomOfPermission`). HR and the company settings cannot be turned off. `operations.view`, tasks and profitability live in more than one room, so they don't follow one switch.
+- **A deny for one department stops company-wide actions** (the leave policy, the working day): they need the permission in every department. The department's own actions are unchanged.
+- **Files follow their room:**
+  - contracts: `clients.view`
+  - notes: `operations.view`
+  - workflow files: `automation.view`
+  - orders: `sales.view`
+  - briefs: `marketing.view` or `clients.view`, plus the client's own portal users
+  - approval files: only the requester, the approver and the owner
+
+  Paths with `..` are refused. The rule moved to `files/access.ts`, because every export of a "use server" file is a callable action.
+- **One person's leave is checked in turn** (`pg_advisory_xact_lock` per member, held until the transaction ends). Two requests sent at once cannot both pass the overlap and balance checks.
+
 ### 2026-12-24 — Frontend 4/5: the office designer reads its own text
 No visible change.
 

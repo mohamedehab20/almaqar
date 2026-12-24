@@ -15,6 +15,8 @@ type AppShellProps = {
   userName: string;
   /** A real signed-in session (not the public demo): shows the sign-out button */
   signedIn?: boolean;
+  /** The caller's member id: their tabs are kept apart from anyone else's in this browser (the demo: none) */
+  memberId?: string;
   /** Rooms the member may open (null: the demo, everything open) */
   access?: RoomAccess;
   /** The company's time zone for dates on screen (the demo: the default) */
@@ -23,11 +25,11 @@ type AppShellProps = {
 };
 
 /** Signed-in layout: dark sidebar on the start side (a drawer on small screens), top bar, page content. */
-export function AppShell({ companySlug, userName, signedIn = false, access = null, timeZone = DEFAULT_WORK_SETTINGS.timeZone, children }: AppShellProps) {
+export function AppShell({ companySlug, userName, signedIn = false, memberId, access = null, timeZone = DEFAULT_WORK_SETTINGS.timeZone, children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <TabsProvider companySlug={companySlug} access={access}>
+    <TabsProvider companySlug={companySlug} memberId={memberId} access={access}>
       <div className="flex h-dvh overflow-hidden bg-surface-container">
         <aside className="hidden w-72 shrink-0 lg:block">
           <AppSidebar companySlug={companySlug} access={access} />

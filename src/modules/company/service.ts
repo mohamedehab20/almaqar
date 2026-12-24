@@ -1,7 +1,7 @@
 import type { Ctx } from "@/server/context";
 import { requirePermission } from "@/server/permissions";
-import { and, asc, eq } from "drizzle-orm";
-import { companies, departments, members, roles, type Localized } from "@/db/schema";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { companies, departments, members, roles, workflows, type Localized } from "@/db/schema";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { assertWithinPlan } from "@/server/plans";
@@ -170,6 +170,13 @@ export async function removeMember(ctx: Ctx, input: { companyId: string; memberI
   found(target);
   if (target.role === "owner" || target.id === me.id) throw new AppError("forbidden");
   await requirePermission(ctx, input.companyId, "members.remove", target.departmentId);
+  // A step of an approval workflow waits on them: removing them would leave its runs with nobody to act
+  const [step] = await ctx.tx
+    .select({ id: workflows.id })
+    .from(workflows)
+    .where(and(eq(workflows.companyId, input.companyId), sql`${workflows.steps} @> ${JSON.stringify([{ assigneeId: target.id }])}::jsonb`))
+    .limit(1);
+  if (step) throw new AppError("conflict");
   await ctx.tx.delete(members).where(eq(members.id, input.memberId));
   await emitEvent(ctx, input.companyId, { type: "member.removed", payload: { memberId: input.memberId } });
 }

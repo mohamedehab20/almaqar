@@ -4,6 +4,20 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-24 — Refuse what would lose data, instead of changing the database
+Deleting a client with money, changing or deleting a workflow that a run waits on, and removing a member who holds a step are refused with `conflict` and a message that says what to do instead.
+- **Rejected for now: migrations.** These would be `restrict` on the invoice foreign keys, and runs that keep a copy of their workflow's steps. Both change the production database, which needs the product owner's approval. The service checks give the same protection today, and the migrations can come later without changing the screens.
+- **Retitling steps stays allowed** during a run: it changes no one's turn.
+
+### 2026-12-24 — Closed rooms and partial denies are enforced in `hasPermission`, in TypeScript
+One query checks the permission, the room's switch, and (for a company-wide action) any partial deny. Every service already calls `hasPermission` / `requirePermission`, so one change covers them all.
+- **Rejected for now: changing `private.has_permission` in SQL.** It would also cover RLS, but it is a production migration and needs approval. Can move there later, with the same rules.
+- **Which room an action follows** is `roomOfPermission`. A permission used by more than one room follows none (`operations.view` also opens meetings).
+- **Leave in turn with an advisory lock, not a constraint:** an exclusion constraint on dates would need a migration, and it could not check the balance anyway.
+
+### 2026-12-24 — "Today" is the company's day
+Every "today" (leave, overdue, invoices, the profit report) is the date in the company's time zone (`localParts`, and `useToday()` on screens). That is the same zone the hours page and every date on screen already use.
+
 ### 2026-12-22 — Our own small Dialog, not a UI library
 Ten dialogs each built the same wrapper, and the accessibility rules drifted between them: one stole focus on every render, and the candidate panel had no Esc. Now one `<Dialog>` of about 60 lines holds those rules.
 - **Rejected: Radix / Headless UI.** A new dependency, and a styling layer next to Tailwind, for what the app uses today (no nested dialogs, no portals needed).

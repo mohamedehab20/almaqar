@@ -46,6 +46,15 @@ export function follow(tabs: Tabs, url: string): Tabs {
   return { ...tabs, list: tabs.list.map((t) => (t.id === current.id ? { ...t, url } : t)) };
 }
 
+/**
+ * The browser's Back / Forward changed the page. If another tab already shows that page, it becomes active
+ * (the history went back to it); otherwise the active tab follows, as for any navigation.
+ */
+export function followHistory(tabs: Tabs, url: string): Tabs {
+  const other = tabs.list.find((t) => t.url === url && t.id !== tabs.active);
+  return other ? activate(tabs, other.id) : follow(tabs, url);
+}
+
 /** Drags the tab at `from` to the place `to`. */
 export function moveTab(tabs: Tabs, from: number, to: number): Tabs {
   if (from === to || from < 0 || to < 0 || from >= tabs.list.length || to >= tabs.list.length) return tabs;

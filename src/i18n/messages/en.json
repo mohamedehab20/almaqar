@@ -729,6 +729,7 @@
       "noDepartment": "—",
       "remove": "Remove",
       "removeConfirm": "Remove {name} from the company?",
+      "removeHasSteps": "This employee is assigned a step of an approval workflow in Automation. Give the step to someone else first, then remove them.",
       "invite": "Add an employee",
       "name": "Name",
       "namePlaceholder": "e.g. Karim Adel",
@@ -2152,6 +2153,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "deleteConfirm": "Delete {name} from the client portal? Its meetings stay in the Schedule.",
+    "deleteHasMoney": "{name} has invoices or payments, so it can't be deleted: that would remove them from the profit figures. Set it to Paused instead.",
     "empty": "No clients here.",
     "form": {
       "newTitle": "New client or visitor",

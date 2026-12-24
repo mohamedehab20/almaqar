@@ -1,4 +1,4 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { leaveBalances, leaveRequests, leaveSettings, members } from "@/db/schema";
 import type { Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
@@ -6,6 +6,8 @@ import { found, requireMember } from "@/server/membership";
 import { departmentOf, getMyPermissions, hasPermission, requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
 import { listDepartments, listMembers } from "@/modules/company/service";
+import { getCompanyTimeZone } from "@/modules/hours/service";
+import { localParts } from "@/modules/hours/calc";
 import {
   checkRequest,
   DEFAULT_WEEKEND,
@@ -18,7 +20,8 @@ import {
   type LeaveType,
 } from "./calc";
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today in the company's time zone (a day starts at local midnight, not UTC). */
+const today = async (ctx: Ctx, companyId: string) => localParts(new Date(), await getCompanyTimeZone(ctx, companyId)).date;
 
 type RequestRow = typeof leaveRequests.$inferSelect;
 
@@ -44,6 +47,14 @@ async function loadSettings(ctx: Ctx, companyId: string): Promise<LeaveSettings>
   return { allowances: readAllowances(row?.allowances), weekendDays: row?.weekendDays ?? DEFAULT_WEEKEND };
 }
 
+/**
+ * One person's leave is checked and changed one request at a time: two requests sent at the same moment would
+ * both pass the overlap and balance checks. Held until the transaction ends.
+ */
+async function lockMemberLeave(ctx: Ctx, memberId: string) {
+  await ctx.tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"leave:" + memberId}))`);
+}
+
 /** Everything one person's balance depends on (their requests and per-year allowances). */
 async function memberLeave(ctx: Ctx, companyId: string, memberId: string) {
   const [settings, requests, overrides] = await Promise.all([
@@ -67,7 +78,7 @@ async function memberLeave(ctx: Ctx, companyId: string, memberId: string) {
  */
 export async function getLeaveData(ctx: Ctx, companyId: string) {
   const me = await requireMember(ctx, companyId);
-  const now = today();
+  const now = await today(ctx, companyId);
   const year = Number(now.slice(0, 4));
   const since = `${year - 1}-01-01`;
   const [mine, canSettings, settings, allMembers, departments, requests, overrides] = await Promise.all([
@@ -106,6 +117,7 @@ export type LeaveData = Awaited<ReturnType<typeof getLeaveData>>;
 /** Any member, for themselves. Working days are counted here; overlaps and an exhausted balance are refused. */
 export async function requestLeave(ctx: Ctx, input: { companyId: string; type: LeaveType; startsOn: string; endsOn: string; reason?: string | null }) {
   const me = await requireMember(ctx, input.companyId);
+  await lockMemberLeave(ctx, me.id);
   const data = await memberLeave(ctx, input.companyId, me.id);
   const problem = checkRequest({ memberId: me.id, type: input.type, startsOn: input.startsOn, endsOn: input.endsOn }, data);
   if (problem) throw new AppError(problem);
@@ -134,7 +146,7 @@ export async function cancelLeave(ctx: Ctx, input: { requestId: string }) {
   const request = found(current);
   const me = await requireMember(ctx, request.companyId);
   if (request.memberId !== me.id) throw new AppError("forbidden");
-  const cancellable = request.status === "pending" || (request.status === "approved" && request.startsOn > today());
+  const cancellable = request.status === "pending" || (request.status === "approved" && request.startsOn > (await today(ctx, request.companyId)));
   if (!cancellable) throw new AppError("invalid");
   const [row] = await ctx.tx.update(leaveRequests).set({ status: "cancelled" }).where(eq(leaveRequests.id, request.id)).returning();
   await emitEvent(ctx, request.companyId, { type: "leave.cancelled", payload: { requestId: row.id, employeeId: me.id } });
@@ -155,6 +167,7 @@ export async function decideLeave(ctx: Ctx, input: { requestId: string; decision
   if (request.memberId === me.id && me.role !== "owner") throw new AppError("forbidden");
   if (request.status !== "pending") throw new AppError("invalid");
   if (input.decision === "approved") {
+    await lockMemberLeave(ctx, request.memberId);
     const data = await memberLeave(ctx, request.companyId, request.memberId);
     const problem = checkRequest(request, data, request.id);
     if (problem) throw new AppError(problem);

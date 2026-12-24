@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type PortalFeature } from "@/modules/clients/access";
 import type { ClientInvoice, ClientMeeting, PortalClient } from "@/modules/clients/service";
-import { featureIcon, today } from "./client-portal-shared";
+import { useToday } from "@/lib/time-zone";
+import { featureIcon } from "./client-portal-shared";
 import { fieldClass } from "@/components/ui/input";
 
 export function FilterChip({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
@@ -62,7 +63,7 @@ export function InvoicesBox({ invoices, pending, onAdd, onPaid }: { invoices: Cl
   const [adding, setAdding] = useState(false);
   const [amount, setAmount] = useState("");
   const [dueOn, setDueOn] = useState("");
-  const now = today();
+  const now = useToday();
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface-container-low p-3 text-sm">
       <div className="flex items-center justify-between gap-2">

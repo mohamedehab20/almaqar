@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useActionRunner } from "@/lib/action-runner";
 import { useServerState } from "@/lib/hooks";
+import { useToday } from "@/lib/time-zone";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
 
@@ -45,7 +46,7 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
   const locale = useLocale() as "ar" | "en";
   const Forward = locale === "ar" ? ArrowLeft : ArrowRight;
   const Backward = locale === "ar" ? ArrowRight : ArrowLeft;
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const today = useToday();
   const [tasks, setTasks] = useServerState<Task[]>(board.tasks);
   const { run, pending } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
   const { meId, members, operations } = board;

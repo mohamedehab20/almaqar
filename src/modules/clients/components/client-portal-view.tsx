@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { createInvoice, markInvoicePaid } from "@/modules/profitability/actions";
-import { useTimeZone } from "@/lib/time-zone";
+import { useTimeZone, useToday } from "@/lib/time-zone";
 import { normalizePhone } from "@/lib/phone";
 import { bookClientMeeting, createPortalClient, deletePortalClient, regenerateInviteCode, sendPortalInviteEmail, updatePortalClient } from "../actions";
 import type { ClientInput, ClientInvoice, ClientPortalData, PortalClient } from "../service";
 import { ClientForm, MeetingForm } from "./client-form";
 import { FilterChip, MeetingLine, AccessChips, InvoicesBox, PortalCode } from "./client-parts";
-import { today, OwnerValue, ownerOf, kindOf, ownerInput, statusStyle, ownerStyle, Draft } from "./client-portal-shared";
+import { OwnerValue, ownerOf, kindOf, ownerInput, statusStyle, ownerStyle, Draft } from "./client-portal-shared";
 import { Notice } from "@/components/ui/notice";
 
 /**
@@ -38,6 +38,7 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
     v === "visitor" || v === "operation" || v === "candidate" ? t(`owner.${v}`) : v.startsWith("room:") ? tNav(v.slice(5)) : v.startsWith("dept:") ? (state.departments.find((d) => d.id === v.slice(5))?.name[locale] ?? "—") : t("owner.none");
   const memberName = (id: string | null) => (id ? state.members.find((m) => m.id === id)?.name[locale] : undefined);
   const timeZone = useTimeZone();
+  const today = useToday();
   const fmt = useDateFormat({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
 
   const runner = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
@@ -75,11 +76,16 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
 
   const remove = (c: PortalClient) => {
     if (!window.confirm(t("deleteConfirm", { name: c.name }))) return;
-    run(
-      () => setState((s) => ({ ...s, clients: s.clients.filter((x) => x.id !== c.id), meetings: s.meetings.filter((m) => m.clientId !== c.id) })),
-      () => deletePortalClient({ clientId: c.id }),
-      t("notices.deleted", { name: c.name }),
-    );
+    runner.run({
+      save: () => deletePortalClient({ clientId: c.id }),
+      demo: () => {
+        if (state.invoices.some((i) => i.clientId === c.id)) return { error: "conflict" };
+        setState((s) => ({ ...s, clients: s.clients.filter((x) => x.id !== c.id), meetings: s.meetings.filter((m) => m.clientId !== c.id) }));
+        return null;
+      },
+      errors: { conflict: t("deleteHasMoney", { name: c.name }) },
+      success: t("notices.deleted", { name: c.name }),
+    });
   };
 
   const book = (c: PortalClient, startsAt: string, durationMinutes: number, location: string, title: string) =>
@@ -96,7 +102,7 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
 
   // ---------- Invoices (profitability.view): shown to the client when «الفواتير» is allowed ----------
   const addInvoice = (c: PortalClient, amount: number, dueOn: string) => {
-    const issuedOn = today();
+    const issuedOn = today;
     run(
       () =>
         setState((s) => ({
@@ -109,8 +115,8 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
   };
   const markPaid = (inv: ClientInvoice) =>
     run(
-      () => setState((s) => ({ ...s, invoices: s.invoices.map((i) => (i.id === inv.id ? { ...i, paidOn: today() } : i)) })),
-      () => markInvoicePaid({ invoiceId: inv.id, paidOn: today() }),
+      () => setState((s) => ({ ...s, invoices: s.invoices.map((i) => (i.id === inv.id ? { ...i, paidOn: today } : i)) })),
+      () => markInvoicePaid({ invoiceId: inv.id, paidOn: today }),
       t("invoices.paidNotice"),
     );
 

@@ -191,7 +191,7 @@ export function summarizeMonth(
 }
 
 /**
- * Why hours typed by hand cannot be saved, or null: the end must follow the start, it cannot start in the future,
+ * Why hours typed by hand cannot be saved, or null: the end must follow the start, neither may be in the future,
  * and it cannot overlap the person's other hours. Returns the instants to store.
  */
 export function checkManualEntry(
@@ -201,7 +201,8 @@ export function checkManualEntry(
   if (toMinutes(input.to) <= toMinutes(input.from)) return { problem: "invalid" };
   const startedAt = zonedToUtc(input.date, input.from, data.settings.timeZone);
   const endedAt = zonedToUtc(input.date, input.to, data.settings.timeZone);
-  if (startedAt > data.now) return { problem: "invalid" };
+  // Neither end in the future: hours not worked yet cannot be typed in
+  if (startedAt > data.now || endedAt > data.now) return { problem: "invalid" };
   const clash = data.sessions.some((s) => s.memberId === input.memberId && s.startedAt < endedAt && (s.endedAt ?? data.now) > startedAt);
   return clash ? { problem: "overlap" } : { problem: null, startedAt, endedAt };
 }
