@@ -14,6 +14,13 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-24 — Frontend 4/5: the office designer reads its own text
+No visible change.
+
+Each designer component now calls `useDesignerText()` (`office-designer/components/i18n.ts`) for `t` and `lang`, the way the rest of the app calls `useTranslations`. Before, the top component read them and passed them down to 13 components. About 20 `t={t}` / `lang={lang}` props are gone.
+
+Files: `office-designer/components/{i18n,office-designer,floor-plan-editor,catalog,item-card,item-detail,upload-dialog}.ts(x)`, `plan/{context-menu,draw-panel,furniture-library,inspector,plan-bars,shapes,top-bar}.tsx`.
+
 ### 2026-12-23 — Frontend 3/5: the schedule and the briefs follow the usual state patterns
 No visible change.
 

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Shape2D, ShapeKind } from "@/modules/office-designer/data/types";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 import { dist, type Pt } from "./geometry";
 import { roundTo } from "@/lib/utils";
 
@@ -221,7 +221,8 @@ export function ShapePreview({ kind, a, b, zoom }: { kind: ShapeKind; a: Pt; b: 
 }
 
 /** Properties of the selected shape. */
-export function ShapeInspector({ s, t, change, remove }: { s: Shape2D; t: Strings; change: (next: (s: Shape2D) => Shape2D) => void; remove: () => void }) {
+export function ShapeInspector({ s, change, remove }: { s: Shape2D; change: (next: (s: Shape2D) => Shape2D) => void; remove: () => void }) {
+  const { t } = useDesignerText();
   const num = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(v) || lo));
   const length = dist({ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 });
   return (

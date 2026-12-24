@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useEscape } from "@/lib/hooks";
 import { dataUrlToBlob, fileToImage, newCustomId, uploadCustomItem } from "@/modules/office-designer/data/custom";
 import { CATEGORIES, type Category, type FurnitureItem } from "@/modules/office-designer/data/types";
-import type { Strings } from "./i18n";
+import { useDesignerText } from "./i18n";
 
 type Draft = { key: string; url: string; name: string; category: Category; width: number; depth: number; height: number };
 
@@ -13,7 +13,8 @@ type Draft = { key: string; url: string; name: string; category: Category; width
  * Upload one or more top-view images and give each its name, category and real size. The pieces are added to
  * the library on the app's server and behave like catalog items. `onAdded` gets the new pieces.
  */
-export function UploadDialog({ t, onClose, onAdded }: { t: Strings; onClose: () => void; onAdded: (items: FurnitureItem[]) => void }) {
+export function UploadDialog({ onClose, onAdded }: { onClose: () => void; onAdded: (items: FurnitureItem[]) => void }) {
+  const { t } = useDesignerText();
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

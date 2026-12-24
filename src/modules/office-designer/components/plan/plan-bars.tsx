@@ -1,11 +1,10 @@
 import type { Dispatch, SetStateAction } from "react";
 import { emptyRoom, sampleOffice } from "@/modules/office-designer/data/presets";
 import type { Layout } from "@/modules/office-designer/data/types";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 
 /** Above the plan: presets, size, zoom, clearance zones and shadows. */
 export function PlanToolbar({
-  t,
   loadPreset,
   W,
   L,
@@ -17,7 +16,6 @@ export function PlanToolbar({
   shadow,
   setShadow,
 }: {
-  t: Strings;
   loadPreset: (layout: Layout) => void;
   W: number;
   L: number;
@@ -29,6 +27,7 @@ export function PlanToolbar({
   shadow: boolean;
   setShadow: (v: boolean) => void;
 }) {
+  const { t } = useDesignerText();
   return (
     <div className="toolbar wrap">
       <button type="button" className="btn btn-ghost" onClick={() => loadPreset(sampleOffice())}>
@@ -69,7 +68,8 @@ export function PlanToolbar({
 }
 
 /** Under the plan: portrait or landscape, and quarter turns. */
-export function PlanOrientation({ t, portrait, turnPlan, W, L }: { t: Strings; portrait: boolean; turnPlan: (cw: boolean) => void; W: number; L: number }) {
+export function PlanOrientation({ portrait, turnPlan, W, L }: { portrait: boolean; turnPlan: (cw: boolean) => void; W: number; L: number }) {
+  const { t } = useDesignerText();
   return (
     <div className="plan-orient">
       <span className="muted small">{t.orientation}</span>
@@ -101,7 +101,8 @@ export function PlanOrientation({ t, portrait, turnPlan, W, L }: { t: Strings; p
 }
 
 /** How many pieces, the floor they take, and how many overlap. */
-export function PlanStatus({ t, count, usedM2, W, L, overlaps }: { t: Strings; count: number; usedM2: number; W: number; L: number; overlaps: number }) {
+export function PlanStatus({ count, usedM2, W, L, overlaps }: { count: number; usedM2: number; W: number; L: number; overlaps: number }) {
+  const { t } = useDesignerText();
   return (
     <div className="statusbar">
       <span>

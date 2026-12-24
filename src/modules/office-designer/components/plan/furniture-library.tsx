@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 import { ITEMS } from "@/modules/office-designer/data/items";
 import { CATEGORIES, type Category, type FurnitureItem } from "@/modules/office-designer/data/types";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 import { TopViewIcon } from "../top-view-icon";
 import type { PlacedItem } from "./layout-model";
 
 /** The furniture library on the left: search, categories with how many are in the plan, drag or click to add. */
 export function FurnitureLibrary({
-  t,
   name,
   custom,
   placedItems,
@@ -22,7 +21,6 @@ export function FurnitureLibrary({
   L,
   dropUpload,
 }: {
-  t: Strings;
   name: (item: FurnitureItem) => string;
   custom: FurnitureItem[];
   placedItems: PlacedItem[];
@@ -37,6 +35,7 @@ export function FurnitureLibrary({
   L: number;
   dropUpload: (id: string) => void;
 }) {
+  const { t } = useDesignerText();
   /** How many of each piece, and of each category, are in the plan. */
   const placedCount = useMemo(() => {
     const byItem = new Map<string, number>();

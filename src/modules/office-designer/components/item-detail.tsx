@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import type { FurnitureItem } from "@/modules/office-designer/data/types";
-import type { Lang, Strings } from "./i18n";
+import { useDesignerText } from "./i18n";
 import { TopViewIcon } from "./top-view-icon";
 
 /** Every field of an item, a large drawing, and «Copy JSON» (the item exactly as in data/items.ts). */
-export function ItemDetail({ item, lang, t, shadow, onClose }: { item: FurnitureItem; lang: Lang; t: Strings; shadow: boolean; onClose: () => void }) {
+export function ItemDetail({ item, shadow, onClose }: { item: FurnitureItem; shadow: boolean; onClose: () => void }) {
+  const { t, lang } = useDesignerText();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {

@@ -1,10 +1,9 @@
 import type { FurnitureItem } from "@/modules/office-designer/data/types";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 import { SCALE_MAX, SCALE_MIN, type PlacedItem } from "./layout-model";
 
 /** The right-click menu on a piece: size, mirror, copy, rotate, remove. */
 export function ContextMenu({
-  t,
   menu,
   menuOf,
   setMenu,
@@ -15,7 +14,6 @@ export function ContextMenu({
   rotate,
   remove,
 }: {
-  t: Strings;
   menu: { uid: string; x: number; y: number };
   menuOf: PlacedItem;
   setMenu: (menu: null) => void;
@@ -26,6 +24,7 @@ export function ContextMenu({
   rotate: (id: string) => void;
   remove: (id: string) => void;
 }) {
+  const { t } = useDesignerText();
   return (
     <>
       <div className="ctx-backdrop" onPointerDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))} />

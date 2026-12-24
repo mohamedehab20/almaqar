@@ -1,7 +1,7 @@
 "use client";
 
 import type { OpeningKind, ShapeKind } from "@/modules/office-designer/data/types";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 import { DOOR_KINDS, openingShapes, WINDOW_KINDS } from "./geometry";
 
 export type Tool = "select" | "wall" | "glass" | "room" | "column" | "roundColumn" | OpeningKind | ShapeKind;
@@ -69,7 +69,8 @@ function ToolIcon({ tool }: { tool: Tool }) {
  * The "Draw Floor Plan" panel: pick a drawing tool (walls, rooms), or a door, window or column and either
  * click it onto the plan or drag it there.
  */
-export function DrawPanel({ t, tool, setTool }: { t: Strings; tool: Tool; setTool: (t: Tool) => void }) {
+export function DrawPanel({ tool, setTool }: { tool: Tool; setTool: (t: Tool) => void }) {
+  const { t } = useDesignerText();
   const label: Record<Tool, string> = {
     select: t.selectTool,
     wall: t.wallTool,

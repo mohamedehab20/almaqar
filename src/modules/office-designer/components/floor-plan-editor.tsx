@@ -6,7 +6,7 @@ import { itemById } from "@/modules/office-designer/data/items";
 import { emptyRoom } from "@/modules/office-designer/data/presets";
 import type { Category, Column, FurnitureItem, Layout, Opening, OpeningKind, Placed, Shape2D, Wall } from "@/modules/office-designer/data/types";
 import { clamp } from "@/lib/utils";
-import type { Lang, Strings } from "./i18n";
+import { useDesignerText } from "./i18n";
 import { Catalog } from "./catalog";
 import { DrawPanel, DROPPABLE, type Tool } from "./plan/draw-panel";
 import { rotateLayout, rotatePlaced } from "./plan/rotate";
@@ -33,7 +33,8 @@ export type { DesignStore };
  * Left: "Draw Floor Plan" (walls, rooms, doors, windows, columns) or "Furniture Plan" (the furniture library).
  * Right: the properties of whatever is selected. Furniture: drag, R rotates, M mirrors, right-click for more.
  */
-export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t: Strings; shadow: boolean; setShadow: (v: boolean) => void; store: DesignStore }) {
+export function FloorPlan({ shadow, setShadow, store }: { shadow: boolean; setShadow: (v: boolean) => void; store: DesignStore }) {
+  const { t, lang } = useDesignerText();
   const { layout, setLayout, loaded, access, message, setMessage, savedFlash, persist, record, commit, canUndo, canRedo, ...history } = usePlanDocument(store, t);
   const [zoom, setZoom] = useState(0.62); // screen px per cm
   const [showClearance, setShowClearance] = useState(false);
@@ -492,7 +493,7 @@ export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t
   return (
     <div className="plan">
       <TopBar
-        t={t}
+       
         save={save}
         savedFlash={savedFlash}
         undo={undo}
@@ -513,7 +514,7 @@ export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t
 
       {panel === "catalog" ? (
         <div className="plan-catalog">
-          <Catalog lang={lang} t={t} shadow={shadow} setShadow={setShadow} onUpload={access.uploads && access.canEdit ? () => setUploading(true) : undefined} />
+          <Catalog shadow={shadow} setShadow={setShadow} onUpload={access.uploads && access.canEdit ? () => setUploading(true) : undefined} />
         </div>
       ) : (
         <>
@@ -524,11 +525,11 @@ export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t
                 <div className="library-head">
                   <h3>{t.drawPlan}</h3>
                 </div>
-                <DrawPanel t={t} tool={tool} setTool={changeTool} />
+                <DrawPanel tool={tool} setTool={changeTool} />
               </>
             ) : (
               <FurnitureLibrary
-                t={t}
+               
                 name={name}
                 custom={custom}
                 placedItems={placedItems}
@@ -549,7 +550,7 @@ export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t
           {/* ---------- The plan ---------- */}
           <div className="plan-main">
             <PlanToolbar
-              t={t}
+             
               loadPreset={loadPreset}
               W={W}
               L={L}
@@ -570,11 +571,11 @@ export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t
               {...{ onItemDown, onWallDown, onEndDown, onOpeningDown, onColumnDown, onShapeDown }}
             />
 
-            <PlanOrientation t={t} portrait={portrait} turnPlan={turnPlan} W={W} L={L} />
+            <PlanOrientation portrait={portrait} turnPlan={turnPlan} W={W} L={L} />
 
-            {menu && menuOf && <ContextMenu t={t} menu={menu} menuOf={menuOf} setMenu={setMenu} name={name} setScale={setScale} mirror={mirror} duplicate={duplicate} rotate={rotate} remove={remove} />}
+            {menu && menuOf && <ContextMenu menu={menu} menuOf={menuOf} setMenu={setMenu} name={name} setScale={setScale} mirror={mirror} duplicate={duplicate} rotate={rotate} remove={remove} />}
 
-            <PlanStatus t={t} count={layout.placed.length} usedM2={usedM2} W={W} L={L} overlaps={conflicts.size} />
+            <PlanStatus count={layout.placed.length} usedM2={usedM2} W={W} L={L} overlaps={conflicts.size} />
             {message && <p className="danger small">{message}</p>}
           </div>
 
@@ -585,7 +586,7 @@ export function FloorPlan({ lang, t, shadow, setShadow, store }: { lang: Lang; t
         </>
       )}
 
-      {uploading && <UploadDialog t={t} onClose={() => setUploading(false)} onAdded={() => (setCategory("all"), setQuery(""))} />}
+      {uploading && <UploadDialog onClose={() => setUploading(false)} onAdded={() => (setCategory("all"), setQuery(""))} />}
     </div>
   );
 }

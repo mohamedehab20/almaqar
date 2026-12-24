@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-24 — Frontend 4/5: designer text without props (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint` | Pass, 0 warnings. |
+| `npm run test:db` | 123 of 123 pass. |
+| Designer in the browser (ar and en) | Each part shows its text: the top bar, the draw panel and its tools, the status bar and orientation, the inspector (empty and with a piece), the context menu, the furniture library, the catalog. |
+| Console | No console errors. |
+
 ## 2026-12-23 — Frontend 3/5: schedule and briefs state (local)
 
 | Check | Result |

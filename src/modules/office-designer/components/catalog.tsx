@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useCustomItems } from "@/modules/office-designer/data/custom";
 import { ITEMS } from "@/modules/office-designer/data/items";
 import { CATEGORIES, type Category } from "@/modules/office-designer/data/types";
-import type { Lang, Strings } from "./i18n";
+import { useDesignerText } from "./i18n";
 import { ItemCard } from "./item-card";
 import { ItemDetail } from "./item-detail";
 
@@ -12,7 +12,8 @@ import { ItemDetail } from "./item-detail";
  * Grid of items with search (Arabic name, English name, tags), category chips and a detail panel.
  * `onUpload` (when the viewer may add furniture) shows the "Upload furniture" button.
  */
-export function Catalog({ lang, t, shadow, setShadow, onUpload }: { lang: Lang; t: Strings; shadow: boolean; setShadow: (v: boolean) => void; onUpload?: () => void }) {
+export function Catalog({ shadow, setShadow, onUpload }: { shadow: boolean; setShadow: (v: boolean) => void; onUpload?: () => void }) {
+  const { t } = useDesignerText();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -57,12 +58,12 @@ export function Catalog({ lang, t, shadow, setShadow, onUpload }: { lang: Lang; 
         ) : (
           <div className="grid">
             {visible.map((item) => (
-              <ItemCard key={item.id} item={item} lang={lang} shadow={shadow} active={item.id === openId} onOpen={() => setOpenId(item.id)} />
+              <ItemCard key={item.id} item={item} shadow={shadow} active={item.id === openId} onOpen={() => setOpenId(item.id)} />
             ))}
           </div>
         )}
       </div>
-      {open && <ItemDetail item={open} lang={lang} t={t} shadow={shadow} onClose={() => setOpenId(null)} />}
+      {open && <ItemDetail item={open} shadow={shadow} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

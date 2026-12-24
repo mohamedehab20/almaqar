@@ -1,9 +1,10 @@
 import type { FurnitureItem } from "@/modules/office-designer/data/types";
-import type { Lang } from "./i18n";
+import { useDesignerText } from "./i18n";
 import { TopViewIcon } from "./top-view-icon";
 
 /** One catalog card: the drawing, the name, and W × D × H. */
-export function ItemCard({ item, lang, shadow, active, onOpen }: { item: FurnitureItem; lang: Lang; shadow: boolean; active: boolean; onOpen: () => void }) {
+export function ItemCard({ item, shadow, active, onOpen }: { item: FurnitureItem; shadow: boolean; active: boolean; onOpen: () => void }) {
+  const { lang } = useDesignerText();
   return (
     <button type="button" className={`card${active ? " card-active" : ""}`} onClick={onOpen}>
       <div className="card-art">

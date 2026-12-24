@@ -1,6 +1,6 @@
 import type { Column, FloorZone, FurnitureItem, Layout, Opening, Shape2D, Wall } from "@/modules/office-designer/data/types";
 import { clamp } from "@/lib/utils";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 import { TopViewIcon } from "../top-view-icon";
 import { DOOR_KINDS, WINDOW_KINDS, wallLength } from "./geometry";
 import { FLOOR_KINDS, floorsOf, sized, type Pick, type PlacedItem } from "./layout-model";
@@ -8,7 +8,6 @@ import { ShapeInspector } from "./shapes";
 
 /** The right panel: the properties of whatever is selected (a wall, a door or window, a floor, a column, a shape, a piece). */
 export function Inspector({
-  t,
   pick,
   pickedWall,
   pickedOpening,
@@ -29,7 +28,6 @@ export function Inspector({
   duplicate,
   remove,
 }: {
-  t: Strings;
   pick: Pick;
   pickedWall: Wall | null;
   pickedOpening: Opening | null;
@@ -50,6 +48,7 @@ export function Inspector({
   duplicate: (id: string) => void;
   remove: (id: string) => void;
 }) {
+  const { t } = useDesignerText();
   return (
     <aside className="plan-inspector">
       {pickedWall && pick?.kind === "wall" ? (
@@ -180,7 +179,7 @@ export function Inspector({
       ) : pickedShape ? (
         <ShapeInspector
           s={pickedShape}
-          t={t}
+         
           change={(next) => editShape(pickedShape.id, next)}
           remove={deletePick}
         />

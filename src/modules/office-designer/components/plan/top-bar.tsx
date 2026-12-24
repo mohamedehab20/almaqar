@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { Strings } from "../i18n";
+import { useDesignerText } from "../i18n";
 import type { Tool } from "./draw-panel";
 
 const ICON: Record<string, string> = {
@@ -24,7 +24,6 @@ const TopIcon = ({ name }: { name: string }) => (
 
 /** The pinned top bar: save, undo / redo, clear, open, export; and what fills the editor (draw, furniture, catalog). */
 export function TopBar({
-  t,
   save,
   savedFlash,
   undo,
@@ -42,7 +41,6 @@ export function TopBar({
   setPanel,
   changeTool,
 }: {
-  t: Strings;
   save: () => void;
   savedFlash: boolean;
   undo: () => void;
@@ -60,6 +58,7 @@ export function TopBar({
   setPanel: (mode: Mode) => void;
   changeTool: (tool: Tool) => void;
 }) {
+  const { t } = useDesignerText();
   return (
       <div className="plan-topbar">
         <div className="top-group" role="toolbar" aria-label={t.save}>
