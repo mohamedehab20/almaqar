@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Ready-made third-party tools served as static files (minified, not our code)
+    "public/tools/**",
   ]),
 ]);
 

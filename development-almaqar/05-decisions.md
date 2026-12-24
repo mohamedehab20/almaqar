@@ -7,6 +7,9 @@ Format: **Decision** — why — alternatives considered.
 ### 2026-12-24 — PDF-OS is a static app in an iframe, and a page of HR
 It ships as a finished, minified app (`app.js` + WebAssembly engines), so it is copied into `public/tools/pdf-os` and shown in an iframe instead of being rewritten as React. The proxy skips `/tools/`, otherwise locale routing would catch its `.wasm`, `.mjs` and `.json` files. It uses `partOf: "hr"` instead of its own `documents.view` permission, which would need a migration (`private.permission_keys()`). Give it its own permission when documents are stored on the server. Keep `licences.txt` with the tool.
 
+### 2026-12-24 — ESLint skips `public/tools/**`
+The tools under `public/tools/` (the PDF-OS editor) are ready-made, minified third-party files served as they are. Linting them gave 33 false errors on `npx eslint .`. Our own code in `src` and `tests` is still linted in full.
+
 ### 2026-12-24 — A cancelled order is final
 `ORDER_TRANSITIONS` gives cancelled (and fulfilled) no way out. A run that is rejected at its first step cancels its order, so the order cannot be sent back for approval: the requester creates a new order. Why: a cancelled order may have a run that is still waiting or already finished, and reopening the order would mix it up with that outcome. The screen never offered "resubmit" either.
 - **Alternative: cancelled → pending, starting a new run** (`startApproval` already does this when the old run is closed). Add `"pending"` to `cancelled` in the table if the product owner wants it.
