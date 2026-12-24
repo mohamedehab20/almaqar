@@ -87,8 +87,9 @@ test("company, invite and presence", async () => {
   assert.equal(list.find((m) => m.id === employeeMemberId)?.departmentId, dept.id);
 });
 
-test("free plan: one workflow, five members", async () => {
-  for (let i = 0; i < 3; i++) {
+test("free plan: one workflow, five employees besides the owner", async () => {
+  // One employee is already in: four more make five, the sixth is refused
+  for (let i = 0; i < 4; i++) {
     await t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: `p${i}@acme.test`, name: L(`P${i}`) }));
   }
   await failsWith("plan_limit", t.as(owner, (ctx) => companySvc.inviteMember(ctx, { companyId, email: "sixth@acme.test", name: L("Six") })));

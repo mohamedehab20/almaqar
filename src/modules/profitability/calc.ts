@@ -46,8 +46,13 @@ export type ProfitSettings = {
 export type ProfitInputs = {
   /** "YYYY-MM-DD", for unpaid invoices */
   today: string;
-  /** Months to report, oldest first */
+  /** Months to compute, oldest first */
   months: Month[];
+  /**
+   * How many of the first `months` are only history: computed (a client red three months in a row is "chronic",
+   * also in the first months shown) but left out of the report. Default 0.
+   */
+  leadMonths?: number;
   settings: ProfitSettings | null;
   clients: { id: string; name: Localized; sector: Localized; packageDeliverables: number | null; packageRevisionsPerPost: number | null }[];
   /** Done tasks of clients; `completedOn` "YYYY-MM-DD" */
@@ -273,7 +278,11 @@ export function computeProfitability(input: ProfitInputs): ProfitReport {
       .sort((a, b) => b.margin - a.margin);
   }
 
-  return { months: input.months, hourlyCost, clients, sectors };
+  const lead = input.leadMonths ?? 0;
+  if (!lead) return { months: input.months, hourlyCost, clients, sectors };
+  const shown = input.months.slice(lead);
+  const keep = <T,>(record: Record<Month, T>) => Object.fromEntries(shown.map((m) => [m, record[m]])) as Record<Month, T>;
+  return { months: shown, hourlyCost, clients: clients.map((c) => ({ ...c, months: keep(c.months) })), sectors: keep(sectors) };
 }
 
 /** The main reason a red client loses money: the biggest source of hours above what the contract covers. */

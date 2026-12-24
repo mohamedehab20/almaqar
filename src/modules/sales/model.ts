@@ -22,7 +22,21 @@ export type Order = {
 
 export type Supplier = { id: string; name: Localized; category: Localized };
 
-export const orderTotal = (order: Pick<Order, "items">) =>
+/**
+ * Which status an order may move to: a draft is submitted or withdrawn, a pending order is approved or cancelled,
+ * an approved one is fulfilled or cancelled. Fulfilled and cancelled are final.
+ */
+export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  draft: ["pending", "cancelled"],
+  pending: ["approved", "cancelled"],
+  approved: ["fulfilled", "cancelled"],
+  fulfilled: [],
+  cancelled: [],
+};
+
+export const canChangeOrderStatus = (from: OrderStatus, to: OrderStatus) => ORDER_TRANSITIONS[from].includes(to);
+
+export const orderTotal =(order: Pick<Order, "items">) =>
   order.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
 
 /** A client or a supplier, as the order screens list them. */

@@ -1,0 +1,57 @@
+// Logic fixes from the conditions review: pure rules, no database.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { monthRange as analyticsRange, expectedMinutes } from "../src/modules/analytics/calc";
+import { computeProfitability, type ProfitInputs } from "../src/modules/profitability/calc";
+import { spentIn } from "../src/modules/marketing/service";
+import { COMPANY_PATH, safeNext } from "../src/lib/guest";
+
+test("analytics: today is not over, so expected hours and due work stop at yesterday", () => {
+  assert.equal(analyticsRange("2026-12", "2026-12-01").until, null, "the 1st: no day has ended");
+  assert.equal(analyticsRange("2026-12", "2026-12-24").until, "2026-12-23");
+  assert.equal(analyticsRange("2026-11", "2026-12-24").until, "2026-11-30", "a past month: all of it");
+  assert.equal(analyticsRange("2027-01", "2026-12-24").until, null, "a future month");
+  const base = { month: "2026-12", dailyMinutes: 420, weekendDays: [5, 6], leaves: [] };
+  assert.equal(expectedMinutes("a", { ...base, today: "2026-12-01" }), 0, "no shortfall on the morning of the 1st");
+  assert.equal(expectedMinutes("a", { ...base, today: "2026-12-02" }), 420, "Tue 1 Dec only");
+});
+
+test("campaign spend is spread over its days: each month gets its own part", () => {
+  const campaign = { startDate: "2026-10-01", endDate: "2026-12-31", spent: 9200 };
+  const oct = spentIn(campaign, "2026-10-01", "2026-10-31");
+  const nov = spentIn(campaign, "2026-11-01", "2026-11-30");
+  const dec = spentIn(campaign, "2026-12-01", "2026-12-31");
+  assert.equal(Math.round(oct + nov + dec), 9200, "the months add up to the campaign");
+  assert.equal(Math.round(nov), 3000, "30 of 92 days");
+  assert.equal(spentIn(campaign, "2027-01-01", "2027-01-31"), 0);
+  assert.equal(spentIn({ startDate: null, endDate: null, spent: 500 }, "2026-12-01", "2026-12-31"), 500, "no dates: counted whole");
+});
+
+test("profitability: a client red three months in a row is chronic from the first month shown", () => {
+  const months = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+  const input: ProfitInputs = {
+    today: "2026-12-24",
+    months,
+    leadMonths: 2,
+    settings: { standardMinutes: { post: 600 }, revisionMinutes: 30, monthlySalaries: 10000, monthlyRent: 0, monthlyTools: 0, monthlyHours: 100 },
+    clients: [{ id: "c", name: { ar: "ع", en: "C" }, sector: { ar: "", en: "" }, packageDeliverables: null, packageRevisionsPerPost: null }],
+    // Every month: 1,000 in, 10 hours at 100/hour = 1,000 cost → margin 0 → red
+    tasks: months.map((m) => ({ clientId: "c", taskType: "post", trackedMinutes: null, revisions: 0, completedOn: `${m}-10` })),
+    meetings: [],
+    invoices: months.map((m, i) => ({ clientId: "c", period: m, amount: 1000, dueOn: `${m}-20`, paidOn: `${m}-15`, id: String(i) })),
+    freelancers: [],
+  };
+  const report = computeProfitability(input);
+  assert.deepEqual(report.months, ["2026-10", "2026-11", "2026-12"], "the history months are left out");
+  assert.deepEqual(Object.keys(report.clients[0].months), report.months);
+  assert.deepEqual(Object.keys(report.sectors), report.months);
+  assert.equal(report.clients[0].months["2026-10"].recommendation?.chronic, true, "red in Aug, Sep and Oct");
+});
+
+test("company links ask to sign in in any letter case, and stay on this site", () => {
+  assert.ok(COMPANY_PATH.test("/c/Acme/HR"));
+  assert.ok(COMPANY_PATH.test("/en/c/acme/hr/leave"));
+  assert.equal(safeNext("/c/Acme"), "/c/Acme");
+  assert.equal(safeNext("https://evil.example/c/acme"), null);
+  assert.equal(safeNext("//evil.example/c/acme"), null);
+});

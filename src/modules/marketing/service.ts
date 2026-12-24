@@ -384,6 +384,21 @@ export async function deleteCampaign(ctx: Ctx, input: { campaignId: string }) {
 
 const overlapsMonth = (c: CampaignRow, from: string, to: string) => (!c.startDate || c.startDate <= to) && (!c.endDate || c.endDate >= from);
 
+const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+
+/**
+ * The part of a campaign's spend that falls in one month. `spent` is one figure for the whole campaign, so it
+ * is spread evenly over its days; a campaign without both dates counts whole (its span is unknown).
+ */
+export function spentIn(c: Pick<CampaignRow, "startDate" | "endDate" | "spent">, from: string, to: string) {
+  if (!c.startDate || !c.endDate || c.endDate < c.startDate) return c.spent;
+  const start = c.startDate > from ? c.startDate : from;
+  const end = c.endDate < to ? c.endDate : to;
+  if (start > end) return 0;
+  const total = dayNumber(c.endDate) - dayNumber(c.startDate) + 1;
+  return (c.spent * (dayNumber(end) - dayNumber(start) + 1)) / total;
+}
+
 /**
  * This month's budget per client: allocated = the client's monthly budget, spent = what its campaigns
  * that run during this month have spent. Shape of `budgets` in sections-mock.ts.
@@ -398,7 +413,7 @@ export async function getClientBudgets(ctx: Ctx, companyId: string, month = new 
   return clientRows.map((c) => ({
     clientId: c.id,
     allocated: c.allocated,
-    spent: campaignRows.filter((k) => k.clientId === c.id && overlapsMonth(k, from, to)).reduce((sum, k) => sum + k.spent, 0),
+    spent: Math.round(campaignRows.filter((k) => k.clientId === c.id && overlapsMonth(k, from, to)).reduce((sum, k) => sum + spentIn(k, from, to), 0)),
   }));
 }
 

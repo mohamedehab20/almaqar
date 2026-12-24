@@ -72,9 +72,9 @@ const base = (): AnalyticsInput => ({
 });
 
 test("formulas: delivery, timeliness, overdue, expected hours after leave, small samples", () => {
-  // 1–19 Oct 2026 with Friday/Saturday off = 13 working days; a1 took 2 of them off
-  assert.equal(expectedMinutes("a1", base()), 11 * 420);
-  assert.equal(expectedMinutes("a2", base()), 13 * 420);
+  // Today is 19 Oct and not over: 1–18 Oct with Friday/Saturday off = 12 working days; a1 took 2 of them off
+  assert.equal(expectedMinutes("a1", base()), 10 * 420);
+  assert.equal(expectedMinutes("a2", base()), 12 * 420);
 
   const r = computeAnalytics(base());
   const a = r.departments.find((d) => d.id === "A")!;
@@ -83,7 +83,7 @@ test("formulas: delivery, timeliness, overdue, expected hours after leave, small
   assert.deepEqual(a.overdue, { count: 1, oldestDays: 9 });
   assert.equal(a.open, 2);
   assert.equal(a.openPerMember, 1);
-  assert.equal(a.capacity.expectedMinutes, 24 * 420);
+  assert.equal(a.capacity.expectedMinutes, 22 * 420);
   assert.equal(a.capacity.loggedMinutes, 6620);
   assert.equal(a.status, "on_target"); // 6/7 ≈ 86% and 5/6 ≈ 83%
   assert.equal(a.people?.length, 2);
@@ -145,7 +145,8 @@ const newCompany = (who: typeof owner, slug: string, code: string) =>
 
 const HOUR = 3_600_000;
 const localDay = (ms: number) => localParts(new Date(ms).toISOString(), DEFAULT_WORK_SETTINGS.timeZone).date;
-let sessionEnd = Date.now() - HOUR;
+// Yesterday: today is not over, so analytics counts hours up to the end of yesterday
+let sessionEnd = Date.now() - 24 * HOUR;
 while (localDay(sessionEnd - 2 * HOUR) !== localDay(sessionEnd)) sessionEnd -= HOUR;
 const sessionMonth = localDay(sessionEnd).slice(0, 7);
 
@@ -211,10 +212,10 @@ test("SEC-TC-02/06: a head scoped to Sales sees Sales totals only, and no people
 });
 
 test("SEC-TC-02: the database readers return nothing outside the caller's scope", async () => {
-  const minutes = await t.sqlAs(head.sub, "select member_id from private.analytics_minutes($1, now() - interval '1 day', now() + interval '1 day')", [companyId]);
+  const minutes = await t.sqlAs(head.sub, "select member_id from private.analytics_minutes($1, now() - interval '2 days', now() + interval '1 day')", [companyId]);
   assert.deepEqual(minutes.map((r) => r.member_id), [ids.Seller]);
   assert.equal((await t.sqlAs(head.sub, "select * from private.analytics_waiting_approvals($1)", [companyId])).length, 0);
-  assert.equal((await t.sqlAs(staff.sub, "select * from private.analytics_minutes($1, now() - interval '1 day', now() + interval '1 day')", [companyId])).length, 0);
+  assert.equal((await t.sqlAs(staff.sub, "select * from private.analytics_minutes($1, now() - interval '2 days', now() + interval '1 day')", [companyId])).length, 0);
   assert.equal((await t.sqlAs(outsider.sub, "select * from private.analytics_waiting_approvals($1)", [companyId])).length, 0);
 });
 

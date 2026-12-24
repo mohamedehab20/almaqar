@@ -112,12 +112,17 @@ export function median(values: number[]) {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** First and last day of a month, and the last day that has already started (for expected hours and due work). */
+/**
+ * First and last day of a month, and the last day that has already ended (for expected hours and due work).
+ * Today is not over: its hours are still being worked and its tasks may still be delivered, so it counts from
+ * tomorrow on (as on the hours page). null = no day of the month has ended yet.
+ */
 export function monthRange(month: string, today: string) {
   const [y, m] = month.split("-").map(Number);
   const from = `${month}-01`;
   const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-  const until = today < from ? null : today > to ? to : today;
+  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - DAY).toISOString().slice(0, 10);
+  const until = yesterday < from ? null : yesterday > to ? to : yesterday;
   return { from, to, until };
 }
 

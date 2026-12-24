@@ -1,4 +1,4 @@
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, ne, notExists, sql } from "drizzle-orm";
 import { companies, members, orders, workflowRuns, workflows } from "@/db/schema";
 import type { Ctx } from "./context";
 import { AppError } from "./errors";
@@ -26,14 +26,25 @@ function monthStart() {
 async function usage(ctx: Ctx, companyId: string, kind: Limited) {
   const one = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
   if (kind === "members") {
-    return one(ctx.tx.select({ n: count() }).from(members).where(eq(members.companyId, companyId)));
+    // "Up to 5 employees": the owner is not one of them
+    return one(ctx.tx.select({ n: count() }).from(members).where(and(eq(members.companyId, companyId), ne(members.role, "owner"))));
   }
   if (kind === "workflows") {
     return one(ctx.tx.select({ n: count() }).from(workflows).where(eq(workflows.companyId, companyId)));
   }
   const since = monthStart();
+  // An order's approval run is part of that order: the order already counts once
   const runs = await one(
-    ctx.tx.select({ n: count() }).from(workflowRuns).where(and(eq(workflowRuns.companyId, companyId), gte(workflowRuns.createdAt, since))),
+    ctx.tx
+      .select({ n: count() })
+      .from(workflowRuns)
+      .where(
+        and(
+          eq(workflowRuns.companyId, companyId),
+          gte(workflowRuns.createdAt, since),
+          notExists(ctx.tx.select({ one: sql`1` }).from(orders).where(eq(orders.runId, workflowRuns.id))),
+        ),
+      ),
   );
   const ords = await one(ctx.tx.select({ n: count() }).from(orders).where(and(eq(orders.companyId, companyId), gte(orders.createdAt, since))));
   return runs + ords;

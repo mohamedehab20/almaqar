@@ -21,6 +21,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useServerState } from "@/lib/hooks";
+import { useToday } from "@/lib/time-zone";
 import { useActionRunner } from "@/lib/action-runner";
 import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
@@ -50,7 +51,8 @@ const kindStyle: Record<ScheduleKind, string> = {
 /** Kinds that involve someone outside the company (contact name and phone) */
 const external = new Set<ScheduleKind>(["appointment", "trip", "interview"]);
 
-const localDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+/** The day after a "YYYY-MM-DD" (calendar arithmetic, no clock). */
+const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /**
  * Company schedule: meetings, appointments, trips outside the office and interviews, grouped by day,
@@ -61,7 +63,9 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
   const { meId, members, clients } = board;
-  const [[today, tomorrow]] = useState(() => [localDay(new Date()), localDay(new Date(Date.now() + 86_400_000))]);
+  // The items are in the company's time zone, so "today" is too (not the device's or the server's)
+  const today = useToday();
+  const tomorrow = nextDay(today);
   const [items, setItems] = useServerState<ScheduleItem[]>(board.items);
   const { run } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
   const [kindFilter, setKindFilter] = useState<ScheduleKind | "all">("all");

@@ -89,18 +89,25 @@ export async function deleteNote(ctx: Ctx, input: { noteId: string }) {
 const HOUR = 3_600_000;
 
 /**
- * Figures for the KPI cards and category tabs, computed from the operations (workflow runs) of the
- * last `days` days. Replaces `kpis` and `categoryCounts` in mock.ts.
+ * Figures for the KPI cards and category tabs. Totals, categories, automation rate and cycle time come from
+ * the operations (workflow runs) of the last `days` days; what is still open (active, pending approvals, the
+ * oldest pending) counts every open run, however old: a run stuck for months is the one to see.
+ * Replaces `kpis` and `categoryCounts` in mock.ts.
  */
 export async function getOperationsStats(ctx: Ctx, companyId: string, days = 30) {
   await requireMember(ctx, companyId);
   const since = new Date(Date.now() - days * 24 * HOUR);
-  const runs = await ctx.tx
-    .select()
-    .from(workflowRuns)
-    .where(and(eq(workflowRuns.companyId, companyId), gte(workflowRuns.createdAt, since)));
+  const [runs, active] = await Promise.all([
+    ctx.tx
+      .select()
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.companyId, companyId), gte(workflowRuns.createdAt, since))),
+    ctx.tx
+      .select({ workflowId: workflowRuns.workflowId, createdAt: workflowRuns.createdAt })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.companyId, companyId), inArray(workflowRuns.status, ["in_progress", "changes_requested"]))),
+  ]);
 
-  const active = runs.filter((r) => r.status === "in_progress" || r.status === "changes_requested");
   const pending = active.filter((r) => r.workflowId !== null);
   const oldestPending = pending.reduce<Date | null>((min, r) => (!min || r.createdAt < min ? r.createdAt : min), null);
   const completed = runs.filter((r) => r.status === "completed");
@@ -289,7 +296,8 @@ export async function updateTask(
   if (input.assigneeId) await assertMemberOf(ctx, task.companyId, input.assigneeId);
   if (input.clientId) await assertClientOf(ctx, task.companyId, input.clientId);
   const { taskId, ...patch } = input;
-  const completedAt = input.status === undefined ? undefined : input.status === "done" ? new Date() : null;
+  // Stamped when the task becomes done, cleared when it is reopened; saving the same status keeps the date
+  const completedAt = input.status === undefined || input.status === task.status ? undefined : input.status === "done" ? new Date() : null;
   const [row] = await ctx.tx
     .update(tasks)
     .set({ ...patch, completedAt })

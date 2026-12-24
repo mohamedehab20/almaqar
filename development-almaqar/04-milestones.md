@@ -18,6 +18,25 @@ Files: main files touched.
 A new sidebar item right after HR opens PDF-OS, a browser-only PDF editor: read, annotate, sign, merge, split, compress, convert, fill forms, redact and OCR (English). Files stay in the browser and are never uploaded. Its "Ask" feature does not work here (it needs Claude). It follows `hr.view` and HR's switch.
 Files: `public/tools/pdf-os/` (the tool, copied as-is), `src/modules/documents/`, `src/app/[locale]/(app)/c/[companySlug]/documents/`, `src/lib/rooms.ts`, `src/components/layout/room-icons.ts`, `src/proxy.ts` (skips `/tools/`), `scripts/check-routes.mjs`, messages.
 
+### 2026-12-24 — Logic review: order statuses, plan usage, operations figures, task completion
+Found by checking the conditions in the services. No database migration.
+- **Order statuses follow a fixed path on the server** (`ORDER_TRANSITIONS` in `src/modules/sales/model.ts`): draft → pending / cancelled; pending → approved / cancelled; approved → fulfilled / cancelled. Fulfilled and cancelled are final. Before, the server took any status, so a pending order could be marked fulfilled while its approval was still waiting. Only the screen stopped that.
+- **An approval run only moves an order that is still pending** (`syncOrderWithRun`). An order cancelled by hand stays cancelled when its run finishes later.
+- **An order's approval run is not counted again toward the plan** (`usage` in `src/server/plans.ts`). On the free plan, an order with a workflow used up 2 of the 20 monthly operations.
+- **Operations room figures count every open run** (`getOperationsStats`). Active operations, pending approvals and "oldest pending" ignored runs started more than 30 days ago, which are the most important ones to see. Totals, categories, automation rate and cycle time still use the last 30 days.
+- **Saving a done task again keeps its completion date** (`updateTask`). Before, it was stamped again, which could move the task to another month in the profit and analytics figures.
+- Tests: four new cases in `tests/db/qa-guards.test.ts`.
+
+### 2026-12-24 — Logic review, part 2: today is not over, campaign spend by month, chronic losses, plan members, link case
+Found in the same review of conditions. No database migration.
+- **Analytics stop at yesterday** (`monthRange` in `src/modules/analytics/calc.ts`, the minutes window in `analytics/service.ts`). Today's working day counted as fully expected while it was still going, so every morning showed a shortfall of a whole day (on the 1st, the month started in deficit). Expected hours, due work and logged hours now end with the last finished day.
+- **A campaign's spend is spread over its days** (`spentIn` in `src/modules/marketing/service.ts`). A campaign that ran across months counted its whole spend in every month it touched, so client budgets were overstated. A campaign without both dates still counts whole.
+- **The schedule's "today" is the company's day** (`schedule-section.tsx` uses `useToday()`), not the browser's.
+- **Chronic losses are found from the first month shown** (`leadMonths` in `profitability/calc.ts`). "Red three months in a row" needs the two months before, so the report computes two extra months and leaves them out of the view.
+- **The free plan's 5 employees do not include the owner** (`usage` in `src/server/plans.ts`). Before, the owner took one of the 5 places.
+- **Company links ask to sign in in any letter case** (`COMPANY_PATH` in `src/lib/guest.ts`). `/c/Acme/HR` went to the demo instead of sign-in.
+- Tests: new `tests/logic.test.ts` (4 cases); `analytics.test.ts` and `services.test.ts` follow the new rules.
+
 ### 2026-12-24 — QA fixes: money, approval runs, time zones, tabs
 Bugs found by reading the code as QA. All of them are fixed in the code, with no database migration.
 

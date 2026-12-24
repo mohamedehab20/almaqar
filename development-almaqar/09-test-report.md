@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-24 — Logic review: order statuses, plan usage, analytics days, campaign spend (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | Pass. |
+| `npx eslint` | `src/` and `tests/` pass. The errors it reports are all in `public/tools/pdf-os/` (the minified PDF-OS app from the commit before), which should be in the lint ignores. |
+| `npm run test:db` | 140 of 140 pass. New: `tests/logic.test.ts` (analytics stop at yesterday, spend spread by days, chronic from the first month shown, link case) and the order-status cases in `qa-guards.test.ts`. `analytics.test.ts` now expects 1–18 Oct when today is 19 Oct, and logs the seller's hours yesterday. |
+| Browser | Not needed: server and calculation rules; the schedule only changed where "today" comes from. |
+
 ## 2026-12-24 — QA fixes, part 2: closed rooms, partial denies, files, leave in turn (local)
 
 | Check | Result |

@@ -1,6 +1,7 @@
 /**
  * Guards added after the QA review: nothing deletes money, no approval run is left with nobody to act on it, closed
- * rooms and partial denies hold on the server, files follow their room, and one person's leave is checked in turn.
+ * rooms and partial denies hold on the server, files follow their room, one person's leave is checked in turn,
+ * orders keep to their statuses and count once toward the plan, and operations figures see every open run.
  */
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
@@ -11,6 +12,8 @@ import * as companySvc from "../../src/modules/company/service";
 import * as profit from "../../src/modules/profitability/service";
 import * as approvals from "../../src/modules/approvals/service";
 import * as leave from "../../src/modules/leave/service";
+import * as operations from "../../src/modules/operations/service";
+import * as sales from "../../src/modules/sales/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { assertCanAccess } from "../../src/modules/files/access";
 import { hasPermission } from "../../src/server/permissions";
@@ -150,4 +153,69 @@ test("while a run waits on a workflow: its steps keep their order and people, an
   await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: run.id, action: "reject" }));
   await t.as(owner, (ctx) => automation.updateWorkflow(ctx, { workflowId: wf.id, steps: shorter }));
   await t.as(owner, (ctx) => companySvc.removeMember(ctx, { companyId, memberId: staffId }));
+});
+
+test("an order's approval run does not count toward the free plan a second time", async () => {
+  const boss = user("boss@free-orders.test");
+  const freeId = await newCompany(boss, "free-orders", "FREE1");
+  const bossId = (await t.as(boss, (ctx) => companySvc.listMembers(ctx, freeId)))[0].id;
+  const wf = await t.as(boss, (ctx) => automation.createWorkflow(ctx, { companyId: freeId, name: L("Approval"), steps: [{ title: L("Boss"), assigneeId: bossId }] }));
+  const supplier = await t.as(boss, (ctx) => sales.createSupplier(ctx, { companyId: freeId, name: L("Supplier") }));
+  const order = () =>
+    t.as(boss, (ctx) => sales.createOrder(ctx, { companyId: freeId, type: "purchase", partyId: supplier.id, items: [{ name: "Pen", qty: 1, unitPrice: 5 }], workflowId: wf.id }));
+  // 20 operations a month on the free plan: 20 orders, each with its own approval run
+  for (let i = 0; i < 20; i++) assert.ok((await order()).runId);
+  await failsWith("plan_limit", order());
+});
+
+test("an order moves only along its statuses; a run never overrides an order changed by hand", async () => {
+  const wf = await t.as(owner, (ctx) =>
+    automation.createWorkflow(ctx, { companyId, name: L("Two steps"), steps: [{ title: L("Ask"), assigneeId: ownerId }, { title: L("Approve"), assigneeId: ownerId }] }),
+  );
+  const supplier = await t.as(owner, (ctx) => sales.createSupplier(ctx, { companyId, name: L("Supplier") }));
+  const create = () =>
+    t.as(owner, (ctx) => sales.createOrder(ctx, { companyId, type: "purchase", partyId: supplier.id, items: [{ name: "Desk", qty: 1, unitPrice: 100 }], workflowId: wf.id }));
+  const statusOf = async (id: string) => (await t.as(owner, (ctx) => sales.listOrders(ctx, companyId))).find((o) => o.id === id)?.status;
+
+  // Pending, its run still waiting: it cannot skip the approval
+  const waiting = await create();
+  await failsWith("invalid", t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: waiting.id, status: "fulfilled" })));
+  await failsWith("invalid", t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: waiting.id, status: "draft" })));
+  // Cancelled by hand, then the run completes: the order stays cancelled, and cannot come back
+  await t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: waiting.id, status: "cancelled" }));
+  await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: waiting.runId!, action: "approve" }));
+  assert.equal(await statusOf(waiting.id), "cancelled");
+  await failsWith("invalid", t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: waiting.id, status: "pending" })));
+
+  // The normal way: approved by its run, then fulfilled, which is final
+  const normal = await create();
+  await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: normal.runId!, action: "approve" }));
+  await t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: normal.id, status: "fulfilled" }));
+  assert.equal(await statusOf(normal.id), "fulfilled");
+  await failsWith("invalid", t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: normal.id, status: "cancelled" })));
+});
+
+test("operations figures count every open run, also one older than the 30-day window", async () => {
+  const wf = await t.as(owner, (ctx) =>
+    automation.createWorkflow(ctx, { companyId, name: L("Slow"), steps: [{ title: L("Ask"), assigneeId: ownerId }, { title: L("Approve"), assigneeId: ownerId }] }),
+  );
+  const before = await t.as(owner, (ctx) => operations.getOperationsStats(ctx, companyId));
+  const run = await t.as(owner, (ctx) => automation.startOperation(ctx, { companyId, workflowId: wf.id, subject: L("Stuck") }));
+  await t.pg.query("UPDATE workflow_runs SET created_at = now() - interval '40 days' WHERE id = $1", [run.id]);
+  const stats = await t.as(owner, (ctx) => operations.getOperationsStats(ctx, companyId));
+  assert.equal(stats.pendingApprovals, before.pendingApprovals + 1, "the old run still waits");
+  assert.equal(stats.activeOperations, before.activeOperations + 1);
+  assert.equal(stats.total, before.total, "but it is not one of this period's operations");
+  assert.ok(stats.oldestPendingHours! >= 40 * 24, "the oldest pending is 40 days old");
+});
+
+test("saving a done task again keeps the day it was completed", async () => {
+  const task = await t.as(owner, (ctx) => operations.createTask(ctx, { companyId, title: "Ship it" }));
+  await t.as(owner, (ctx) => operations.updateTask(ctx, { taskId: task.id, status: "done" }));
+  await t.pg.query("UPDATE tasks SET completed_at = '2026-01-15T10:00:00Z' WHERE id = $1", [task.id]);
+  await t.as(owner, (ctx) => operations.updateTask(ctx, { taskId: task.id, status: "done", title: "Ship it now" }));
+  const [row] = (await t.pg.query<{ completed_at: string | null }>("SELECT completed_at FROM tasks WHERE id = $1", [task.id])).rows;
+  assert.equal(new Date(row.completed_at!).toISOString(), "2026-01-15T10:00:00.000Z");
+  await t.as(owner, (ctx) => operations.updateTask(ctx, { taskId: task.id, status: "todo" }));
+  assert.equal((await t.pg.query<{ completed_at: string | null }>("SELECT completed_at FROM tasks WHERE id = $1", [task.id])).rows[0].completed_at, null, "reopening clears it");
 });

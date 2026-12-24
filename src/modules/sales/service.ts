@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { orders, suppliers, workflowRuns, workflows, type Localized, type OrderItem } from "@/db/schema";
 import { optional, type Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
@@ -8,7 +8,7 @@ import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
 import { startOperation } from "@/modules/automation/service";
 import { listClients } from "@/modules/clients/service";
-import { orderTotal, type Order, type OrderStatus, type OrderType, type Supplier, type Party, type SalesData } from "./model";
+import { canChangeOrderStatus, orderTotal, type Order, type OrderStatus, type OrderType, type Supplier, type Party, type SalesData } from "./model";
 
 const EMPTY: Localized = { ar: "", en: "" };
 
@@ -36,11 +36,16 @@ export async function listOrders(ctx: Ctx, companyId: string) {
 }
 
 /**
- * Starts the order's approval run (once) when it has a workflow. The run's outcome later sets the
- * order status (see syncOrderWithRun). The order already counted toward the plan, so the run does not.
+ * Starts the order's approval run when it has a workflow: once, and again when an order whose run was rejected
+ * (closed) is sent back for approval. The run's outcome later sets the order status (see syncOrderWithRun).
+ * The order already counted toward the plan, so the run does not.
  */
 async function startApproval(ctx: Ctx, order: OrderRow): Promise<OrderRow> {
-  if (!order.workflowId || order.runId) return order;
+  if (!order.workflowId) return order;
+  if (order.runId) {
+    const [previous] = await ctx.tx.select({ status: workflowRuns.status }).from(workflowRuns).where(eq(workflowRuns.id, order.runId));
+    if (previous && previous.status !== "closed") return order;
+  }
   const run = await startOperation(
     ctx,
     {
@@ -100,6 +105,7 @@ export async function setOrderStatus(ctx: Ctx, input: { orderId: string; status:
   // The creator may submit or withdraw their own draft; any other change needs orders.approve.
   const ownDraft = order.status === "draft" && (input.status === "pending" || input.status === "cancelled");
   await requireOrderAccess(ctx, order, ownDraft);
+  if (!canChangeOrderStatus(order.status, input.status)) throw new AppError("invalid");
   if (input.status === "approved" && order.workflowId) {
     const [run] = order.runId
       ? await ctx.tx.select({ status: workflowRuns.status }).from(workflowRuns).where(eq(workflowRuns.id, order.runId))
@@ -114,12 +120,17 @@ export async function setOrderStatus(ctx: Ctx, input: { orderId: string; status:
 
 /**
  * Called when an approval run changes: a completed run approves its order, a closed (rejected) run
- * cancels it. Orders without a run are untouched.
+ * cancels it. Only an order still pending follows: one cancelled by hand meanwhile stays cancelled.
+ * Orders without a run are untouched.
  */
 export async function syncOrderWithRun(ctx: Ctx, run: { id: string; status: string }) {
   const status = run.status === "completed" ? "approved" : run.status === "closed" ? "cancelled" : null;
   if (!status) return;
-  const updated = await ctx.tx.update(orders).set({ status }).where(eq(orders.runId, run.id)).returning();
+  const updated = await ctx.tx
+    .update(orders)
+    .set({ status })
+    .where(and(eq(orders.runId, run.id), eq(orders.status, "pending")))
+    .returning();
   for (const order of updated) {
     await emitEvent(ctx, order.companyId, {
       type: `order.${status}`,
@@ -136,10 +147,12 @@ async function requireOrderAccess(ctx: Ctx, order: OrderRow, creatorMayAct: bool
   else await requirePermission(ctx, order.companyId, "orders.approve", await departmentOf(ctx, order.createdById));
 }
 
+/** Only while the order is a draft or waiting for approval: an approved or cancelled order keeps what was decided. */
 export async function updateOrder(ctx: Ctx, input: { orderId: string; items?: OrderItem[]; deliveryDate?: string | null; partyId?: string }) {
   const { orderId, ...patch } = input;
   const [current] = await ctx.tx.select().from(orders).where(eq(orders.id, orderId));
   const order = found(current);
+  if (order.status !== "draft" && order.status !== "pending") throw new AppError("invalid");
   await requireOrderAccess(ctx, order, order.status === "draft");
   const [row] = await ctx.tx.update(orders).set(patch).where(eq(orders.id, orderId)).returning();
   return toOrder(found(row));

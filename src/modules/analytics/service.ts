@@ -78,7 +78,7 @@ export async function getAnalyticsData(ctx: Ctx, companyId: string, month?: stri
       .leftJoin(workflows, eq(workflows.id, workflowRuns.workflowId))
       .where(and(eq(workflowRuns.companyId, companyId), inArray(workflowRuns.status, ["in_progress", "changes_requested"]))),
     ctx.tx.execute(
-      sql`select member_id, minutes from private.analytics_minutes(${companyId}::uuid, ${zonedToUtc(from, "00:00", tz)}::timestamptz, ${zonedToUtc(nextDay(to), "00:00", tz)}::timestamptz)`,
+      sql`select member_id, minutes from private.analytics_minutes(${companyId}::uuid, ${zonedToUtc(from, "00:00", tz)}::timestamptz, ${zonedToUtc(to < today ? nextDay(to) : today, "00:00", tz)}::timestamptz)`,
     ),
     ctx.tx.execute(sql`select member_id, starts_on::text as starts_on, ends_on::text as ends_on from private.analytics_leave(${companyId}::uuid, ${from}::date, ${to}::date)`),
     ctx.tx.execute(sql`select approver_id, created_at, due_on::text as due_on from private.analytics_waiting_approvals(${companyId}::uuid)`),

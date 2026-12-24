@@ -135,7 +135,9 @@ export async function getProfitabilityReport(ctx: Ctx, companyId: string, option
   await requirePermission(ctx, companyId, "profitability.view");
   const timeZone = await getCompanyTimeZone(ctx, companyId);
   const today = todayIn(timeZone);
-  const months = monthRange(options.endMonth ?? today.slice(0, 7), options.count ?? 6);
+  // Two months more than shown, so a client red three months in a row is seen from the first month shown
+  const LEAD = 2;
+  const months = monthRange(options.endMonth ?? today.slice(0, 7), (options.count ?? 6) + LEAD);
   const from = `${months[0]}-01`;
   const lastMonth = months[months.length - 1];
   const [y, m] = lastMonth.split("-").map(Number);
@@ -173,6 +175,7 @@ export async function getProfitabilityReport(ctx: Ctx, companyId: string, option
   return computeProfitability({
     today,
     months,
+    leadMonths: LEAD,
     settings: settings.saved ? settings : null,
     clients: clientRows.map((c) => ({
       id: c.id,
