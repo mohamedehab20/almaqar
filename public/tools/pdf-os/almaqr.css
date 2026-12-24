@@ -1,0 +1,5 @@
+/* Al Maqr: no background of its own, so the page around the iframe shows through (any saved "ground" too). */
+html, body, #app, .board, #stage, #board, #boot { background: transparent !important; }
+.board::before, .board::after { display: none !important; }
+/* Al Maqr is light. A dark scheme inside the iframe would make the browser paint it an opaque backdrop. */
+:root:not([data-look=dark]) { color-scheme: light !important; }

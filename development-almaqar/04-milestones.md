@@ -14,6 +14,10 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-24 — «إدارة المستندات»: new tab inside Al Maqr, no background
+«افتح في تاب جديد» now opens the page in a new Al Maqr tab (the tab strip), not a browser tab; at the tab limit it shows the limit message. The editor has no background of its own: `public/tools/pdf-os/almaqr.css` makes its board transparent and keeps it in the light scheme (a dark scheme makes the browser paint the iframe opaque), and the iframe lost `bg-white`.
+Files: `src/modules/documents/components/open-in-tab.tsx`, `src/modules/documents/components/documents-view.tsx`, `public/tools/pdf-os/almaqr.css`, `public/tools/pdf-os/index.html`, messages.
+
 ### 2026-12-24 — «إدارة المستندات» moves to /hr/documents and gets an HR tile
 The product owner looked for it on the HR home, next to «إدارة الأقسام», and did not find it. It now has a tile there and lives at `/c/<slug>/hr/documents`, guarded by HR’s layout (its own layout is gone). The sidebar item stays.
 Files: `src/app/[locale]/(app)/c/[companySlug]/hr/documents/page.tsx`, `src/modules/hr/components/hr-home.tsx`, `src/lib/rooms.ts`, `scripts/check-routes.mjs`, messages (`hr.tools.documents`).
