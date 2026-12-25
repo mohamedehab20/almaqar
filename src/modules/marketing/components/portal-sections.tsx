@@ -62,7 +62,9 @@ export function MeetingsSection({ meetings, now }: { meetings: PortalMeeting[]; 
   const t = useTranslations("clientPortal.meetings");
   const timeZone = useTimeZone();
   const fmt = useDateFormat({ weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone });
-  const upcoming = meetings.filter((m) => m.startsAt >= now && m.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  // A meeting is over when it ends, not when it starts
+  const endsAt = (m: PortalMeeting) => Date.parse(m.startsAt) + m.durationMinutes * 60_000;
+  const upcoming = meetings.filter((m) => endsAt(m) > Date.parse(now) && m.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const past = meetings.filter((m) => !upcoming.includes(m)).slice(0, 5);
   const row = (m: PortalMeeting, faded = false) => (
     <li key={m.id} className={cn("flex items-start gap-3 py-2.5", faded && "opacity-70")}>

@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
+import * as agents from "../../src/modules/agents/service";
 import * as automation from "../../src/modules/automation/service";
 import * as clients from "../../src/modules/clients/service";
 import * as companySvc from "../../src/modules/company/service";
@@ -14,6 +15,7 @@ import * as approvals from "../../src/modules/approvals/service";
 import * as leave from "../../src/modules/leave/service";
 import * as operations from "../../src/modules/operations/service";
 import * as sales from "../../src/modules/sales/service";
+import * as marketing from "../../src/modules/marketing/service";
 import * as permissions from "../../src/modules/permissions/service";
 import { assertCanAccess } from "../../src/modules/files/access";
 import { hasPermission } from "../../src/server/permissions";
@@ -218,4 +220,47 @@ test("saving a done task again keeps the day it was completed", async () => {
   assert.equal(new Date(row.completed_at!).toISOString(), "2026-01-15T10:00:00.000Z");
   await t.as(owner, (ctx) => operations.updateTask(ctx, { taskId: task.id, status: "todo" }));
   assert.equal((await t.pg.query<{ completed_at: string | null }>("SELECT completed_at FROM tasks WHERE id = $1", [task.id])).rows[0].completed_at, null, "reopening clears it");
+});
+
+test("an agent paused while it works stays paused when its task is done", async () => {
+  const agent = await t.as(owner, (ctx) => agents.createAgent(ctx, { companyId, kind: "general", name: L("Helper") }));
+  await t.as(owner, (ctx) => agents.queueTask(ctx, { agentId: agent.id, task: "One" }));
+  await t.as(owner, (ctx) => agents.setAgentStatus(ctx, { agentId: agent.id, status: "paused" }));
+  const done = await t.as(owner, (ctx) => agents.completeTask(ctx, { agentId: agent.id }));
+  assert.deepEqual([done.queue, done.tasksDone, done.status], [0, 1, "paused"]);
+});
+
+test("an order approved at once by a one-step workflow logs order.approved, after its own event", async () => {
+  const wf = await t.as(owner, (ctx) => automation.createWorkflow(ctx, { companyId, name: L("One step"), steps: [{ title: L("Boss"), assigneeId: ownerId }] }));
+  const supplier = await t.as(owner, (ctx) => sales.createSupplier(ctx, { companyId, name: L("Supplier") }));
+  const create = (status: "draft" | "pending") =>
+    t.as(owner, (ctx) => sales.createOrder(ctx, { companyId, type: "purchase", partyId: supplier.id, items: [{ name: "Lamp", qty: 1, unitPrice: 10 }], workflowId: wf.id, status }));
+  const logged = async (orderId: string) => {
+    const { rows } = await t.pg.query<{ type: string }>("SELECT type FROM events WHERE type LIKE 'order.%' AND payload->>'orderId' = $1 ORDER BY type", [orderId]);
+    return rows.map((r) => r.type);
+  };
+  const direct = await create("pending");
+  assert.equal(direct.status, "approved");
+  assert.deepEqual(await logged(direct.id), ["order.approved", "order.created"]);
+  const draft = await create("draft");
+  assert.equal((await t.as(owner, (ctx) => sales.setOrderStatus(ctx, { orderId: draft.id, status: "pending" }))).status, "approved");
+  assert.deepEqual(await logged(draft.id), ["order.approved", "order.created", "order.pending"]);
+});
+
+test("a department-limited permission with no department is refused, not saved as every department", async () => {
+  const role = await t.as(owner, (ctx) => permissions.createRole(ctx, { companyId, name: L("Scoped") }));
+  await failsWith("invalid", t.as(owner, (ctx) => permissions.setRolePermissions(ctx, { roleId: role.id, permissions: [{ key: "members.edit", departmentIds: [] }] })));
+});
+
+test("client budgets use the month on the company's calendar", async () => {
+  const clientId = await t.as(owner, (ctx) => clients.createPortalClient(ctx, { companyId, name: "Night client", room: "sales" }));
+  await t.pg.query(
+    "INSERT INTO campaigns (company_id, client_id, name, start_date, end_date, spent) VALUES ($1, $2, $3, '2026-11-01', '2026-11-30', 300)",
+    [companyId, clientId, JSON.stringify(L("November"))],
+  );
+  const spentAt = async (at: string) =>
+    (await t.as(owner, (ctx) => marketing.getClientBudgets(ctx, companyId, new Date(at)))).find((b) => b.clientId === clientId)?.spent;
+  // Cairo is UTC+2 then: 22:30 UTC on 31 October is already 1 November
+  assert.equal(await spentAt("2026-10-31T22:30:00Z"), 300);
+  assert.equal(await spentAt("2026-11-30T22:30:00Z"), 0);
 });

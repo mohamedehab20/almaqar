@@ -25,6 +25,8 @@ async function normalize<T extends PermissionGrant>(ctx: Ctx, companyId: string,
     if (!PERMISSION_KEYS.includes(item.key)) throw new AppError("invalid");
     if (seen.has(item.key)) continue;
     seen.add(item.key);
+    // An empty list is "no department"; saved as null it would mean every department
+    if (SCOPED_KEYS.has(item.key) && item.departmentIds?.length === 0) throw new AppError("invalid");
     const departmentIds = SCOPED_KEYS.has(item.key) && item.departmentIds?.length ? [...new Set(item.departmentIds)] : null;
     await assertDepartmentsInCompany(ctx, companyId, departmentIds);
     out.push({ ...item, departmentIds });

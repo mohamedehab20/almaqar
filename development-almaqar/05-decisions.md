@@ -4,6 +4,9 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-25 — A failed read of the office design stops editing
+The designer saves on its own, so opening the sample after a failed read would replace the real design. Any failure except "file not found" is a load error with editing off. A damaged `layout.json` therefore has to be restored or deleted in Storage by hand. Alternative: open the sample and save only after a click; rejected, because one click would still lose the design.
+
 ### 2026-12-24 — PDF-OS is a static app in an iframe, and a page of HR
 It ships as a finished, minified app (`app.js` + WebAssembly engines), so it is copied into `public/tools/pdf-os` and shown in an iframe instead of being rewritten as React. The proxy skips `/tools/`, otherwise locale routing would catch its `.wasm`, `.mjs` and `.json` files. It uses `partOf: "hr"` instead of its own `documents.view` permission, which would need a migration (`private.permission_keys()`). Give it its own permission when documents are stored on the server. Keep `licences.txt` with the tool.
 

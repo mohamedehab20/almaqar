@@ -73,14 +73,14 @@ export async function queueTask(ctx: Ctx, input: { agentId: string; task: string
   return toAgent(row);
 }
 
-/** Called when the runtime finishes a task. */
+/** Called when the runtime finishes a task. An agent paused meanwhile stays paused. */
 export async function completeTask(ctx: Ctx, input: { agentId: string; result?: string }) {
   const [row] = await ctx.tx
     .update(agents)
     .set({
       queue: sql`greatest(${agents.queue} - 1, 0)`,
       tasksDone: sql`${agents.tasksDone} + 1`,
-      status: sql`case when ${agents.queue} - 1 > 0 then 'busy'::agent_status else 'active'::agent_status end`,
+      status: sql`case when ${agents.status} = 'paused' then 'paused'::agent_status when ${agents.queue} - 1 > 0 then 'busy'::agent_status else 'active'::agent_status end`,
     })
     .where(eq(agents.id, input.agentId))
     .returning();

@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-25 — Logic review, part 2 (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests` | Pass. |
+| `npm run test:db` | 147 of 147 pass, 7 of them new. The four new cases in `qa-guards.test.ts` and the extended `permissions-agree.test.ts` fail on the code before the fixes. |
+| Office design reads | Checked with the real Storage client and made-up server answers (missing file, missing bucket, 403, 500, network down, cut-off file). **Not checked against live Storage.** |
+| Browser | Not run. The screen changes (resubmit button, department hint, budget bar, portal meetings) are covered by types and lint only. |
+
 ## 2026-12-24 — Logic review: order statuses, plan usage, analytics days, campaign spend (local)
 
 | Check | Result |

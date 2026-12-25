@@ -99,7 +99,7 @@ function ProfitabilityReport({ report }: { report: ProfitReport }) {
       const va = value(a);
       const vb = value(b);
       // Missing numbers ("insufficient data") always go last
-      if (va === null) return 1;
+      if (va === null) return vb === null ? 0 : 1;
       if (vb === null) return -1;
       const cmp = typeof va === "string" ? va.localeCompare(String(vb), locale) : (va as number) - (vb as number);
       return sort.desc ? -cmp : cmp;

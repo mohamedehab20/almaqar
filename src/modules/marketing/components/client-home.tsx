@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { SignOutButton } from "@clerk/nextjs";
 import { useState, useTransition } from "react";
 import { useNotice } from "@/lib/hooks";
+import { useTimeZone } from "@/lib/time-zone";
+import { localParts } from "@/modules/hours/calc";
 import { Logo } from "@/components/layout/logo";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -73,6 +75,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
   const allowed = (f: Feature) => access.includes(f);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [notice, setNotice] = useNotice();
+  const today = localParts(now, useTimeZone()).date;
 
   const submit = (brief: NewBrief) => {
     if (real) {
@@ -85,7 +88,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
       });
       return;
     }
-    updateBriefs((prev) => [{ ...brief, id: `br-${Date.now()}`, receivedOn: new Date().toISOString().slice(0, 10), status: "new" }, ...prev]);
+    updateBriefs((prev) => [{ ...brief, id: `br-${Date.now()}`, receivedOn: today, status: "new" }, ...prev]);
     setNotice(t("notices.sent"));
   };
 
@@ -157,7 +160,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
         {(allowed("invoices") || allowed("meetings") || allowed("files")) && (
           <div className="grid items-start gap-6 lg:grid-cols-2">
             {allowed("meetings") && <MeetingsSection meetings={real?.meetings ?? []} now={now} />}
-            {allowed("invoices") && <InvoicesSection invoices={real?.invoices ?? []} today={now.slice(0, 10)} />}
+            {allowed("invoices") && <InvoicesSection invoices={real?.invoices ?? []} today={today} />}
             {allowed("files") && <FilesSection files={real?.files ?? []} />}
           </div>
         )}

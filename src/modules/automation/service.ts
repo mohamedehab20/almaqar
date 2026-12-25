@@ -6,7 +6,7 @@ import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
-import { applyRunAction, startRunState, workflowTemplates, type Workflow, type WorkflowRun } from "./workflows";
+import { applyRunAction, startRunState, whoCanAct, workflowTemplates, type Workflow, type WorkflowRun } from "./workflows";
 import { templates as flowTemplates } from "./templates";
 import { relativeTime, type AutomationFlow } from "./model";
 
@@ -216,11 +216,7 @@ export async function actOnRun(ctx: Ctx, input: { runId: string; action: "approv
   const [workflowRow] = await ctx.tx.select().from(workflows).where(eq(workflows.id, run.workflowId));
   const workflow = toWorkflow(found(workflowRow));
 
-  // While changes are requested the run waits on step 0 (the requester); otherwise on the step's assignee.
-  const assignee = workflow.steps[run.currentStep]?.assigneeId;
-  const requester = run.history.find((h) => h.action === "started")?.byId;
-  const allowed = run.status === "changes_requested" ? me.id === requester || me.id === assignee : me.id === assignee;
-  if (!allowed) throw new AppError("forbidden");
+  if (!whoCanAct(run, workflow).includes(me.id)) throw new AppError("forbidden");
 
   const next = applyRunAction(toRun(run), workflow, input.action, me.id, input.note);
   const [updated] = await ctx.tx

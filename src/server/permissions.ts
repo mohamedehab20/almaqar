@@ -76,7 +76,11 @@ export async function getMyPermissions(ctx: Ctx, companyId: string) {
   for (const p of fromRole) scopes[p.permission as PermissionKey] = p.departmentIds ?? "all";
   for (const o of overrides) {
     const key = o.permission as PermissionKey;
-    if (o.effect === "grant") scopes[key] = o.departmentIds ?? "all";
+    if (o.effect === "grant") {
+      // A grant adds to what the role gives (like has_permission in the database), it never narrows it
+      const had = scopes[key];
+      scopes[key] = had === "all" || !o.departmentIds ? "all" : [...new Set([...(had ?? []), ...o.departmentIds])];
+    }
     else if (!o.departmentIds) delete scopes[key];
     else if (Array.isArray(scopes[key])) scopes[key] = (scopes[key] as string[]).filter((d) => !o.departmentIds!.includes(d));
     // a partial deny on an "all" grant stays "all" here; the server check is exact

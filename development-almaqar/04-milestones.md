@@ -14,6 +14,18 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-25 — Logic review, part 2: the office design is never overwritten, paused agents, permission scopes
+Found by checking every condition and comparison again. No database migration.
+- **Office design:** only a missing file reads as "nothing saved" (`stored-json.ts`). Before, any failed read (network, broken file) showed the sample office, and its autosave replaced the company's design. A failed read now shows the load error with editing off. A piece whose image has no link stays in the plan with a grey box.
+- **Agents:** an agent paused while it works stays paused when its task ends (`completeTask`).
+- **Permissions:** a grant limited to departments adds to the role's scope on the screens too (`getMyPermissions`), as the database already did. A department-limited permission with an empty list is refused; it used to mean every department. The exceptions editor now says when a department is still to be picked.
+- **Workflows:** a requester asked for changes sees the resubmit button and is named as the one it waits for. The server and the screen share `whoCanAct` (`workflows.ts`).
+- **Orders:** a one-step workflow, which approves the order at once, now logs `order.approved`.
+- **Company's day:** client budgets, the plan's monthly count and late invoices in the client portal no longer use the UTC date. The portal uses the default time zone, because it does not know the company's yet.
+- **Small ones:** money spent with no budget shows as over budget; a meeting in progress is not under "past"; clients with no figure keep their order when sorting; `updateIdea` answers `not_found` when no row was updated.
+
+Tests: `tests/logic.test.ts`, `tests/db/qa-guards.test.ts`, `tests/db/permissions-agree.test.ts`.
+
 ### 2026-12-24 — «إدارة المستندات»: new tab inside Al Maqr, no background
 «افتح في تاب جديد» now opens the page in a new Al Maqr tab (the tab strip), not a browser tab; at the tab limit it shows the limit message. The editor has no background of its own: `public/tools/pdf-os/almaqr.css` makes its board transparent and keeps it in the light scheme (a dark scheme makes the browser paint the iframe opaque), and the iframe lost `bg-white`.
 Files: `src/modules/documents/components/open-in-tab.tsx`, `src/modules/documents/components/documents-view.tsx`, `public/tools/pdf-os/almaqr.css`, `public/tools/pdf-os/index.html`, messages.

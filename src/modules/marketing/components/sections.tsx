@@ -232,7 +232,7 @@ export function BudgetsSection({ budgets, clients }: { budgets: Budget[]; client
         <h3 className="font-bold">{t("perClient")}</h3>
         <ul className="mt-4 flex flex-col gap-5">
           {budgets.map((budget) => {
-            const ratio = budget.allocated ? budget.spent / budget.allocated : 0;
+            const ratio = budget.allocated ? budget.spent / budget.allocated : budget.spent > 0 ? 1 : 0; // money spent with no budget is over it
             const tone = ratio >= 0.9 ? "bg-danger" : ratio >= 0.7 ? "bg-secondary-container" : "bg-tertiary";
             return (
               <li key={budget.clientId}>

@@ -18,6 +18,8 @@ import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
+import { localParts, monthDays } from "@/modules/hours/calc";
+import { getCompanyTimeZone } from "@/modules/hours/service";
 import type { Brief, BriefStatus, CampaignType } from "./model";
 import type { Campaign, ChannelStat, Platform, SocialAccount } from "./model";
 import { roundTo } from "@/lib/utils";
@@ -200,13 +202,14 @@ export async function updateIdea(
     const [task] = await ctx.tx.select({ companyId: tasks.companyId }).from(tasks).where(eq(tasks.id, input.taskId));
     if (found(task).companyId !== before.companyId) throw new AppError("not_found");
   }
-  const [row] = await ctx.tx.update(marketingIdeas).set(patch).where(eq(marketingIdeas.id, ideaId)).returning();
+  const [updated] = await ctx.tx.update(marketingIdeas).set(patch).where(eq(marketingIdeas.id, ideaId)).returning();
+  const row = found(updated);
   // Approval portal: each new change request from the client is one revision on the production task
   const taskId = row.taskId;
   if (taskId && input.delivery?.status === "changes" && before.delivery?.status !== "changes") {
     await ctx.tx.update(tasks).set({ revisions: sql`${tasks.revisions} + 1` }).where(eq(tasks.id, taskId));
   }
-  return toIdea(found(row), null, null);
+  return toIdea(row, null, null);
 }
 
 export async function deleteIdea(ctx: Ctx, input: { ideaId: string }) {
@@ -400,12 +403,12 @@ export function spentIn(c: Pick<CampaignRow, "startDate" | "endDate" | "spent">,
 }
 
 /**
- * This month's budget per client: allocated = the client's monthly budget, spent = what its campaigns
+ * This month's budget per client (the month on the company's calendar): allocated = the client's monthly budget, spent = what its campaigns
  * that run during this month have spent. Shape of `budgets` in sections-mock.ts.
  */
-export async function getClientBudgets(ctx: Ctx, companyId: string, month = new Date()) {
-  const from = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1)).toISOString().slice(0, 10);
-  const to = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+export async function getClientBudgets(ctx: Ctx, companyId: string, at = new Date()) {
+  const days = monthDays(localParts(at, await getCompanyTimeZone(ctx, companyId)).date.slice(0, 7));
+  const [from, to] = [days[0], days[days.length - 1]];
   const [clientRows, campaignRows] = await Promise.all([
     ctx.tx.select({ id: clients.id, allocated: clients.monthlyBudget }).from(clients).where(and(eq(clients.companyId, companyId), eq(clients.kind, "client"))).orderBy(asc(clients.createdAt)),
     ctx.tx.select().from(campaigns).where(eq(campaigns.companyId, companyId)),

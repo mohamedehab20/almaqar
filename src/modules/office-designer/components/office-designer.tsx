@@ -6,6 +6,7 @@ import { getOfficeDesign, saveOfficeLayout } from "../actions";
 import { setCompanyItems } from "../data/custom";
 import { FloorPlan, type DesignStore } from "./floor-plan-editor";
 import { useDesignerText } from "./i18n";
+import { parseLayout } from "./plan/layout-model";
 
 const browserKey = (companyId: string | null) => `al-maqr-office-${companyId ?? "demo"}`;
 
@@ -46,6 +47,8 @@ function makeStore(companyId: string | null, onBrowserOnly: () => void): DesignS
       onServer = res.data.stored;
       setCompanyItems(companyId, res.data.items, onServer ? "server" : "browser");
       if (!onServer) onBrowserOnly();
+      // A saved design that can't be read is a failed load, not an empty office: the sample must not be saved over it
+      else if (res.data.layout !== null && !parseLayout(res.data.layout)) throw new Error("invalid");
       return { layout: onServer ? res.data.layout : readBrowser(companyId), canEdit: res.data.canEdit, uploads: true };
     },
     save: async (layout) => {

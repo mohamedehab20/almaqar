@@ -59,6 +59,9 @@ async function startApproval(ctx: Ctx, order: OrderRow): Promise<OrderRow> {
   // A one-step workflow is approved by the starter right away
   const status = run.status === "completed" ? "approved" : order.status;
   const [row] = await ctx.tx.update(orders).set({ runId: run.id, status }).where(eq(orders.id, order.id)).returning();
+  if (status === "approved") {
+    await emitEvent(ctx, row.companyId, { type: "order.approved", source: "automation", payload: { orderId: row.id, number: row.number, runId: run.id } });
+  }
   return row;
 }
 
@@ -113,8 +116,8 @@ export async function setOrderStatus(ctx: Ctx, input: { orderId: string; status:
     if (run?.status !== "completed") throw new AppError("invalid");
   }
   let [row] = await ctx.tx.update(orders).set({ status: input.status }).where(eq(orders.id, order.id)).returning();
-  if (input.status === "pending") row = await startApproval(ctx, row);
   await emitEvent(ctx, row.companyId, { type: `order.${input.status}`, payload: { orderId: row.id, number: row.number } });
+  if (input.status === "pending") row = await startApproval(ctx, row);
   return toOrder(row);
 }
 

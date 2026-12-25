@@ -138,6 +138,7 @@ export function OverridesEditor({
       return next;
     });
   const list = [...draft.values()].filter((o) => o.departmentIds === null || o.departmentIds.length > 0);
+  const incomplete = list.length < draft.size;
   const preview = effectiveKeys({ ...member, overrides: list }, role);
 
   return (
@@ -210,6 +211,7 @@ export function OverridesEditor({
             {t("resetToRole")}
           </Button>
         )}
+        {incomplete && <span className="text-sm text-danger">{t("pickDepartment")}</span>}
       </div>
     </div>
   );

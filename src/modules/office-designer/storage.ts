@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AppError } from "@/server/errors";
 import { CATEGORIES, type Category, type FurnitureItem } from "./data/types";
+import { readStoredJson } from "./stored-json";
 
 /**
  * The office design of a company, kept in the private "attachments" bucket under "<company_id>/office/":
@@ -14,6 +15,8 @@ export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 export const MAX_LAYOUT_BYTES = 1.5 * 1024 * 1024;
 export const MAX_ITEMS = 300;
 export const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
+/** Shown for a piece whose image has no link, so the piece stays in the plan (a plan saved without it would lose it). */
+const NO_IMAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="#9aa3ad"/></svg>')}`;
 const URL_TTL = 60 * 60 * 12; // image links last a working day
 
 /** An uploaded piece as stored: like a catalog item, with the image's storage path instead of a link. */
@@ -29,15 +32,7 @@ function bucket() {
 }
 const dir = (companyId: string) => `${companyId}/office`;
 
-async function readJson<T>(path: string): Promise<T | null> {
-  const { data, error } = await bucket().download(path);
-  if (error || !data) return null; // not there yet
-  try {
-    return JSON.parse(await data.text()) as T;
-  } catch {
-    return null;
-  }
-}
+const readJson = <T>(path: string) => readStoredJson<T>(bucket(), path);
 
 async function writeJson(path: string, value: unknown) {
   const body = JSON.stringify(value);
@@ -59,12 +54,13 @@ const readItems = async (companyId: string) => (await readJson<StoredItem[]>(`${
 export async function listItems(companyId: string): Promise<FurnitureItem[]> {
   const items = await readItems(companyId);
   if (!items.length) return [];
-  const { data } = await bucket().createSignedUrls(
+  const { data, error } = await bucket().createSignedUrls(
     items.map((i) => i.imagePath),
     URL_TTL,
   );
-  const urls = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
-  return items.filter((i) => urls.get(i.imagePath)).map((i) => ({ ...toItem(i), imageUrl: urls.get(i.imagePath)! }));
+  if (error || !data) throw new AppError("server_error", error?.message);
+  const urls = new Map(data.map((d) => [d.path, d.signedUrl]));
+  return items.map((i) => ({ ...toItem(i), imageUrl: urls.get(i.imagePath) || NO_IMAGE }));
 }
 
 /** A stored piece as the designer uses it (its link is added by the caller). */
@@ -102,7 +98,7 @@ export async function addItem(companyId: string, meta: NewItem, file: File): Pro
   };
   await writeJson(`${dir(companyId)}/items.json`, [...items, stored]);
   const { data } = await bucket().createSignedUrl(imagePath, URL_TTL);
-  return { ...toItem(stored), imageUrl: data?.signedUrl ?? "" };
+  return { ...toItem(stored), imageUrl: data?.signedUrl ?? NO_IMAGE };
 }
 
 export async function removeItem(companyId: string, id: string) {

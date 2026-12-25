@@ -8,7 +8,7 @@ import { Avatar } from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
 import { actOnRun, startRun as startRunAction } from "../actions";
 import { automationDemo } from "../demo";
-import { applyRunAction, type RunStatus, type Workflow, type WorkflowRun } from "../workflows";
+import { applyRunAction, requesterOf, whoCanAct, type RunStatus, type Workflow, type WorkflowRun } from "../workflows";
 import { AttachmentChip } from "./attachment-chip";
 import type { Localized } from "@/lib/localized";
 
@@ -76,6 +76,8 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
   const member = (id: string) => members.find((m) => m.id === id);
   const name = (id: string) => member(id)?.name[locale] ?? "—";
 
+  const waitingFor = (r: WorkflowRun) => name(whoCanAct(r, workflow)[0]);
+
   const act = (action: "approve" | "reject" | "request_changes") => {
     if (!run) return;
     const text = note.trim() || undefined;
@@ -93,7 +95,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
           ? t("notices.completed", { subject: subjectText })
           : next.status === "closed"
             ? t("notices.closed", { subject: subjectText })
-            : t(`notices.${action}`, { subject: subjectText, name: name(workflow.steps[next.currentStep].assigneeId) }),
+            : t(`notices.${action}`, { subject: subjectText, name: waitingFor(next) }),
     });
   };
 
@@ -113,8 +115,8 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
   };
 
   const active = run && (run.status === "in_progress" || run.status === "changes_requested");
-  // A real company: only the person at the current step acts (the server checks it too)
-  const myTurn = !companyId || (run ? workflow.steps[run.currentStep]?.assigneeId === meId : false);
+  // A real company: only those whose turn it is act (the server uses the same rule)
+  const myTurn = !companyId || (run ? whoCanAct(run, workflow).includes(meId) : false);
   const atFirst = run?.currentStep === 0;
   const stepState = (index: number) => {
     if (!run) return "idle";
@@ -279,7 +281,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
                       <span className="block text-xs text-muted">
                         {r.status === "completed" || r.status === "closed"
                           ? t(`runs.status.${r.status}`)
-                          : t("runs.waitingFor", { name: name(workflow.steps[r.currentStep].assigneeId) })}
+                          : t("runs.waitingFor", { name: waitingFor(r) })}
                       </span>
                     </span>
                     <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold", statusStyle[r.status])}>
@@ -300,7 +302,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
                 <h4 className="font-bold">{run.subject[locale]}</h4>
                 {active && (
                   <p className="mt-1 text-sm text-on-surface-variant">
-                    {t("runs.nowAt", { step: workflow.steps[run.currentStep].title[locale], name: name(workflow.steps[run.currentStep].assigneeId) })}
+                    {t("runs.nowAt", { step: workflow.steps[run.currentStep].title[locale], name: waitingFor(run) })}
                   </p>
                 )}
               </div>
@@ -309,7 +311,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
 
             {active && !myTurn && (
               <p className="rounded-md bg-surface-container-low p-4 text-sm text-on-surface-variant">
-                {t("runs.waitingFor", { name: name(workflow.steps[run.currentStep].assigneeId) })}
+                {t("runs.waitingFor", { name: waitingFor(run) })}
               </p>
             )}
             {active && myTurn && (
@@ -340,7 +342,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
                 </div>
                 {!atFirst && (
                   <p className="text-[11px] text-muted">
-                    {t("actions.hint", { previous: name(workflow.steps[run.currentStep - 1].assigneeId), first: name(workflow.steps[0].assigneeId) })}
+                    {t("actions.hint", { previous: name(workflow.steps[run.currentStep - 1].assigneeId), first: name(requesterOf(run) ?? workflow.steps[0].assigneeId) })}
                   </p>
                 )}
               </div>

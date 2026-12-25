@@ -125,6 +125,16 @@ export function startRunState(stepCount: number, byId: string, at: string): Pick
   return stepCount === 1 ? { currentStep: 0, status: "completed", history } : { currentStep: 1, status: "in_progress", history };
 }
 
+/** The person who started the run. */
+export const requesterOf = (run: Pick<WorkflowRun, "history">) => run.history.find((h) => h.action === "started")?.byId;
+
+/** Who may act on an open run: the step's assignee, and the requester too while changes are requested. The one it waits for comes first. */
+export function whoCanAct(run: Pick<WorkflowRun, "currentStep" | "status" | "history">, workflow: Pick<Workflow, "steps">): string[] {
+  const assignee = workflow.steps[run.currentStep]?.assigneeId;
+  const people = run.status === "changes_requested" ? [requesterOf(run), assignee] : [assignee];
+  return people.filter((id): id is string => !!id);
+}
+
 /** Apply an action by `byId` to a run. Returns a new run; the input is not changed. */
 export function applyRunAction(
   run: WorkflowRun,

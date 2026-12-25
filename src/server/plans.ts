@@ -1,5 +1,6 @@
 import { and, count, eq, gte, ne, notExists, sql } from "drizzle-orm";
-import { companies, members, orders, workflowRuns, workflows } from "@/db/schema";
+import { companies, members, orders, workflowRuns, workflows, workSettings } from "@/db/schema";
+import { localParts, readWorkSettings, zonedToUtc } from "@/modules/hours/calc";
 import type { Ctx } from "./context";
 import { AppError } from "./errors";
 import { found } from "./membership";
@@ -17,10 +18,9 @@ function limitsFor(plan: string) {
   return PLAN_LIMITS[(plan in PLAN_LIMITS ? plan : "free") as PlanId];
 }
 
-/** First instant of the current month (UTC). An "operation" is a workflow run or an order. */
-function monthStart() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+/** First instant of the month `at` falls in, on the clock of `timeZone`. */
+export function monthStart(at: Date, timeZone: string) {
+  return new Date(zonedToUtc(`${localParts(at, timeZone).date.slice(0, 7)}-01`, "00:00", timeZone));
 }
 
 async function usage(ctx: Ctx, companyId: string, kind: Limited) {
@@ -32,7 +32,9 @@ async function usage(ctx: Ctx, companyId: string, kind: Limited) {
   if (kind === "workflows") {
     return one(ctx.tx.select({ n: count() }).from(workflows).where(eq(workflows.companyId, companyId)));
   }
-  const since = monthStart();
+  // An "operation" is a workflow run or an order, counted from the start of the company's month
+  const [settings] = await ctx.tx.select().from(workSettings).where(eq(workSettings.companyId, companyId));
+  const since = monthStart(new Date(), readWorkSettings(settings).timeZone);
   // An order's approval run is part of that order: the order already counts once
   const runs = await one(
     ctx.tx

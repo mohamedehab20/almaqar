@@ -55,6 +55,7 @@ before(async () => {
         ...EMPLOYEE_DEFAULTS.map((key) => ({ key, departmentIds: null })),
         { key: "members.edit", departmentIds: [depts[0]] },
         { key: "tasks.manage", departmentIds: [depts[0]] },
+        { key: "members.invite", departmentIds: null },
       ],
     }),
   );
@@ -64,6 +65,9 @@ before(async () => {
       memberId: ids.lead,
       overrides: [
         { key: "hours.manage", effect: "grant", departmentIds: [depts[1]] },
+        // On top of what the role gives: Sales from the role plus Support, and every department plus Sales
+        { key: "tasks.manage", effect: "grant", departmentIds: [depts[1]] },
+        { key: "members.invite", effect: "grant", departmentIds: [depts[0]] },
         { key: "operations.create", effect: "deny", departmentIds: null },
       ],
     }),

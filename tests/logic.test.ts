@@ -5,6 +5,10 @@ import { monthRange as analyticsRange, expectedMinutes } from "../src/modules/an
 import { computeProfitability, type ProfitInputs } from "../src/modules/profitability/calc";
 import { spentIn } from "../src/modules/marketing/service";
 import { COMPANY_PATH, safeNext } from "../src/lib/guest";
+import { createClient } from "@supabase/supabase-js";
+import { whoCanAct, workflows, type WorkflowRun } from "../src/modules/automation/workflows";
+import { readStoredJson } from "../src/modules/office-designer/stored-json";
+import { monthStart } from "../src/server/plans";
 
 test("analytics: today is not over, so expected hours and due work stop at yesterday", () => {
   assert.equal(analyticsRange("2026-12", "2026-12-01").until, null, "the 1st: no day has ended");
@@ -54,4 +58,33 @@ test("company links ask to sign in in any letter case, and stay on this site", (
   assert.equal(safeNext("/c/Acme"), "/c/Acme");
   assert.equal(safeNext("https://evil.example/c/acme"), null);
   assert.equal(safeNext("//evil.example/c/acme"), null);
+});
+
+test("office design: only a missing file reads as nothing saved; any other failure throws", async () => {
+  // The real Storage client, with the server's answer replaced
+  const read = (answer: () => Response) => {
+    const fetcher = (async () => answer()) as unknown as typeof fetch;
+    return readStoredJson<unknown>(createClient("http://storage.test", "key", { global: { fetch: fetcher } }).storage.from("attachments"), "co/office/layout.json");
+  };
+  const json = (status: number, body: unknown) => () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  assert.deepEqual(await read(json(200, { a: 1 })), { a: 1 });
+  assert.equal(await read(json(400, { statusCode: "404", error: "not_found", message: "Object not found" })), null);
+  assert.equal(await read(json(404, { code: "NoSuchKey", message: "Object not found" })), null);
+  await assert.rejects(read(json(400, { statusCode: "404", error: "Bucket not found", message: "Bucket not found" })));
+  await assert.rejects(read(json(500, { message: "Internal error" })));
+  await assert.rejects(read(json(403, { statusCode: "403", message: "Unauthorized" })));
+  await assert.rejects(read(() => { throw new TypeError("fetch failed"); }), "network down");
+  await assert.rejects(read(() => new Response("{ cut off", { status: 200 })), "unreadable file");
+});
+
+test("a run sent back for changes waits for its requester, and the step's person may act too", () => {
+  const workflow = workflows[0];
+  const run: Pick<WorkflowRun, "currentStep" | "status" | "history"> = { currentStep: 0, status: "changes_requested", history: [{ action: "started", stepIndex: 0, byId: "someone", at: "" }] };
+  assert.deepEqual(whoCanAct(run, workflow), ["someone", workflow.steps[0].assigneeId]);
+  assert.deepEqual(whoCanAct({ ...run, currentStep: 1, status: "in_progress" }, workflow), [workflow.steps[1].assigneeId]);
+});
+
+test("the plan's month starts at midnight on the company's clock", () => {
+  assert.equal(monthStart(new Date("2026-10-31T22:30:00Z"), "Africa/Cairo").toISOString(), "2026-10-31T22:00:00.000Z");
+  assert.equal(monthStart(new Date("2026-10-31T21:30:00Z"), "Africa/Cairo").toISOString(), "2026-09-30T21:00:00.000Z", "still October (summer time)");
 });
