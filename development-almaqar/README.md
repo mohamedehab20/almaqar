@@ -23,6 +23,7 @@ This folder is the running engineering record of **Al Maqr (المقر)**, a "di
 | [13-analytics-architecture.md](13-analytics-architecture.md) | How the Analytics room is built and where authorization happens |
 | [14-api-contracts.md](14-api-contracts.md) | Proposed REST endpoints mapped to Al Maqr's queries and actions (API-xx), error codes |
 | [15-security-qa.md](15-security-qa.md) | Access matrix, security test cases (SEC-TC-xx), regression steps, issue template |
+| [../INTEGRATION_REVIEW.md](../INTEGRATION_REVIEW.md) | Review of every frontend call against the backend (2026-12-29): call maps and 32 open findings, nothing fixed yet |
 
 ## Keeping this folder current
 
