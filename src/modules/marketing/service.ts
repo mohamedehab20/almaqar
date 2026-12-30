@@ -13,14 +13,14 @@ import {
   type IdeaVersion,
   type Localized,
 } from "@/db/schema";
-import type { Ctx } from "@/server/context";
+import { rowsOf, type Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
 import { localParts, monthDays } from "@/modules/hours/calc";
 import { getCompanyTimeZone } from "@/modules/hours/service";
-import type { Brief, BriefStatus, CampaignType } from "./model";
+import type { Brief, BriefStatus, CampaignType, ClientDelivery, DeliveryAnswer } from "./model";
 import type { Campaign, ChannelStat, Platform, SocialAccount } from "./model";
 import { roundTo } from "@/lib/utils";
 
@@ -230,14 +230,23 @@ export async function updateIdea(
     versions?: IdeaVersion[];
     ratings?: IdeaRatings | null;
     delivery?: IdeaDelivery | null;
+    /** What the screen showed before this change: refused (conflict) if the client has answered since */
+    seen?: { status: IdeaDelivery["status"]; rounds: number };
     /** Production task of this content (its revisions count toward the client's profitability) */
     taskId?: string | null;
   },
 ) {
-  const { ideaId, ...patch } = input;
-  const [current] = await ctx.tx.select().from(marketingIdeas).where(eq(marketingIdeas.id, ideaId));
+  const { ideaId, seen, ...patch } = input;
+  await requirePermission(ctx, await companyOfRow(ctx, marketingIdeas, ideaId), "ideas.manage");
+  // Locked: the client may be answering from their portal at the same moment
+  const [current] = await ctx.tx.select().from(marketingIdeas).where(eq(marketingIdeas.id, ideaId)).for("update");
   const before = found(current);
-  await requirePermission(ctx, before.companyId, "ideas.manage");
+  if (seen && before.delivery && (before.delivery.status !== seen.status || (before.delivery.rounds ?? 0) !== seen.rounds)) throw new AppError("conflict");
+  // Who answered is never taken from the team's screen: it stays while the client's answer stands
+  if (patch.delivery) {
+    const keeps = before.delivery?.answeredBy === "client" && before.delivery.status === patch.delivery.status;
+    patch.delivery = { ...patch.delivery, answeredBy: keeps ? "client" : undefined };
+  }
   // A delivery file is one of this company's own marketing files
   if (input.delivery?.files?.some((f) => f.path && !f.path.startsWith(`${before.companyId}/ideas/`))) throw new AppError("invalid");
   if (input.taskId) {
@@ -252,6 +261,37 @@ export async function updateIdea(
     await ctx.tx.update(tasks).set({ revisions: sql`${tasks.revisions} + 1` }).where(eq(tasks.id, taskId));
   }
   return toIdea(row, null, null);
+}
+
+// ---------- The client's own portal ----------
+
+/** What was sent to this client for approval, newest first (the portal reader; needs «briefs»). */
+export async function listClientDeliveries(ctx: Ctx, clientId: string): Promise<ClientDelivery[]> {
+  const rows = rowsOf<{ id: string; title: Localized; format: Localized | null; delivery: IdeaDelivery }>(
+    await ctx.tx.execute(sql`select id, title, format, delivery from private.portal_deliveries(${clientId}::uuid)`),
+  );
+  return rows.map(({ id, title, format, delivery }) => ({
+    id,
+    title,
+    format: format ?? EMPTY,
+    status: delivery.status,
+    sentOn: delivery.sentOn,
+    rounds: delivery.rounds ?? 0,
+    feedback: delivery.feedback,
+    files: delivery.files ?? [],
+  }));
+}
+
+/**
+ * The client approves a delivery or asks for changes, from their portal. The database checks that it is theirs,
+ * still waiting, and the same files and round they were looking at (conflict otherwise), and logs the event.
+ */
+export async function answerDelivery(ctx: Ctx, input: DeliveryAnswer) {
+  const files = sql`array(select jsonb_array_elements_text(${JSON.stringify(input.fileIds)}::jsonb))`;
+  const [row] = rowsOf<{ answer: "ok" | "not_found" | "invalid" | "conflict" }>(
+    await ctx.tx.execute(sql`select private.answer_delivery(${input.ideaId}::uuid, ${input.approve}::boolean, ${input.feedback ?? null}::text, ${input.rounds}::integer, ${files}) as answer`),
+  );
+  if (row.answer !== "ok") throw new AppError(row.answer);
 }
 
 export async function deleteIdea(ctx: Ctx, input: { ideaId: string }) {

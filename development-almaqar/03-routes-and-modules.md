@@ -63,7 +63,7 @@ The rooms' screens still show mock data. Only the layout and HR → Employees re
 
 | Route | View | Highlights |
 |---|---|---|
-| `/client-portal` | `modules/marketing/components/client-home.tsx` | The signed-in client's own portal (`getMyPortal`); `?client=<id>` picks one when they have several. Signed out → `/visitor-login`; guests see the demo client. Brief form with a file (`BriefForm` from `client-portal.tsx`), follow-up and replies. |
+| `/client-portal` | `modules/marketing/components/client-home.tsx` | The signed-in client's own portal (`getMyPortal`); `?client=<id>` picks one when they have several. Signed out → `/visitor-login`; guests see the demo client. Brief form with a file (`BriefForm` from `client-portal.tsx`), follow-up and replies. Deliveries sent for approval: open the files, approve or ask for changes (`client-deliveries.tsx`). |
 
 ## API routes
 
@@ -95,7 +95,7 @@ All actions return `ActionResult`: `{ ok: true, data }` or `{ ok: false, error }
 | `hr` | `getEmployeesRoom(companyId)` (team, departments, roles) | — |
 | `auth` | — | `checkInviteCode` (visitor step 1, anon). Everything else (sign-in/up, verification, password, sign-out) is Clerk. |
 | `hq` | — | The hall only: `setMyStatus`, `saveFloorPlan`. Service: `getMainHall`, `getFloorPlan`. Model: `Room`, `FurnitureItem`, `Zone`, `ActivityItem`. Demo: `mock.ts` (the demo hall's rooms, furniture, zones). No page uses it since the hall UI was removed (2026-11-19); kept for a live view. |
-| `marketing` | `getMarketingRoom(companyId, permissions)` (`room.ts`: all lists, plus client profitability for `profitability.view` and its settings for the owner) | `sendBrief`, `receiveBrief` (idea + status together), `setBriefStatus`, `replyToBrief`, `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
+| `marketing` | `getMarketingRoom(companyId, permissions)` (`room.ts`: all lists, plus client profitability for `profitability.view` and its settings for the owner) | `sendBrief`, `receiveBrief` (idea + status together), `setBriefStatus`, `replyToBrief`, `answerDelivery` (the client, from their portal), `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
 | `operations` | `getOperationsData(companyId)`, `getMeetingsRoom(companyId)` (approvals, task board, schedule) | `startOperation` (OP-####), `createNote`, `setNotePinned`, `deleteNote`, `createTask`, `updateTask` (status/assignee/due/priority), `deleteTask`, `listSchedule` / `createScheduleItem` / `updateScheduleItem` / `deleteScheduleItem` |
 | `automation` | `getAutomationData(companyId)` | `createWorkflow` (templates open the builder prefilled), `updateWorkflow`, `deleteWorkflow`, `startRun`, `actOnRun` (only the current step's assignee; reuses `applyRunAction`), `createFlow`, `createFlowFromTemplate`, `updateFlow` (enable/disable), `deleteFlow` |
 | `sales` | `getSalesRoom(companyId)` (orders, suppliers, clients) | `createOrder` (SO-/PO-####; optional `workflowId` → approval run), `updateOrder`, `setOrderStatus` (pending starts the run; approved only after the run completes), `createSupplier` |

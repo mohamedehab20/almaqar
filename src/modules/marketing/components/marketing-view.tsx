@@ -180,13 +180,19 @@ export function MarketingView({
   const saveDelivery = async (idea: Idea, delivery: NonNullable<Idea["delivery"]>, videos: SentVideo[], success: string) => {
     const saved = await run({
       optimistic: () => setIdeas((prev) => prev.map((i) => (i.id === idea.id ? { ...i, delivery, videos } : i))),
-      save: () => updateIdea({ ideaId: idea.id, delivery: { ...delivery, files: videos } }),
+      save: () => updateIdea({ ideaId: idea.id, delivery: { ...delivery, files: videos }, seen: idea.delivery && { status: idea.delivery.status, rounds: idea.delivery.rounds ?? 0 } }),
+      errors: { conflict: tp("sent.changed") },
       demo: () => marketingDemo.updateIdea(idea, { ...idea, delivery, videos }),
       success,
     });
     return saved !== null;
   };
   const deliveryOf = (idea: Idea) => idea.delivery ?? { status: "awaiting" as const, sentOn: today };
+  /** A new file on an approved delivery goes back to the client: they have not seen it. */
+  const withNewFile = (idea: Idea) => {
+    const current = deliveryOf(idea);
+    return current.status === "approved" ? { ...current, status: "awaiting" as const, sentOn: today, answeredBy: undefined } : current;
+  };
   const delivery: DeliveryActions = {
     addFiles: async (idea, files, version) => {
       let stored = files.map((f) => ({ name: f.name, size: f.size, path: undefined as string | undefined }));
@@ -199,17 +205,17 @@ export function MarketingView({
         stored = up.files;
       }
       const added = stored.map((f, i) => ({ id: `f-${Date.now()}-${i}`, name: f.name.slice(-200), duration: "", aspect: "", sizeMb: roundTo(f.size / 1_048_576, 1), version, path: f.path }));
-      return saveDelivery(idea, deliveryOf(idea), [...(idea.videos ?? []), ...added], tp("sent.notices.added"));
+      return saveDelivery(idea, withNewFile(idea), [...(idea.videos ?? []), ...added], tp("sent.notices.added"));
     },
     addLink: (idea, url, version) =>
-      saveDelivery(idea, deliveryOf(idea), [...(idea.videos ?? []), { id: `f-${Date.now()}`, name: url.replace(/^https?:\/\//, "").slice(0, 200), duration: "", aspect: "", sizeMb: 0, version, url }], tp("sent.notices.added")),
+      saveDelivery(idea, withNewFile(idea), [...(idea.videos ?? []), { id: `f-${Date.now()}`, name: url.replace(/^https?:\/\//, "").slice(0, 200), duration: "", aspect: "", sizeMb: 0, version, url }], tp("sent.notices.added")),
     removeFile: (idea, fileId) => saveDelivery(idea, deliveryOf(idea), (idea.videos ?? []).filter((v) => v.id !== fileId), tp("sent.notices.removed")),
     approve: (idea) => saveDelivery(idea, { ...deliveryOf(idea), status: "approved" }, idea.videos ?? [], tp("sent.notices.approved")),
     askChanges: (idea, text) => {
       const current = deliveryOf(idea);
       return saveDelivery(idea, { ...current, status: "changes", feedback: { ar: text, en: text }, rounds: (current.rounds ?? 0) + 1 }, idea.videos ?? [], tp("sent.notices.changes"));
     },
-    resend: (idea) => saveDelivery(idea, { ...deliveryOf(idea), status: "awaiting", sentOn: today }, idea.videos ?? [], tp("sent.notices.resent")),
+    resend: (idea) => saveDelivery(idea, { ...deliveryOf(idea), status: "awaiting", sentOn: today, answeredBy: undefined }, idea.videos ?? [], tp("sent.notices.resent")),
   };
 
   const newBriefs = briefs.filter((brief) => brief.status === "new").length;

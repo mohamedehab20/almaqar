@@ -6,7 +6,7 @@ Date: 2026-12-29. Commit reviewed: `dea28d6`. The findings below describe that c
 
 **All 32 findings are handled**; no database migration was needed. What changed is in `development-almaqar/04-milestones.md`, what was checked is in `09-test-report.md`. Points that differ from a plain fix:
 
-- **7:** the team uploads the videos and records the client's answer. The client cannot approve from their own portal yet.
+- **7:** the team uploads the videos. The client approves or asks for changes from their own portal (migration 0042), or the team records the answer.
 - **3, 14:** a workflow step can be given to someone else while runs are open. Adding, removing or reordering steps still waits for them to end.
 - **20:** the business type and size were removed from sign-up instead of being stored, because nothing uses them.
 - Fixes that need a real account (live uploads, the hiring email, sign-in failures) were not tried in a browser.

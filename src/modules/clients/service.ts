@@ -2,14 +2,15 @@ import { and, asc, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { candidates, clients, clientUsers, companies, departments, invoices, jobOpenings, meetings, members, workflowRuns, type Localized } from "@/db/schema";
 
 const EMPTY: Localized = { ar: "", en: "" };
-import { rowsOf, type Ctx } from "@/server/context";
+import { optional, rowsOf, type Ctx } from "@/server/context";
 import { AppError } from "@/server/errors";
 import { found, requireMember } from "@/server/membership";
 import { hasPermission, requirePermission } from "@/server/permissions";
 import { emitEvent } from "@/modules/events/service";
 import { SWITCHABLE_ROOMS } from "@/lib/rooms";
 import { assertMemberInCompany, listDepartments, listMembers } from "@/modules/company/service";
-import { listBriefs } from "@/modules/marketing/service";
+import { listBriefs, listClientDeliveries } from "@/modules/marketing/service";
+import type { ClientDelivery } from "@/modules/marketing/model";
 import { cleanAccess, defaultAccess, type ClientKind, type PortalFeature } from "./access";
 
 export type { ClientKind };
@@ -359,6 +360,8 @@ export type MyPortal = {
   portals: { id: string; name: { ar: string; en: string } }[];
   access: PortalFeature[];
   briefs: Awaited<ReturnType<typeof listBriefs>>;
+  /** Sent to them for approval; null when not allowed or when it cannot be read */
+  deliveries: ClientDelivery[] | null;
   invoices: Omit<ClientInvoice, "clientId">[];
   meetings: { id: string; title: string; startsAt: string; durationMinutes: number; location: string | null; status: string }[];
   /** Storage paths; the query turns them into short-lived links */
@@ -399,6 +402,8 @@ export async function getMyPortal(ctx: Ctx, clientId?: string): Promise<MyPortal
       ? ctx.tx.execute(sql`select job_title, stage, interview_at, stage_changed_at from private.portal_application(${row.id}::uuid)`)
       : Promise.resolve([]),
   ]);
+  // Optional: the rest of the portal still opens on a database without migration 0042
+  const deliveries = allowed("briefs") ? await optional<ClientDelivery[] | null>(ctx, null, (c) => listClientDeliveries(c, row.id)) : null;
   const [op] = rowsOf<{ code: string; subject: { ar: string; en: string }; status: string; current_step: number; steps: { title: { ar: string; en: string } }[]; updated_at: string }>(operationRows);
   const [app] = rowsOf<{ job_title: string; stage: string; interview_at: string | Date | null; stage_changed_at: string | Date }>(applicationRows);
   return {
@@ -406,6 +411,7 @@ export async function getMyPortal(ctx: Ctx, clientId?: string): Promise<MyPortal
     portals: rows.map((r) => ({ id: r.id, name: r.name })),
     access,
     briefs: briefList,
+    deliveries,
     invoices: rowsOf<{ id: string; period: string; amount: string | number; issued_on: string; due_on: string; paid_on: string | null }>(invoiceRows).map((i) => ({
       id: i.id,
       period: i.period.slice(0, 7),

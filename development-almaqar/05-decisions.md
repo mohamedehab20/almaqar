@@ -4,6 +4,9 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-30 — The client's approval goes through database functions, under «briefs»
+Portal users get no policy on `marketing_ideas`, because its rows hold ratings, lab results and other clients' work. Three `SECURITY DEFINER` functions return and change only what the client may. Deliveries belong to the `briefs` part, since they are the result of a request. Alternative: a separate portal part; it needs a new switch for every client and can be added later.
+
 ### 2026-12-29 — Sign-up asks only for what is saved
 The business type and size were required and then dropped, because `companies` has no columns for them. They were removed from the form. Alternative: add the columns (a migration) and use them, once a feature needs them.
 

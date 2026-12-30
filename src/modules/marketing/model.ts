@@ -127,12 +127,27 @@ export type Idea = {
   versions?: Version[];
   ratings?: Record<Criterion, number>;
   /** Delivery only */
-  delivery?: { status: DeliveryStatus; sentOn: string; /** The client's reply when asking for changes */ feedback?: Localized; /** Rounds of changes so far */ rounds?: number };
+  delivery?: { status: DeliveryStatus; sentOn: string; /** The client's reply when asking for changes */ feedback?: Localized; /** Rounds of changes so far */ rounds?: number; /** The current answer came from the client's own portal */ answeredBy?: "client" };
   /** The client it is for (sections-mock clients) */
   clientId?: string;
   /** Files sent to the client (videos, or images for posts) */
   videos?: SentVideo[];
 };
+
+/** What a client sees in their own portal of something sent for approval */
+export type ClientDelivery = {
+  id: string;
+  title: Localized;
+  format: Localized;
+  status: DeliveryStatus;
+  sentOn: string;
+  rounds: number;
+  feedback?: Localized;
+  files: SentVideo[];
+};
+
+/** `rounds` and `fileIds`: what the client was looking at when they answered. */
+export type DeliveryAnswer = { ideaId: string; approve: boolean; feedback?: string; rounds: number; fileIds: string[] };
 
 export type Budget = { clientId: string; allocated: number; spent: number };
 

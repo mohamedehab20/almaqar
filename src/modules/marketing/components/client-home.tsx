@@ -5,15 +5,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { SignOutButton } from "@clerk/nextjs";
 import { useState } from "react";
 import { useActionRunner } from "@/lib/action-runner";
-import { useNotice } from "@/lib/hooks";
+import { useNotice, useServerState } from "@/lib/hooks";
 import { useTimeZone } from "@/lib/time-zone";
 import { localParts } from "@/modules/hours/calc";
 import { Logo } from "@/components/layout/logo";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { Brief, BriefStatus } from "../model";
-import { replyToBrief, sendBrief } from "../actions";
+import type { Brief, BriefStatus, ClientDelivery } from "../model";
+import { answerDelivery, replyToBrief, sendBrief } from "../actions";
+import { marketingDemo } from "../demo";
+import { ideas as demoIdeas } from "../mock";
+import { ClientDeliveries, type AnswerDelivery } from "./client-deliveries";
 import { updateBriefs, useBriefs } from "../briefs-store";
 import { clients } from "../sections-mock";
 import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
@@ -36,6 +39,12 @@ import { Notice } from "@/components/ui/notice";
 /** The demo client (public demo). A signed-in client user gets their own client from the page. */
 export const DEMO_CLIENT_ID = "c1";
 
+const demoDeliveries: ClientDelivery[] = demoIdeas.flatMap((i) =>
+  i.clientId === DEMO_CLIENT_ID && i.stage === "delivery" && i.delivery
+    ? [{ id: i.id, title: i.title, format: i.format, status: i.delivery.status, sentOn: i.delivery.sentOn, rounds: i.delivery.rounds ?? 0, feedback: i.delivery.feedback, files: i.videos ?? [] }]
+    : [],
+).sort((a, b) => b.sentOn.localeCompare(a.sentOn));
+
 type Feature = "briefs" | "invoices" | "meetings" | "files" | "operation" | "application";
 
 /** A signed-in client user's portal: their client and only what the company allows them (`access`). */
@@ -45,6 +54,8 @@ export type RealPortal = {
   portals: { id: string; name: Localized }[];
   access: Feature[];
   briefs: Brief[];
+  /** null: could not be read, so the section is not shown */
+  deliveries: ClientDelivery[] | null;
   invoices: PortalInvoice[];
   meetings: PortalMeeting[];
   files: PortalFile[];
@@ -79,7 +90,9 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
   const [notice, setNotice] = useNotice();
   const today = localParts(now, useTimeZone()).date;
 
-  const { runLocal, pending } = useActionRunner({
+  const [deliveries, setDeliveries] = useServerState<ClientDelivery[] | null>(real ? real.deliveries : demoDeliveries);
+
+  const { run, runLocal, pending } = useActionRunner({
     companyId: real?.client.companyId ?? null,
     notify: setNotice,
     errorText: (code) => uploadErrorText(code, tp) ?? tErr(code),
@@ -105,6 +118,21 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
       },
     );
     return saved;
+  };
+
+  const answer: AnswerDelivery = async (sent, approve, feedback) => {
+    const after = marketingDemo.answerDelivery(sent, { approve, feedback });
+    const show = () => setDeliveries((prev) => prev && prev.map((d) => (d.id === sent.id ? after : d)));
+    const saved = await run({
+      // Shown right away; if the server says no (the team sent something else meanwhile), the page reloads
+      optimistic: show,
+      save: () => answerDelivery({ ideaId: sent.id, approve, feedback, rounds: sent.rounds, fileIds: sent.files.map((f) => f.id) }),
+      demo: () => undefined,
+      apply: () => true,
+      errors: { conflict: t("deliveries.changed"), not_found: t("deliveries.changed") },
+      success: t(approve ? "deliveries.approvedNotice" : "deliveries.changesNotice"),
+    });
+    return saved !== null;
   };
 
   const reply = (brief: Brief) => {
@@ -173,6 +201,9 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
         )}
 
         {access.length === 0 && <p className="rounded-lg bg-surface-container-lowest p-8 text-center text-muted shadow-ambient ghost-border">{t("nothingAllowed")}</p>}
+
+        {/* First: it is the only part waiting for the client */}
+        {allowed("briefs") && deliveries && deliveries.length > 0 && <ClientDeliveries deliveries={deliveries} busy={pending} onAnswer={answer} onNotice={setNotice} />}
 
         {(allowed("operation") || allowed("application")) && (
           <div className="grid items-start gap-6 lg:grid-cols-2">

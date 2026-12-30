@@ -100,9 +100,23 @@ export const updateIdea = action(
       })
       .nullable()
       .optional(),
+    /** The answer and round on the screen when the team changed the delivery */
+    seen: z.object({ status: z.enum(["awaiting", "approved", "changes"]), rounds: z.number().int().min(0) }).optional(),
     taskId: id.nullable().optional(),
   }),
   (input) => withUser((ctx) => svc.updateIdea(ctx, input)),
+);
+
+/** The client's own answer, from their portal. */
+export const answerDelivery = action(
+  z.object({
+    ideaId: id,
+    approve: z.boolean(),
+    feedback: z.string().trim().max(1000).optional(),
+    rounds: z.number().int().min(0),
+    fileIds: z.array(z.string().max(60)).max(30),
+  }),
+  (input) => withUser((ctx) => svc.answerDelivery(ctx, input)),
 );
 
 export const deleteIdea = action(z.object({ ideaId: id }), (input) => withUser((ctx) => svc.deleteIdea(ctx, input)));

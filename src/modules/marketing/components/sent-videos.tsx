@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Clapperboard, Eye, FileVideo, Link2, MessageSquareQuote, Paperclip, RefreshCw, UserRound, X } from "lucide-react";
+import { CalendarDays, Check, Clapperboard, Eye, FileVideo, Link2, MessageSquareQuote, Paperclip, RefreshCw, UserCheck, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export type DeliveryActions = {
 /** Keeps "61%" left to right inside Arabic text (Unicode isolate marks) */
 const isolate = (value: string) => `\u2066${value}\u2069`;
 
-const statusStyle: Record<DeliveryStatus, string> = {
+export const statusStyle: Record<DeliveryStatus, string> = {
   awaiting: "bg-tertiary-fixed text-tertiary",
   approved: "bg-success-container text-success",
   changes: "bg-danger-container text-danger",
@@ -163,6 +163,13 @@ export function SentVideos({
                   </p>
                 )}
 
+                {idea.delivery?.answeredBy === "client" && (
+                  <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+                    <UserCheck className="size-3.5" aria-hidden />
+                    {t("fromPortal")}
+                  </p>
+                )}
+
                 {idea.delivery?.feedback && (
                   <p className="mt-3 flex gap-2 rounded-md bg-danger-container/50 px-3 py-2 text-sm">
                     <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
@@ -184,7 +191,7 @@ export function SentVideos({
 }
 
 /** A sent file's name: a link when it can be opened (a stored file or an outside link), plain text in the sample data. */
-function FileName({ video, onNotice }: { video: SentVideo; onNotice: (message: string) => void }) {
+export function FileName({ video, onNotice }: { video: SentVideo; onNotice: (message: string) => void }) {
   const tErr = useTranslations("errors");
   const className = "min-w-0 flex-1 truncate text-start font-mono font-semibold";
   if (video.url)

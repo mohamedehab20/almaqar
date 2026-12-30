@@ -1,5 +1,5 @@
 import type { Localized } from "@/lib/localized";
-import type { Brief, BriefStatus, CampaignType, Idea } from "./model";
+import type { Brief, BriefStatus, CampaignType, ClientDelivery, DeliveryAnswer, Idea } from "./model";
 
 const DASH: Localized = { ar: "—", en: "—" };
 
@@ -37,6 +37,11 @@ export const marketingDemo = {
     delivery: changed.delivery,
     videos: changed.videos,
   }),
+  /** The delivery after the client's own answer. */
+  answerDelivery: (sent: ClientDelivery, answer: Pick<DeliveryAnswer, "approve" | "feedback">): ClientDelivery =>
+    answer.approve
+      ? { ...sent, status: "approved" }
+      : { ...sent, status: "changes", rounds: sent.rounds + 1, feedback: { ar: answer.feedback ?? "", en: answer.feedback ?? "" } },
   setBriefStatus: (brief: Brief, status: BriefStatus) => ({ ...brief, status, companyId: "" }),
   /** A brief arrives as new, received today. */
   sendBrief: (input: { clientId: string; type: CampaignType; objective: Localized; audience: Localized; details: Localized; budget: number; deadline: string; attachment?: string }) => ({

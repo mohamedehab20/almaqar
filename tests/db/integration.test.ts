@@ -4,6 +4,8 @@ import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import * as clients from "../../src/modules/clients/service";
 import * as companySvc from "../../src/modules/company/service";
+import * as events from "../../src/modules/events/service";
+import { assertCanAccess } from "../../src/modules/files/access";
 import * as marketing from "../../src/modules/marketing/service";
 import * as permissions from "../../src/modules/permissions/service";
 import * as profit from "../../src/modules/profitability/service";
@@ -87,6 +89,66 @@ test("a delivery keeps its videos, rounds and the client's words", async () => {
   assert.deepEqual([saved.delivery!.status, saved.delivery!.rounds, saved.delivery!.feedback], ["changes", 2, L("Shorter")]);
   const foreign = { ...delivery, files: [{ ...file, path: `${crypto.randomUUID()}/ideas/x.mp4` }] };
   await failsWith("invalid", t.as(owner, (ctx) => marketing.updateIdea(ctx, { ideaId: idea.id, delivery: foreign as never })));
+});
+
+test("the client answers a delivery from their own portal; only theirs, only once, only what they saw", async () => {
+  const stranger = user("stranger@int.test");
+  const task = (await t.pg.query<{ id: string }>("INSERT INTO tasks (company_id, title) VALUES ($1, 'Edit') RETURNING id", [companyId])).rows[0].id;
+  const idea = await t.as(owner, (ctx) => marketing.createIdea(ctx, { companyId, title: L("Winter reel"), clientId: first }));
+  const path = `${companyId}/ideas/${crypto.randomUUID()}-w.mp4`;
+  const file = { id: "w1", name: "w.mp4", duration: "", aspect: "", sizeMb: 1, version: "v1", path };
+  const sent = { status: "awaiting" as const, sentOn: "2026-12-01", rounds: 0, files: [file] };
+  const mine = async () => (await t.as(buyer, (ctx) => clients.getMyPortal(ctx, first)))!.deliveries!.find((d) => d.id === idea.id);
+  const teamSees = async () => (await t.as(owner, (ctx) => marketing.listIdeas(ctx, companyId))).find((i) => i.id === idea.id)!.delivery!;
+  const answer = (over: object = {}) => ({ ideaId: idea.id, approve: true, rounds: 0, fileIds: ["w1"], ...over });
+
+  // In the bank it is not the client's business; nothing to approve before there is a file
+  assert.equal(await mine(), undefined);
+  await failsWith("not_found", t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer())));
+  await failsWith("not_found", t.as(buyer, (ctx) => assertCanAccess(ctx, path, "read")));
+  await t.as(owner, (ctx) => marketing.updateIdea(ctx, { ideaId: idea.id, stage: "delivery", taskId: task, delivery: { ...sent, files: [] } }));
+  await failsWith("invalid", t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer({ fileIds: [] }))));
+
+  await t.as(owner, (ctx) => marketing.updateIdea(ctx, { ideaId: idea.id, delivery: sent }));
+  assert.deepEqual([(await mine())!.status, (await mine())!.files], ["awaiting", [file]]);
+  await t.as(buyer, (ctx) => assertCanAccess(ctx, path, "read"));
+  await assert.rejects(t.as(buyer, (ctx) => assertCanAccess(ctx, path, "delete")));
+  await assert.rejects(t.as(buyer, (ctx) => assertCanAccess(ctx, `${companyId}/ideas/${crypto.randomUUID()}-other.mp4`, "read")));
+  // Someone else: no list, no file, no answer. The client still has no direct access to the ideas table
+  assert.equal((await t.sqlAs(stranger.sub, "select * from private.portal_deliveries($1)", [first])).length, 0);
+  assert.equal((await t.sqlAs(buyer.sub, "select * from marketing_ideas")).length, 0);
+  await assert.rejects(t.as(stranger, (ctx) => assertCanAccess(ctx, path, "read")));
+  await failsWith("not_found", t.as(stranger, (ctx) => marketing.answerDelivery(ctx, answer())));
+
+  // A file they have not seen, or a change request without words, is refused
+  await failsWith("conflict", t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer({ fileIds: ["old"] }))));
+  await failsWith("invalid", t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer({ approve: false, feedback: "  " }))));
+  await t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer({ approve: false, feedback: "Shorter" })));
+  assert.deepEqual([(await teamSees()).status, (await teamSees()).rounds, (await teamSees()).feedback, (await teamSees()).answeredBy], ["changes", 1, L("Shorter"), "client"]);
+  assert.equal((await t.pg.query<{ revisions: number }>("SELECT revisions FROM tasks WHERE id = $1", [task])).rows[0].revisions, 1);
+  await failsWith("conflict", t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer({ rounds: 1 }))));
+
+  // The team's screen was opened before the answer: it does not erase it
+  await failsWith("conflict", t.as(owner, (ctx) => marketing.updateIdea(ctx, { ideaId: idea.id, delivery: sent, seen: { status: "awaiting", rounds: 0 } })));
+  await t.as(owner, (ctx) => marketing.updateIdea(ctx, { ideaId: idea.id, delivery: { ...sent, rounds: 1 }, seen: { status: "changes", rounds: 1 } }));
+  assert.equal((await teamSees()).answeredBy, undefined);
+  await t.as(buyer, (ctx) => marketing.answerDelivery(ctx, answer({ rounds: 1 })));
+  assert.deepEqual([(await teamSees()).status, (await teamSees()).answeredBy], ["approved", "client"]);
+  const log = await t.as(owner, (ctx) => events.listEvents(ctx, companyId, { type: ["delivery.approved", "delivery.changes_requested"] }));
+  assert.equal(log.length, 2);
+
+  // Requests turned off for this client: the deliveries go with them
+  await t.as(owner, (ctx) => clients.updatePortalClient(ctx, { clientId: first, portalAccess: ["meetings"] }));
+  assert.equal((await t.as(buyer, (ctx) => clients.getMyPortal(ctx, first)))!.deliveries, null);
+  await assert.rejects(t.as(buyer, (ctx) => assertCanAccess(ctx, path, "read")));
+  await t.as(owner, (ctx) => clients.updatePortalClient(ctx, { clientId: first, portalAccess: ["briefs", "invoices", "meetings", "files"] }));
+});
+
+test("before migration 0042 the rest of the portal still opens", async () => {
+  await t.pg.exec("ALTER FUNCTION private.portal_deliveries(uuid) RENAME TO portal_deliveries_off");
+  const portal = await t.as(buyer, (ctx) => clients.getMyPortal(ctx, first));
+  await t.pg.exec("ALTER FUNCTION private.portal_deliveries_off(uuid) RENAME TO portal_deliveries");
+  assert.deepEqual([portal!.client.id, portal!.deliveries], [first, null]);
 });
 
 test("a client's contract and package come back to the form that edits them", async () => {

@@ -77,6 +77,8 @@ function describe(type: string, p: EventPayload, who: Localized | null): Localiz
     "brief.acknowledged": { ar: "استلام طلب عميل", en: "Client brief acknowledged" },
     "brief.clarification_requested": { ar: "طلب توضيح من عميل", en: "Clarification asked from a client" },
     "brief.reopened": { ar: "إعادة فتح طلب عميل", en: "Client brief reopened" },
+    "delivery.approved": { ar: "موافقة عميل على تسليم", en: "Client approved a delivery" },
+    "delivery.changes_requested": { ar: "طلب تعديلات من عميل على تسليم", en: "Client asked for changes on a delivery" },
     "client.created": { ar: "عميل جديد", en: "New client" },
     "member.invited": { ar: "دعوة موظف جديد", en: "New employee invited" },
     "member.removed": { ar: "إزالة موظف", en: "Employee removed" },

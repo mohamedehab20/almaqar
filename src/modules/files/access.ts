@@ -20,7 +20,8 @@ const FOLDER_PERMISSIONS: Record<string, PermissionKey[]> = {
 
 /**
  * Who may reach a file: a member with the permission of its folder's room; approval files only the requester,
- * the approver and the owner (the request's RLS); the client's own portal users for its brief folder.
+ * the approver and the owner (the request's RLS); the client's own portal users for its brief folder and, to
+ * read only, the files of what was sent to them for approval.
  * `upload`: a new file in the folder (any member may attach to their own approval request).
  */
 export async function assertCanAccess(ctx: Ctx, path: string, mode: "read" | "upload" | "delete") {
@@ -49,6 +50,10 @@ export async function assertCanAccess(ctx: Ctx, path: string, mode: "read" | "up
       await ctx.tx.execute(sql`select private.is_client_user(${clientId}::uuid) and private.client_company_id(${clientId}::uuid) = ${companyId}::uuid as ok`),
     );
     if (portal?.ok) return;
+  }
+  if (folder === "ideas" && mode === "read") {
+    const [sent] = rowsOf<{ ok: boolean }>(await ctx.tx.execute(sql`select private.portal_delivery_file(${companyId}::uuid, ${path}) as ok`));
+    if (sent?.ok) return;
   }
   throw denied;
 }

@@ -2,6 +2,15 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-30 — Client approval in the portal (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests`, `npm run build` | Pass. |
+| `npm run test:db` | 156 of 156 pass, 2 of them new: the whole answer path with its refusals, and the portal on a database without migration 0042. |
+| Browser, demo portal (ar at 390px, en at 1366px) | Approve and ask for changes both work; no console errors, no sideways overflow. |
+| Live Supabase | **Not reachable.** The host of project `rosifnxvdpwkvpqzguzj` does not resolve and the pooler answers "tenant/user not found": the project is paused or deleted. Migration 0042 is not applied. |
+
 ## 2026-12-30 — Integration review fixes (local)
 
 | Check | Result |

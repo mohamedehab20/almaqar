@@ -1039,7 +1039,9 @@
           "approved": "The client's approval is recorded.",
           "changes": "The change request is recorded.",
           "resent": "The new round is recorded as sent."
-        }
+        },
+        "fromPortal": "The client answered from their own portal",
+        "changed": "The client has just answered this delivery. Check the answer first, then make your change."
       },
       "openAttachment": "Open {name}"
     },
@@ -1378,7 +1380,29 @@
       }
     },
     "subtitleOther": "Follow what concerns you with the company here.",
-    "portals": "Your portals:"
+    "portals": "Your portals:",
+    "deliveries": {
+      "title": "Sent for your approval",
+      "waiting": "{count, plural, one {# needs your answer} other {# need your answer}}",
+      "sentOn": "Sent",
+      "noFiles": "The team is still preparing the files.",
+      "version": "Version {version}",
+      "yourFeedback": "The changes you asked for",
+      "approve": "Approve",
+      "askChanges": "Ask for changes",
+      "confirm": "Approve “{title}”? The team will go ahead with this version.",
+      "feedbackPlaceholder": "Write what you want changed…",
+      "send": "Send to the team",
+      "cancel": "Cancel",
+      "approvedNotice": "Your approval reached the team.",
+      "changesNotice": "Your change request reached the team.",
+      "changed": "This delivery changed or was already answered. Check the latest version and answer it.",
+      "status": {
+        "awaiting": "Needs your approval",
+        "approved": "You approved it",
+        "changes": "You asked for changes"
+      }
+    }
   },
   "pricing": {
     "metaTitle": "Pricing",
@@ -2324,7 +2348,7 @@
       "label": "Portal:",
       "nothing": "nothing",
       "features": {
-        "briefs": "Requests",
+        "briefs": "Requests and approvals",
         "invoices": "Invoices",
         "meetings": "Meetings",
         "files": "Files",

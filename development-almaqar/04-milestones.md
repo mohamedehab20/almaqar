@@ -14,12 +14,20 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-30 — The client approves deliveries from their own portal
+«بوابة العميل» shows what was sent for approval, with its files. The client presses «موافق», or «عايز تعديل» and writes what to change. The marketing room shows the answer, marked as coming from the portal.
+- **Migration `0042_portal_deliveries` (not applied yet):** three functions, no table change. `private.portal_deliveries` reads the client's deliveries, `private.portal_delivery_file` lets them open those files only, and `private.answer_delivery` saves the answer, adds a revision to the production task and logs `delivery.approved` or `delivery.changes_requested`. Until it is applied the portal opens without this section.
+- **Who sees it:** clients with «الطلبات والموافقات» (the `briefs` part, renamed) switched on.
+- **Rules:** an answer needs at least one file and counts once. It is refused when the team changed the files or the round meanwhile, and the team's change is refused when the client has just answered (`seen` in `updateIdea`). A new file on an approved delivery sends it back for approval.
+
+Files: `drizzle/0042_portal_deliveries.sql`, `marketing/{service,actions,demo,model}.ts`, `marketing/components/{client-deliveries,client-home,sent-videos,marketing-view}.tsx`, `clients/service.ts`, `files/access.ts`. Tests: `tests/db/integration.test.ts`.
+
 ### 2026-12-29 — Integration review: all 32 findings handled
 What the screens collect now reaches the server, what the server can do now has a screen, and failures say what went wrong. The list, with the state of each finding, is in `INTEGRATION_REVIEW.md` (repo root). No database migration.
 - **Briefs:** the attached file is really uploaded and opened (`files/open.ts`, folder `briefs/<clientId>/`). «استلام» makes the idea and marks the brief received in one transaction, once (`receiveBrief`). The form clears only after the brief is saved.
 - **Client portal:** signed out, `/client-portal` asks to sign in (guests still see the demo). A person linked to several clients picks one (`?client=<id>`), and an invite opens the client it belongs to.
 - **Clients:** contract upload and link, monthly budget and package in the client form; `setClientPackage` is gone (`updatePortalClient` saves it).
-- **Marketing:** add / edit / delete for accounts and campaigns (`section-forms.tsx`); delivery videos are real files or links, with approve, changes and resend. The team records the client's answer; the client cannot answer from their own portal yet.
+- **Marketing:** add / edit / delete for accounts and campaigns (`section-forms.tsx`); delivery videos are real files or links, with approve, changes and resend. The team records the client's answer; the client answers from their own portal since 2026-12-30.
 - **Money:** freelancer payments have a form and can be deleted (`freelancer-payments.tsx`, `deleteFreelancerPayment`). Tasks take a client, a type and tracked minutes.
 - **Team:** edit an employee (name, title, department, phone), hiring sends the invite email, the "add to the team" box is closed with the reason when you may not invite, and everyone sets their own status from the sidebar (`presence-picker.tsx`).
 - **Workflows and flows:** edit and delete. **A step can go to someone else while a run is open**; adding, removing or reordering steps still waits (`sameSteps`). A template opens the builder ready to fill, so `createWorkflowFromTemplate` was removed.

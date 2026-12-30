@@ -171,6 +171,8 @@ export type IdeaDelivery = {
   feedback?: Localized;
   /** Rounds of changes so far */
   rounds?: number;
+  /** "client": the current answer came from the client's own portal, not recorded by the team */
+  answeredBy?: "client";
   files?: SentFile[];
 };
 
