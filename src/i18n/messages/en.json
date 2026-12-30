@@ -202,24 +202,6 @@
       "emailPlaceholder": "name@company.com",
       "company": "Company name",
       "companyPlaceholder": "Enter your company or organization name",
-      "businessType": "Business type",
-      "businessTypePlaceholder": "Choose a type",
-      "businessTypes": {
-        "startup": "Startup",
-        "agency": "Agency",
-        "training": "Training center",
-        "consulting": "Consulting",
-        "services": "Services",
-        "other": "Other"
-      },
-      "size": "Company size",
-      "sizePlaceholder": "Number of employees",
-      "sizes": {
-        "1-10": "1 – 10 employees",
-        "11-50": "11 – 50 employees",
-        "51-200": "51 – 200 employees",
-        "200+": "More than 200 employees"
-      },
       "password": "Password",
       "passwordHint": "Must be at least 8 characters",
       "submit": "Create account",
@@ -336,7 +318,8 @@
       "inviteIntro": "Ask your manager to add <b>{email}</b> from «Employees», then press «Check again».",
       "checkAgain": "Check again",
       "checking": "Checking…",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "failed": "We couldn't load your company just now. Wait a moment and press “Check again”. If you were just signing up, you can create your company here."
     }
   },
   "app": {
@@ -385,7 +368,9 @@
       "new": "New tab",
       "close": "Close {name}",
       "limit": "You have {max} tabs open. Close one first."
-    }
+    },
+    "myStatus": "Your status",
+    "statusFailed": "Your status wasn't saved. Please try again."
   },
   "hq": {
     "title": "Main hall",
@@ -531,7 +516,8 @@
       "firstStep": "Request review",
       "firstStepBy": "Awaiting assignment",
       "noHuman": "No human input",
-      "forbidden": "You do not have permission to add operations."
+      "forbidden": "You do not have permission to add operations.",
+      "nameRequired": "Write the operation name first."
     },
     "analysis": "Analysis",
     "subtitle": "Track every running operation and pending approval in one place.",
@@ -601,9 +587,16 @@
         "done": "Nice! Task done.",
         "deleted": "Task deleted.",
         "moved": "Task moved.",
-        "forbidden": "You cannot change this task: only its creator, its assignee or a manager of its department can."
+        "forbidden": "You cannot change this task: only its creator, its assignee or a manager of its department can.",
+        "timed": "Time recorded."
       },
-      "dueLabel": "Due"
+      "dueLabel": "Due",
+      "client": "Client",
+      "noClient": "Not for a client",
+      "type": "Kind of work",
+      "noType": "No kind",
+      "minutes": "Time spent (minutes)",
+      "saveMinutes": "Save time"
     },
     "schedule": {
       "title": "Schedule",
@@ -731,7 +724,7 @@
       "noDepartment": "—",
       "remove": "Remove",
       "removeConfirm": "Remove {name} from the company?",
-      "removeHasSteps": "This employee is assigned a step of an approval workflow in Automation. Give the step to someone else first, then remove them.",
+      "removeHasSteps": "This person is in charge of a step in an approval workflow. In Automation, open the workflow, press “Edit” and put someone else on the step. Then you can remove them.",
       "invite": "Add an employee",
       "name": "Name",
       "namePlaceholder": "e.g. Karim Adel",
@@ -757,7 +750,15 @@
       "addedEmailFailed": "{name} was added, but the invite email could not be sent (they may already have an account; then they just sign in). Send the invite on WhatsApp.",
       "resendEmail": "Email the invite again",
       "emailResent": "The invite was emailed again to {email}.",
-      "emailFailed": "Could not send the email. They may already have an account; they just sign in and are linked."
+      "emailFailed": "Could not send the email. They may already have an account; they just sign in and are linked.",
+      "edit": "Edit",
+      "editTitle": "Edit {name}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "{name}'s details are saved.",
+      "badEmail": "Check the email: it must be complete, like name@company.com",
+      "badPhone": "Check the WhatsApp number: digits only, 8 to 15 of them, like +20 101 234 5678",
+      "emailTaken": "An employee with this email is already on the team."
     },
     "soon": "Soon",
     "back": "HR"
@@ -868,7 +869,9 @@
         "paused": "Paused"
       },
       "openContract": "Open {name}'s contract",
-      "noContract": "No contract"
+      "noContract": "No contract",
+      "open": "Open",
+      "empty": "No clients yet. Add them in HR → Client portal."
     },
     "accounts": {
       "followers": "Followers",
@@ -877,6 +880,21 @@
         "connected": "Connected",
         "attention": "Needs attention",
         "disconnected": "Disconnected"
+      },
+      "add": "Add an account",
+      "empty": "No accounts recorded yet.",
+      "client": "Client",
+      "platform": "Platform",
+      "handle": "Handle",
+      "statusLabel": "Status",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the account {name}?",
+      "save": "Save",
+      "cancel": "Cancel",
+      "notices": {
+        "saved": "Account saved.",
+        "deleted": "Account deleted."
       }
     },
     "campaigns": {
@@ -886,6 +904,33 @@
         "running": "Running",
         "review": "Review",
         "done": "Done"
+      },
+      "add": "New campaign",
+      "empty": "No campaigns yet.",
+      "name": "Campaign name",
+      "client": "Client",
+      "channels": "Channels",
+      "pickChannel": "Pick at least one channel.",
+      "stageLabel": "Stage",
+      "start": "Starts",
+      "end": "Ends",
+      "badDates": "The end date is before the start.",
+      "progress": "Progress %",
+      "metricsTitle": "Results per channel",
+      "metrics": {
+        "reach": "Reach",
+        "results": "Results",
+        "conversions": "Conversions",
+        "spend": "Spend"
+      },
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the campaign “{name}”?",
+      "save": "Save",
+      "cancel": "Cancel",
+      "notices": {
+        "saved": "Campaign saved.",
+        "deleted": "Campaign deleted."
       }
     },
     "budgets": {
@@ -953,12 +998,15 @@
       "form": {
         "intro": "This form is for the client: fill it in and send it — the brief lands in the team's incoming requests.",
         "attach": "Attach a file (brief, photos, brand guide…)",
-        "submit": "Send the brief to the company"
+        "submit": "Send the brief to the company",
+        "badFile": "The file is empty or larger than 10 MB. Pick another one."
       },
       "notices": {
         "received": "Brief from {client} received and added to the idea bank.",
         "clarify": "Clarification request sent to {client}.",
-        "submitted": "Brief sent — it's now in incoming requests."
+        "submitted": "Brief sent — it's now in incoming requests.",
+        "storageOff": "File upload isn't enabled on this server yet. Send it without a file.",
+        "uploadFailed": "“{name}” could not be uploaded, so nothing was saved. Please try again."
       },
       "clientReply": "Client reply",
       "sent": {
@@ -973,8 +1021,27 @@
         "version": "Version {version}",
         "noFiles": "No files attached to this delivery.",
         "tested": "Best version in testing ({version}): {views} views, {completion} watched to the end, {engagement} engagement",
-        "feedback": "Client feedback"
-      }
+        "feedback": "Client feedback",
+        "addFile": "Attach a file",
+        "uploading": "Uploading…",
+        "addLink": "Add a link",
+        "badFile": "A file is empty or larger than 10 MB. For a large video, add a link.",
+        "removeFile": "Remove {name}",
+        "clientApproved": "Client approved",
+        "clientChanges": "Client asked for changes",
+        "resend": "Sent again after changes",
+        "feedbackPlaceholder": "What did the client ask for?",
+        "save": "Save",
+        "cancel": "Cancel",
+        "notices": {
+          "added": "Added to the delivery.",
+          "removed": "Removed from the delivery.",
+          "approved": "The client's approval is recorded.",
+          "changes": "The change request is recorded.",
+          "resent": "The new round is recorded as sent."
+        }
+      },
+      "openAttachment": "Open {name}"
     },
     "errors": {
       "forbidden": "You don't have permission for this in marketing. Ask the owner in Permissions."
@@ -999,7 +1066,9 @@
       "lastRun": "Last run",
       "on": "On",
       "off": "Off",
-      "toggle": "Turn {name} on or off"
+      "toggle": "Turn {name} on or off",
+      "delete": "Delete {name}",
+      "deleteConfirm": "Delete the automated flow “{name}”?"
     },
     "steps": {
       "trigger": "When",
@@ -1009,8 +1078,7 @@
     "templates": {
       "title": "Ready-made templates",
       "use": "Use template",
-      "workflowBadge": "Workflow template · {count} steps",
-      "workflowAdded": "“{name}” was added to workflows."
+      "workflowBadge": "Workflow template · {count} steps"
     },
     "dialog": {
       "title": "New automated workflow",
@@ -1033,7 +1101,8 @@
       "created": "New flow created: {name}",
       "forbidden": "You do not have permission to do this in the Automation room.",
       "storageOff": "File uploads are not available right now.",
-      "uploadFailed": "Could not upload {name}. Try again."
+      "uploadFailed": "Could not upload {name}. Try again.",
+      "flowDeleted": "Flow deleted: {name}"
     },
     "analysis": "Analysis",
     "views": {
@@ -1095,11 +1164,9 @@
         "intro": "Order the steps and pick the employee who owns each one.",
         "name": "Workflow name",
         "namePlaceholder": "e.g. Expense approval",
-        "defaultName": "New workflow",
         "steps": "Steps",
         "stepTitle": "Step name",
         "stepPlaceholder": "e.g. Manager review",
-        "defaultStep": "Step {n}",
         "assignee": "Owner",
         "moveUp": "Move up",
         "moveDown": "Move down",
@@ -1113,7 +1180,12 @@
         "attachHint": "Drop files here or click to choose",
         "attachTypes": "Images, PDF, Word, Excel — up to 10 MB each",
         "removeFile": "Remove file",
-        "tooLarge": "These files are over 10 MB and were skipped: {names}"
+        "tooLarge": "These files are over 10 MB and were skipped: {names}",
+        "editTitle": "Edit the workflow",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "empty": "These files are empty and won't be uploaded: {names}",
+        "tooMany": "A workflow can have up to 20 files."
       },
       "notices": {
         "approve": "“{subject}” moved to {name}.",
@@ -1124,10 +1196,17 @@
         "started": "“{subject}” started with {name}.",
         "created": "New workflow created: {name}",
         "notYourStep": "This step is not yours; only its owner can act on it.",
-        "cannotStart": "You do not have permission to start an approval run."
+        "cannotStart": "You do not have permission to start an approval run.",
+        "saved": "“{name}” is saved.",
+        "deleted": "“{name}” is deleted.",
+        "editOpenRuns": "Operations are still running on this workflow. For now you can change step names and people only; once they finish you can add, remove or reorder steps.",
+        "deleteOpenRuns": "Operations are still running on this workflow. Finish or cancel them first, then delete it."
       },
       "attachments": "Attachments ({count})",
-      "none": "No approval workflows yet. Start a new one or use a template."
+      "none": "No approval workflows yet. Start a new one or use a template.",
+      "edit": "Edit workflow",
+      "delete": "Delete workflow",
+      "deleteConfirm": "Delete the workflow “{name}”? Its finished operations stay in the Operations room."
     }
   },
   "sales": {
@@ -1298,7 +1377,8 @@
         "hired": "Hired"
       }
     },
-    "subtitleOther": "Follow what concerns you with the company here."
+    "subtitleOther": "Follow what concerns you with the company here.",
+    "portals": "Your portals:"
   },
   "pricing": {
     "metaTitle": "Pricing",
@@ -1653,6 +1733,19 @@
     "tabs": {
       "report": "Report",
       "settings": "Profitability settings"
+    },
+    "payments": {
+      "title": "Freelancer payments",
+      "hint": "What you pay a freelancer for a client's work is taken off that client's profit in the month it was paid.",
+      "client": "Client",
+      "freelancer": "Freelancer's name",
+      "amount": "Amount",
+      "paidOn": "Paid on",
+      "add": "Record the payment",
+      "undo": "Undo this payment",
+      "added": "Payment recorded.",
+      "undone": "Payment removed.",
+      "demoAdded": "This is a demo: the report won't change."
     }
   },
   "meetings": {
@@ -1716,7 +1809,9 @@
       "overlap": "You already have a leave request on these days.",
       "insufficient_balance": "Not enough days left of this type.",
       "invalid": "The dates are not valid, or they are all weekend days.",
-      "forbidden": "You are not allowed to do this."
+      "forbidden": "You are not allowed to do this.",
+      "notCancellable": "This request can no longer be withdrawn: it was already closed, or the leave has started.",
+      "alreadyDecided": "This request was already decided or withdrawn."
     },
     "actions": {
       "cancel": "Cancel request",
@@ -1846,7 +1941,8 @@
       "overlap": "These hours are already recorded.",
       "invalid": "The times are not valid: the end must follow the start, and it cannot be in the future.",
       "conflict": "You are already clocked in.",
-      "forbidden": "You are not allowed to do this."
+      "forbidden": "You are not allowed to do this.",
+      "notClockedIn": "You are not clocked in. You may have clocked out on another device."
     },
     "team": {
       "workingNow": "{count, plural, =0 {Nobody is working right now} other {Working now (#):}}",
@@ -2045,7 +2141,9 @@
       "inviteNeedsEmail": "They need an email to be added to the team right away.",
       "hire": "Hire",
       "delete": "Delete candidate",
-      "deleteConfirm": "Delete {name} from recruitment?"
+      "deleteConfirm": "Delete {name} from recruitment?",
+      "inviteNotAllowed": "Adding them to the team needs the “Add employees” permission for the job's department. Hire them here, and ask someone with it to add them.",
+      "emailHint": "Enter a full email, like name@company.com"
     },
     "interview": {
       "date": "Day",
@@ -2112,7 +2210,8 @@
       "interview": "{name}'s interview is booked and in the Schedule.",
       "hired": "Congratulations! {name} was hired.",
       "hiredInvited": "Congratulations! {name} was hired and added to the team; they activate their account by email.",
-      "deleted": "Candidate deleted."
+      "deleted": "Candidate deleted.",
+      "hiredNotEmailed": "{name} is hired and on the team, but the invite email could not be sent (they may already have an account; then they simply sign in). Send the invite on WhatsApp from Employees."
     }
   },
   "clientsPortal": {
@@ -2184,7 +2283,17 @@
       "run": "The operation they follow",
       "candidate": "Candidate",
       "noRuns": "No operations yet. Add one in the Operations room first.",
-      "noCandidates": "No candidates you can see. Candidates are visible with «Manage recruitment»."
+      "noCandidates": "No candidates you can see. Candidates are visible with «Manage recruitment».",
+      "monthlyBudget": "Monthly marketing budget",
+      "packageDeliverables": "Deliverables a month in the contract",
+      "packageRevisions": "Revisions allowed on each",
+      "contract": "Contract file",
+      "contractPick": "Choose a file",
+      "contractReplace": "Replace the file",
+      "contractRemove": "Remove the contract",
+      "contractHint": "Shown to them under “My files” when files are open for them. Up to 10 MB.",
+      "badFile": "The file is empty or larger than 10 MB. Pick another one.",
+      "emailHint": "Enter a full email, like name@company.com"
     },
     "meeting": {
       "title": "Meeting title",
@@ -2205,7 +2314,9 @@
       "deleted": "{name} deleted.",
       "booked": "Meeting with {name} booked and in the Schedule.",
       "codeRenewed": "New code made. The old one no longer works.",
-      "copied": "Code copied."
+      "copied": "Code copied.",
+      "storageOff": "File upload isn't enabled on this server yet. Save without the contract file.",
+      "uploadFailed": "“{name}” could not be uploaded, so nothing was saved. Please try again."
     },
     "access": {
       "title": "Allowed in the portal",
@@ -2247,7 +2358,8 @@
       "emailed": "The invite was sent to {email}.",
       "emailFailed": "Could not send the email. They may already have an account: they enter from the visitor login with the code.",
       "message": "Hello {name} 👋\n“{company}” invites you to your portal on Al Maqr.\nOpen this link: {link}\nPortal code: {code}"
-    }
+    },
+    "openContract": "Open the contract"
   },
   "approvals": {
     "views": {
@@ -2620,5 +2732,10 @@
     "subtitle": "Read, annotate, sign, merge, compress and convert PDFs, and read text from images. Files stay in your browser and are never uploaded.",
     "frame": "PDF document editor",
     "newTab": "Open in a new tab"
+  },
+  "notFound": {
+    "title": "This page doesn't exist",
+    "text": "The link may be wrong, the page may have moved, or you may not have access to it.",
+    "home": "Back to the home page"
   }
 }

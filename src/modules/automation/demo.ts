@@ -4,7 +4,7 @@ import { automationStats, flows } from "./mock";
 import type { AutomationData } from "./service";
 import type { Localized } from "@/lib/localized";
 import { relativeTime, type AutomationFlow } from "./model";
-import { runs, startRunState, workflows, type Workflow, type WorkflowRun, type WorkflowTemplate } from "./workflows";
+import { runs, startRunState, workflows, type Workflow, type WorkflowRun } from "./workflows";
 
 export function demoAutomationData(): AutomationData {
   return {
@@ -22,11 +22,7 @@ export function demoAutomationData(): AutomationData {
  * made up in the browser. tests/db/demo-parity.test.ts runs both and compares them.
  */
 export const automationDemo = {
-  createWorkflowFromTemplate: (template: WorkflowTemplate, key: string): Workflow => ({
-    id: key,
-    name: template.name,
-    steps: template.steps.map((step, i) => ({ ...step, id: `${key}-st-${i}` })),
-  }),
+
   createFlow: (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">): AutomationFlow => ({
     ...flow,
     id: `new-${Date.now()}`,

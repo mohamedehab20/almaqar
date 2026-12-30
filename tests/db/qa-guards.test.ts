@@ -129,7 +129,7 @@ test("a workflow step goes to a member of the company only", async () => {
   await failsWith("invalid", t.as(owner, (ctx) => automation.createWorkflow(ctx, { companyId, name: L("Bad"), steps: [{ title: L("s"), assigneeId: strangerId }] })));
 });
 
-test("while a run waits on a workflow: its steps keep their order and people, and it is not deleted", async () => {
+test("while a run waits on a workflow: its steps stay (a step may go to someone else), and it is not deleted", async () => {
   const wf = await t.as(owner, (ctx) =>
     automation.createWorkflow(ctx, {
       companyId,
@@ -148,13 +148,17 @@ test("while a run waits on a workflow: its steps keep their order and people, an
   // Retitling a step is fine
   const retitled = wf.steps.map((s, i) => ({ id: s.id, title: i === 0 ? L("Request") : s.title, assigneeId: s.assigneeId }));
   await t.as(owner, (ctx) => automation.updateWorkflow(ctx, { workflowId: wf.id, steps: retitled }));
-  // Someone with a step stays until it goes to someone else
+  // Someone with a step stays until it goes to someone else, which works while the run is open
   await failsWith("conflict", t.as(owner, (ctx) => companySvc.removeMember(ctx, { companyId, memberId: staffId })));
-  // Once the run is over, the workflow may change again
-  await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: run.id, action: "reject" }));
-  await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: run.id, action: "reject" }));
-  await t.as(owner, (ctx) => automation.updateWorkflow(ctx, { workflowId: wf.id, steps: shorter }));
+  const reassigned = retitled.map((s) => ({ ...s, assigneeId: ownerId }));
+  await t.as(owner, (ctx) => automation.updateWorkflow(ctx, { workflowId: wf.id, steps: reassigned }));
   await t.as(owner, (ctx) => companySvc.removeMember(ctx, { companyId, memberId: staffId }));
+  // The new person finishes the run (the starter already completed step 0)
+  await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: run.id, action: "approve" }));
+  const over = await t.as(owner, (ctx) => automation.actOnRun(ctx, { runId: run.id, action: "approve" }));
+  assert.equal(over.status, "completed");
+  // Once the run is over, the steps may change too
+  await t.as(owner, (ctx) => automation.updateWorkflow(ctx, { workflowId: wf.id, steps: shorter.map((s) => ({ ...s, assigneeId: ownerId })) }));
 });
 
 test("an order's approval run does not count toward the free plan a second time", async () => {

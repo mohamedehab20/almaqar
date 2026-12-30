@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, Building2, CalendarClock, CalendarPlus, Handshake, Mail, MessageCircle, Pencil, Phone, Plus, Trash2, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, Building2, CalendarClock, CalendarPlus, FileText, Handshake, Mail, MessageCircle, Pencil, Phone, Plus, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useActionRunner } from "@/lib/action-runner";
@@ -12,6 +12,8 @@ import { useTimeZone, useToday } from "@/lib/time-zone";
 import { normalizePhone } from "@/lib/phone";
 import { bookClientMeeting, createPortalClient, deletePortalClient, regenerateInviteCode, sendPortalInviteEmail, updatePortalClient } from "../actions";
 import type { ClientInput, ClientInvoice, ClientPortalData, PortalClient } from "../service";
+import { openStoredFile, storedFileName } from "@/modules/files/open";
+import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
 import { ClientForm, MeetingForm } from "./client-form";
 import { FilterChip, MeetingLine, AccessChips, InvoicesBox, PortalCode } from "./client-parts";
 import { OwnerValue, ownerOf, kindOf, ownerInput, statusStyle, ownerStyle, Draft } from "./client-portal-shared";
@@ -41,10 +43,21 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
   const today = useToday();
   const fmt = useDateFormat({ weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
 
-  const runner = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
-  const { runLocal: run, pending, demo } = runner;
+  const runner = useActionRunner({ companyId, notify: setNotice, errorText: (code) => uploadErrorText(code, t) ?? tErr(code) });
+  const { runLocal: run, pending: saving, demo } = runner;
+  const [uploading, setUploading] = useState(false);
+  const pending = saving || uploading;
 
-  const save = (client: PortalClient | null, d: Draft) => {
+  const save = async (client: PortalClient | null, d: Draft) => {
+    let contractPath: string | null | undefined = d.contract === null ? null : undefined;
+    if (d.contract && companyId) {
+      setUploading(true);
+      const up = await uploadFiles(companyId, "contracts", [d.contract]);
+      setUploading(false);
+      if (!up.ok) return setNotice(uploadErrorText(up.error, t) ?? tErr("server_error"));
+      contractPath = up.files[0].path;
+    } else if (d.contract) contractPath = d.contract.name; // the demo keeps the name only
+    const number = (v: string) => (v === "" ? null : Number(v));
     const input: ClientInput & { name: string } = {
       name: d.name.trim(),
       ...ownerInput(d.owner),
@@ -59,19 +72,31 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
       // Only the link that fits the kind (switching kinds in the form leaves the other one behind)
       runId: kindOf(d.owner) === "operation" ? d.runId || null : null,
       candidateId: kindOf(d.owner) === "candidate" ? d.candidateId || null : null,
+      // The budget and package fields show for clients only
+      ...(kindOf(d.owner) === "client" && {
+        monthlyBudget: number(d.monthlyBudget) ?? 0,
+        packageDeliverables: number(d.packageDeliverables),
+        packageRevisionsPerPost: number(d.packageRevisionsPerPost),
+      }),
+      ...(contractPath !== undefined && { contractPath }),
     };
-    run(
+    void run(
       () =>
         setState((s) => ({
           ...s,
           clients: client
             ? s.clients.map((c) => (c.id === client.id ? ({ ...c, ...input } as PortalClient) : c))
-            : [{ id: `demo-${Date.now()}`, inviteCode: "DEMO123", portalUsers: 0, createdAt: new Date().toISOString(), ...input } as PortalClient, ...s.clients],
+            : [{ id: `demo-${Date.now()}`, inviteCode: "DEMO123", portalUsers: 0, contractPath: null, createdAt: new Date().toISOString(), ...input } as PortalClient, ...s.clients],
         })),
       () => (client ? updatePortalClient({ clientId: client.id, ...input }) : createPortalClient({ companyId: companyId!, ...input })),
       t(client ? "notices.saved" : d.owner === "visitor" ? "notices.visitorAdded" : "notices.added", { name: input.name }),
       () => setEditing(null),
     );
+  };
+
+  const openContract = async (path: string) => {
+    const problem = await openStoredFile({ path });
+    if (problem) setNotice(tErr(problem));
   };
 
   const remove = (c: PortalClient) => {
@@ -101,9 +126,10 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
     );
 
   // ---------- Invoices (profitability.view): shown to the client when «الفواتير» is allowed ----------
-  const addInvoice = (c: PortalClient, amount: number, dueOn: string) => {
+  const addInvoice = async (c: PortalClient, amount: number, dueOn: string) => {
     const issuedOn = today;
-    run(
+    let saved = false;
+    await run(
       () =>
         setState((s) => ({
           ...s,
@@ -111,7 +137,11 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
         })),
       () => createInvoice({ clientId: c.id, period: issuedOn.slice(0, 7), amount, issuedOn, dueOn }),
       t("invoices.added", { name: c.name }),
+      () => {
+        saved = true;
+      },
     );
+    return saved;
   };
   const markPaid = (inv: ClientInvoice) =>
     run(
@@ -266,6 +296,18 @@ export function ClientPortalView({ data, companyId, companySlug }: { data: Clien
                     </ul>
                   )}
                   {c.notes && <p className="text-sm text-on-surface-variant">{c.notes}</p>}
+                  {c.contractPath &&
+                    (demo ? (
+                      <p className="flex items-center gap-2 text-sm">
+                        <FileText className="size-4 text-primary" aria-hidden />
+                        <bdi className="truncate">{storedFileName(c.contractPath)}</bdi>
+                      </p>
+                    ) : (
+                      <button type="button" onClick={() => void openContract(c.contractPath!)} className="flex w-fit items-center gap-2 text-sm font-semibold text-primary hover:underline">
+                        <FileText className="size-4" aria-hidden />
+                        {t("openContract")}
+                      </button>
+                    ))}
                   {meeting && <MeetingLine meeting={meeting} fmt={fmt} />}
                   <AccessChips access={c.portalAccess} />
                   {state.canMoney && c.portalAccess.includes("invoices") && (

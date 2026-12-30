@@ -4,6 +4,15 @@ Short records of choices made on purpose. Newest first. When you reverse one, ad
 
 Format: **Decision** — why — alternatives considered.
 
+### 2026-12-29 — Sign-up asks only for what is saved
+The business type and size were required and then dropped, because `companies` has no columns for them. They were removed from the form. Alternative: add the columns (a migration) and use them, once a feature needs them.
+
+### 2026-12-29 — A workflow step can change hands while a run is open
+Only the assignee is looked up when someone acts, so a new person can carry on. It is also the only way to remove an employee who holds a step. Adding, removing or reordering steps still waits, because runs remember their step by position. This replaces part of the 2026-12-24 rule.
+
+### 2026-12-29 — The proxy lets signed-out Server Actions through
+A redirect hid the reason from the screen. Every action goes through `withUser`, which answers `unauthorized`, and RLS stays behind it; pages are still protected by the proxy and the company layout. So every new action that touches company data must use `withUser`.
+
 ### 2026-12-25 — A failed read of the office design stops editing
 The designer saves on its own, so opening the sample after a failed read would replace the real design. Any failure except "file not found" is a load error with editing off. A damaged `layout.json` therefore has to be restored or deleted in Storage by hand. Alternative: open the sample and save only after a click; rejected, because one click would still lose the design.
 

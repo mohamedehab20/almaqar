@@ -25,7 +25,10 @@ const fields = {
   notes: text(2000),
   portalAccess: z.array(z.enum(PORTAL_FEATURES)).max(PORTAL_FEATURES.length).optional(),
   monthlyBudget: z.number().min(0).max(1e10).optional(),
-  /** Storage path from uploadAttachment (folder "contracts"); null removes the contract */
+  /** The package in the contract: deliverables a month and revisions allowed on each (client profitability) */
+  packageDeliverables: z.number().int().min(0).max(10_000).nullable().optional(),
+  packageRevisionsPerPost: z.number().int().min(0).max(100).nullable().optional(),
+  /** Storage path from uploadFile (folder "contracts"); null removes the contract */
   contractPath: z.string().min(3).max(400).nullable().optional(),
 };
 

@@ -1,5 +1,5 @@
 import { optional, type Ctx } from "@/server/context";
-import type { MyPermissions } from "@/server/permissions";
+import { hasPermission, type MyPermissions } from "@/server/permissions";
 import { getProfitabilityReport, getProfitabilitySettings } from "@/modules/profitability/service";
 import { listClients } from "@/modules/clients/service";
 import type { Client, MarketingData } from "./model";
@@ -9,7 +9,18 @@ import * as svc from "./service";
 export async function listMarketingClients(ctx: Ctx, companyId: string): Promise<Client[]> {
   const list = await listClients(ctx, companyId);
   const active = await svc.countDeliveryIdeas(ctx, companyId);
-  return list.map(({ id, name, industry, manager, monthlyBudget, status }) => ({ id, name, industry, manager, monthlyBudget, status, activeCampaigns: active[id] ?? 0 }));
+  // Contract files open with clients.view only (files/access.ts): without it the room shows none
+  const contracts = await hasPermission(ctx, companyId, "clients.view");
+  return list.map(({ id, name, industry, manager, monthlyBudget, status, contractPath }) => ({
+    id,
+    name,
+    industry,
+    manager,
+    monthlyBudget,
+    status,
+    activeCampaigns: active[id] ?? 0,
+    contractPath: contracts ? (contractPath ?? undefined) : undefined,
+  }));
 }
 
 /**

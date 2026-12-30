@@ -40,7 +40,7 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
   const timeZone = useTimeZone();
   const fmtDate = useMemo(() => new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }), [locale, timeZone]);
 
-  const { runLocal: run, pending, demo } = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
+  const { run: runStep, runLocal: run, pending, demo } = useActionRunner({ companyId, notify: setNotice, errorText: tErr });
 
   const patchCandidate = (id: string, change: Partial<Candidate>) => setState((s) => ({ ...s, candidates: s.candidates.map((c) => (c.id === id ? { ...c, ...change } : c)) }));
 
@@ -126,7 +126,7 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
         t("notices.saved"),
       );
     },
-    move(c: Candidate, stage: Stage, reason?: string) {
+    move(c: Candidate, stage: Stage, reason?: string, after?: () => void) {
       run(
         () => {
           if (!canMove(c.stage, stage)) return "invalid";
@@ -135,6 +135,7 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
         },
         () => moveCandidate({ candidateId: c.id, stage, reason: reason ?? null }),
         t(`notices.moved_${stage}`, { name: c.name }),
+        after,
       );
     },
     interview(c: Candidate, startsAt: string, durationMinutes: number, location: string, after: () => void) {
@@ -150,15 +151,13 @@ export function RecruitmentView({ data, companyId, companySlug }: { data: Recrui
       );
     },
     hire(c: Candidate, invite: boolean) {
-      run(
-        () => {
-          if (invite && !c.email) return "invalid";
-          patchCandidate(c.id, { stage: "hired", stageChangedAt: new Date().toISOString() });
-          return null;
-        },
-        () => hireCandidate({ candidateId: c.id, invite }),
-        t(invite ? "notices.hiredInvited" : "notices.hired", { name: c.name }),
-      );
+      void runStep<{ emailed: boolean | null }>({
+        check: () => (invite && !c.email ? "invalid" : null),
+        save: () => hireCandidate({ candidateId: c.id, invite, locale }),
+        demo: () => ({ emailed: invite ? true : null }),
+        apply: () => patchCandidate(c.id, { stage: "hired", stageChangedAt: new Date().toISOString() }),
+        success: ({ emailed }) => t(emailed === null ? "notices.hired" : emailed ? "notices.hiredInvited" : "notices.hiredNotEmailed", { name: c.name }),
+      });
     },
     remove(c: Candidate) {
       if (!window.confirm(t("candidate.deleteConfirm", { name: c.name }))) return;

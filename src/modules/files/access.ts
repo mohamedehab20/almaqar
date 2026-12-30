@@ -15,6 +15,7 @@ const FOLDER_PERMISSIONS: Record<string, PermissionKey[]> = {
   orders: ["sales.view"],
   contracts: ["clients.view"],
   briefs: ["marketing.view", "clients.view"],
+  ideas: ["marketing.view"],
 };
 
 /**

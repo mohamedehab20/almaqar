@@ -359,6 +359,7 @@ function AssignDialog({ agent, busy, onClose, onSubmit }: { agent: Agent; busy: 
             setError(false);
           }}
           rows={5}
+          maxLength={4000}
           aria-label={t("dialog.task")}
           aria-invalid={error}
           placeholder={t(agent.kind === "general" ? "dialog.placeholderGeneral" : "dialog.placeholderSpecialist")}

@@ -28,7 +28,7 @@ export type Actions = {
   removeJob: (job: Job) => void;
   add: (input: NewCandidate, after: () => void) => void;
   update: (c: Candidate, change: { rating?: number | null; notes?: string | null }) => void;
-  move: (c: Candidate, stage: Stage, reason?: string) => void;
+  move: (c: Candidate, stage: Stage, reason?: string, after?: () => void) => void;
   interview: (c: Candidate, startsAt: string, durationMinutes: number, location: string, after: () => void) => void;
   hire: (c: Candidate, invite: boolean) => void;
   remove: (c: Candidate) => void;

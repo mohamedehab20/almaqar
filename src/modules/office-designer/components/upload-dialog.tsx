@@ -94,7 +94,7 @@ export function UploadDialog({ onClose, onAdded }: { onClose: () => void; onAdde
                 <div className="upload-fields">
                   <label>
                     {t.name}
-                    <input className="input" value={d.name} onChange={(e) => edit(d.key, { name: e.target.value })} />
+                    <input className="input" value={d.name} maxLength={80} onChange={(e) => edit(d.key, { name: e.target.value })} />
                   </label>
                   <label>
                     {t.category}

@@ -10,6 +10,7 @@ import { Avatar } from "@/components/shared/avatar";
 import { Select } from "@/components/ui/select";
 
 import { cn } from "@/lib/utils";
+import { TASK_TYPES, type TaskType } from "@/modules/profitability/calc";
 import type { ActionResult } from "@/server/action";
 import { createTask, deleteTask, updateTask } from "../actions";
 import type { TaskBoard } from "../service";
@@ -49,12 +50,15 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
   const today = useToday();
   const [tasks, setTasks] = useServerState<Task[]>(board.tasks);
   const { run, pending } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
-  const { meId, members, operations } = board;
+  const { meId, members, operations, clients } = board;
+  const tType = useTranslations("profitability.settings.types");
   const [title, setTitle] = useState("");
   const [assigneeId, setAssigneeId] = useState(meId);
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [operationId, setOperationId] = useState("");
+  const [clientId, setClientId] = useState("");
+  const [taskType, setTaskType] = useState<TaskType | "">("");
   const [onlyMine, setOnlyMine] = useState(false);
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.name[locale] ?? "—";
@@ -86,18 +90,34 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
       priority,
       status: "todo",
       operationId: operationId || undefined,
+      clientId: clientId || undefined,
+      taskType: (clientId && taskType) || undefined,
       createdAt: new Date().toISOString(),
     };
-    save(
-      (prev) => [task, ...prev],
-      () => createTask({ companyId: companyId!, title: body, assigneeId, dueDate: dueDate || null, priority, operationId: operationId || null }),
-      t("notices.added"),
-    );
-    setTitle("");
-    setDueDate("");
-    setPriority("medium");
-    setOperationId("");
+    void run<Task>({
+      save: () =>
+        createTask({ companyId: companyId!, title: body, assigneeId, dueDate: dueDate || null, priority, operationId: operationId || null, clientId: clientId || null, taskType: (clientId && taskType) || null }),
+      demo: () => task,
+      // The form empties only once the task is saved
+      apply: (saved) => {
+        setTasks((prev) => [saved, ...prev]);
+        setTitle("");
+        setDueDate("");
+        setPriority("medium");
+        setOperationId("");
+        setClientId("");
+        setTaskType("");
+      },
+      success: t("notices.added"),
+    });
   };
+
+  const saveMinutes = (task: Task, trackedMinutes: number | undefined) =>
+    save(
+      (prev) => prev.map((x) => (x.id === task.id ? { ...x, trackedMinutes } : x)),
+      () => updateTask({ taskId: task.id, trackedMinutes: trackedMinutes ?? null }),
+      t("notices.timed"),
+    );
 
   const move = (task: Task, status: TaskStatus) =>
     save(
@@ -197,10 +217,36 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
             ))}
           </Select>
         </label>
+        {clients.length > 0 && (
+          <label className="flex flex-col gap-1.5 text-xs font-semibold xl:order-last xl:col-span-2">
+            {t("client")}
+            <Select value={clientId} onChange={(event) => setClientId(event.target.value)} className="h-11 text-sm">
+              <option value="">{t("noClient")}</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name[locale]}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+        {clientId && (
+          <label className="flex flex-col gap-1.5 text-xs font-semibold xl:order-last xl:col-span-2">
+            {t("type")}
+            <Select value={taskType} onChange={(event) => setTaskType(event.target.value as TaskType | "")} className="h-11 text-sm">
+              <option value="">{t("noType")}</option>
+              {TASK_TYPES.map((k) => (
+                <option key={k} value={k}>
+                  {tType(k)}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
         <button
           type="submit"
           disabled={pending}
-          className="flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-4 text-sm font-bold text-on-primary hover:brightness-110"
+          className="flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-4 text-sm font-bold text-on-primary hover:brightness-110 disabled:opacity-50"
         >
           <Plus className="size-4" aria-hidden />
           {t("add")}
@@ -259,7 +305,14 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
                               {operation.code}
                             </span>
                           )}
+                          {task.clientId && (
+                            <span className="rounded-full bg-tertiary-fixed px-2 py-0.5 text-[11px] font-semibold text-tertiary">
+                              {clients.find((c) => c.id === task.clientId)?.name[locale] ?? "—"}
+                              {(TASK_TYPES as readonly string[]).includes(task.taskType ?? "") && ` · ${tType(task.taskType as TaskType)}`}
+                            </span>
+                          )}
                         </div>
+                        {task.clientId && <TrackedMinutes key={task.trackedMinutes ?? ""} task={task} busy={pending} onSave={saveMinutes} />}
                         <div className="flex items-center gap-2 border-t border-outline-variant/30 pt-2">
                           <Avatar name={memberName(task.assigneeId)} size="sm" />
                           <span className="min-w-0 flex-1 truncate text-xs font-semibold">{memberName(task.assigneeId)}</span>
@@ -297,6 +350,32 @@ export function TasksSection({ board, companyId, onNotice }: TasksSectionProps) 
         })}
       </div>
     </section>
+  );
+}
+
+/** Time really spent on client work: used in the client's profitability instead of the standard time of its kind. */
+function TrackedMinutes({ task, busy, onSave }: { task: Task; busy: boolean; onSave: (task: Task, minutes: number | undefined) => void }) {
+  const t = useTranslations("ops.tasks");
+  const saved = task.trackedMinutes?.toString() ?? "";
+  const [value, setValue] = useState(saved);
+  return (
+    <form
+      className="flex items-center gap-2 text-xs text-on-surface-variant"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(task, value === "" ? undefined : Number(value));
+      }}
+    >
+      <label className="flex items-center gap-2">
+        {t("minutes")}
+        <input type="number" min={0} max={100000} step={1} dir="ltr" value={value} onChange={(e) => setValue(e.target.value)} className="h-8 w-20 rounded-md bg-surface-container-low px-2 outline-none focus:ring-2 focus:ring-primary/40" />
+      </label>
+      {value !== saved && (
+        <button type="submit" disabled={busy} className="font-bold text-primary hover:underline disabled:opacity-50">
+          {t("saveMinutes")}
+        </button>
+      )}
+    </form>
   );
 }
 

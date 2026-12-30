@@ -51,4 +51,10 @@ export type Draft = {
   portalAccess: PortalFeature[];
   runId: string;
   candidateId: string;
+  /** Numbers as typed; "" = not set */
+  monthlyBudget: string;
+  packageDeliverables: string;
+  packageRevisionsPerPost: string;
+  /** A new contract file; null removes the saved one; undefined leaves it as it is */
+  contract: File | null | undefined;
 };

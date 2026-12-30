@@ -85,17 +85,12 @@ test("automation: a run starts the way the server starts it (the starter complet
   }
 });
 
-test("automation: a new flow and a workflow from a template", async () => {
+test("automation: a new flow", async () => {
   const flow = { name: L("Welcome"), trigger: L("A member joins"), action: L("Send the handbook") };
   const server = await t.as(owner, (ctx) => automation.createFlow(ctx, { companyId, ...flow }));
   const demo = automationDemo.createFlow(flow);
   for (const key of ["name", "trigger", "condition", "action", "runs", "lastRun", "enabled"] as const) assert.deepEqual(demo[key], server[key], key);
 
-  const template = workflowTemplates[0];
-  const saved = await t.as(owner, (ctx) => automation.createWorkflowFromTemplate(ctx, { companyId, templateId: template.id, assigneeIds: template.steps.map(() => meId) }));
-  const local = automationDemo.createWorkflowFromTemplate(template, "wf-1");
-  assert.deepEqual(local.name, saved.name);
-  assert.deepEqual(local.steps.map((s) => s.title), saved.steps.map((s) => s.title));
 });
 
 test("sales: order numbers, fields and status as the database gives them", async () => {
@@ -127,6 +122,10 @@ test("marketing: a brief sent, its status, and an idea in the bank", async () =>
 
   const received = await t.as(owner, (ctx) => marketing.setBriefStatus(ctx, { briefId: brief.id, status: "received" }));
   same(received, marketingDemo.setBriefStatus(brief, "received"), ["companyId"]);
+
+  const taken = await t.as(owner, (ctx) => marketing.receiveBrief(ctx, { briefId: brief.id, format: L("Paid ads") }));
+  const demoTaken = marketingDemo.receiveBrief(brief, L("Paid ads"));
+  assert.deepEqual([demoTaken.idea.title, demoTaken.idea.message, demoTaken.idea.format, demoTaken.brief.status], [taken.idea.title, taken.idea.message, taken.idea.format, taken.brief.status]);
 
   const idea = await t.as(owner, (ctx) => marketing.createIdea(ctx, { companyId, title: L("Reel") }));
   const demo = marketingDemo.createIdea({ title: L("Reel") });

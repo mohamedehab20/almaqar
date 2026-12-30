@@ -23,10 +23,6 @@ export const saveProfitabilitySettings = action(
   (input) => withUser((ctx) => svc.saveProfitabilitySettings(ctx, input)),
 );
 
-export const setClientPackage = action(
-  z.object({ clientId: id, deliverables: z.number().int().min(0).max(10_000).nullable(), revisionsPerPost: z.number().int().min(0).max(100).nullable() }),
-  (input) => withUser((ctx) => svc.setClientPackage(ctx, input)),
-);
 
 export const createMeeting = action(
   companyInput.extend({ clientId: id.nullable().optional(), title: z.string().trim().min(1).max(200), startsAt: z.iso.datetime({ offset: true }), durationMinutes: z.number().int().min(1).max(24 * 60) }),
@@ -44,3 +40,5 @@ export const createFreelancerPayment = action(
   z.object({ clientId: id, taskId: id.nullable().optional(), freelancer: z.string().trim().min(1).max(120), amount: money, paidOn: isoDate }),
   (input) => withUser((ctx) => svc.createFreelancerPayment(ctx, input)),
 );
+
+export const deleteFreelancerPayment = action(z.object({ paymentId: id }), (input) => withUser((ctx) => svc.deleteFreelancerPayment(ctx, input)));

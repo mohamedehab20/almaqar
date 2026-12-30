@@ -118,7 +118,7 @@ export async function removeCustomItem(id: string) {
     return true;
   }
   if (!company) return false;
-  const res = await removeOfficeFurniture({ companyId: company, id });
+  const res = await removeOfficeFurniture({ companyId: company, id }).catch(() => ({ ok: false, error: "server_error" }) as const);
   if (res.ok || res.error === "not_found") set(current.filter((i) => i.id !== id));
   return res.ok;
 }

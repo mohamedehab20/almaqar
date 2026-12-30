@@ -15,8 +15,11 @@ function route(request: NextRequest, userId: string | null = null) {
   if (pathname.startsWith("/api") || pathname.startsWith("/trpc") || pathname.startsWith("/__clerk")) return NextResponse.next();
   // Company pages need a sign-in. The only exception is the demo opened from the guest button (its cookie):
   // a link copied to another browser asks to sign in, then comes back to the same page.
+  // A Server Action is let through: each one checks the session itself and answers "unauthorized", which the
+  // screen can show; a redirect here would hide that (expired session). The page is still protected by its layout.
+  const isAction = request.method === "POST" && request.headers.has("next-action");
   const company = pathname.match(COMPANY_PATH);
-  if (company && !userId && !(company[2] === DEMO_SLUG && request.cookies.get(GUEST_COOKIE)?.value === "1")) {
+  if (company && !userId && !isAction && !(company[2] === DEMO_SLUG && request.cookies.get(GUEST_COOKIE)?.value === "1")) {
     const login = new URL(`${company[1] ?? ""}/login`, request.url);
     login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);

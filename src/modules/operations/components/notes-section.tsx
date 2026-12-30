@@ -210,6 +210,7 @@ export function NotesSection({ notes: initial, meId, people: members, department
           value={text}
           onChange={(event) => setText(event.target.value)}
           rows={3}
+          maxLength={4000}
           placeholder={t("placeholder")}
           aria-label={t("title")}
           className="w-full resize-y rounded-sm bg-surface-container-low p-3 text-sm outline-none placeholder:text-muted focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"

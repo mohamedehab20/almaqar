@@ -165,7 +165,7 @@ export async function decideLeave(ctx: Ctx, input: { requestId: string; decision
   await requirePermission(ctx, request.companyId, "leaves.manage", await departmentOf(ctx, request.memberId));
   const me = await requireMember(ctx, request.companyId);
   if (request.memberId === me.id && me.role !== "owner") throw new AppError("forbidden");
-  if (request.status !== "pending") throw new AppError("invalid");
+  if (request.status !== "pending") throw new AppError("conflict"); // someone decided it, or it was withdrawn
   if (input.decision === "approved") {
     await lockMemberLeave(ctx, request.memberId);
     const data = await memberLeave(ctx, request.companyId, request.memberId);

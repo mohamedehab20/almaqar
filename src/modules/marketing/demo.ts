@@ -23,6 +23,7 @@ export const marketingDemo = {
     versions: undefined,
     ratings: undefined,
     delivery: undefined,
+    videos: undefined,
     ...fields,
   }),
   /** The idea after the change; the fields the screen does not hold keep the server's shape. */
@@ -34,6 +35,7 @@ export const marketingDemo = {
     versions: changed.versions,
     ratings: changed.ratings,
     delivery: changed.delivery,
+    videos: changed.videos,
   }),
   setBriefStatus: (brief: Brief, status: BriefStatus) => ({ ...brief, status, companyId: "" }),
   /** A brief arrives as new, received today. */
@@ -44,5 +46,10 @@ export const marketingDemo = {
     receivedOn: new Date().toISOString().slice(0, 10),
     status: "new" as const,
     clientReply: undefined,
+  }),
+  /** The brief becomes an idea in the bank and is marked received. */
+  receiveBrief: (brief: Brief, format: Localized) => ({
+    idea: marketingDemo.createIdea({ id: `brief-${brief.id}`, title: brief.objective, message: brief.details, format, clientId: brief.clientId, briefId: brief.id } as Partial<Idea> & Pick<Idea, "title">),
+    brief: marketingDemo.setBriefStatus(brief, "received"),
   }),
 };

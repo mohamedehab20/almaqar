@@ -1,8 +1,15 @@
 "use client";
 
-import { FileText, Link2, Link2Off, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { FileText, Link2, Link2Off, Plus, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { Button } from "@/components/ui/button";
+import type { useActionRunner } from "@/lib/action-runner";
+import { editLocalized } from "@/lib/localized";
 import { cn } from "@/lib/utils";
+import { createCampaign, createSocialAccount, deleteCampaign, deleteSocialAccount, updateCampaign, updateSocialAccount } from "../actions";
+import { AccountForm, CampaignForm, type AccountDraft, type CampaignDraft } from "./section-forms";
+import { openStoredFile } from "@/modules/files/open";
 import type { Budget, Campaign, CampaignStage, ChannelStat, Client, SocialAccount } from "../model";
 
 
@@ -46,8 +53,9 @@ const clientStatus = {
   paused: "bg-surface-container text-on-surface-variant",
 } as const;
 
-export function ClientsSection({ clients }: { clients: Client[] }) {
+export function ClientsSection({ clients, onNotice }: { clients: Client[]; onNotice: (message: string) => void }) {
   const t = useTranslations("marketing.clients");
+  const tErr = useTranslations("errors");
   const locale = useLang();
   return (
     <Card className="overflow-hidden">
@@ -89,6 +97,20 @@ export function ClientsSection({ clients }: { clients: Client[] }) {
                       <FileText className="size-4" aria-hidden />
                       PDF
                     </a>
+                  ) : client.contractPath ? (
+                    <button
+                      type="button"
+                      title={t("openContract", { name: client.name[locale] })}
+                      aria-label={t("openContract", { name: client.name[locale] })}
+                      onClick={async () => {
+                        const problem = await openStoredFile({ path: client.contractPath! });
+                        if (problem) onNotice(tErr(problem));
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-danger-container px-2.5 py-1.5 text-xs font-bold text-danger transition hover:brightness-95"
+                    >
+                      <FileText className="size-4" aria-hidden />
+                      {t("open")}
+                    </button>
                   ) : (
                     <span className="text-xs text-muted">{t("noContract")}</span>
                   )}
@@ -98,6 +120,7 @@ export function ClientsSection({ clients }: { clients: Client[] }) {
           </tbody>
         </table>
       </div>
+      {clients.length === 0 && <p className="py-8 text-center text-sm text-muted">{t("empty")}</p>}
     </Card>
   );
 }
@@ -110,10 +133,72 @@ const accountStatus: Record<string, { className: string; icon: LucideIcon }> = {
   disconnected: { className: "bg-danger-container text-danger", icon: Link2Off },
 };
 
-export function AccountsSection({ accounts, clients }: { accounts: SocialAccount[]; clients: Client[] }) {
+/** What a section needs to save its changes: the room's runner. */
+type Saving = { run: ReturnType<typeof useActionRunner>["run"]; busy: boolean };
+
+/** The add button above a section's list; hidden while its form is open, disabled without a client to add for. */
+function AddButton({ label, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <Button size="sm" disabled={disabled} onClick={onClick} className="self-start">
+      <Plus className="size-4" aria-hidden />
+      {label}
+    </Button>
+  );
+}
+
+function RowButtons({ busy, edit, remove, onEdit, onRemove }: { busy: boolean; edit: string; remove: string; onEdit: () => void; onRemove: () => void }) {
+  return (
+    <div className="flex gap-3 text-xs font-semibold">
+      <button type="button" onClick={onEdit} className="text-primary hover:underline">
+        {edit}
+      </button>
+      <button type="button" disabled={busy} onClick={onRemove} className="text-danger hover:underline disabled:opacity-50">
+        {remove}
+      </button>
+    </div>
+  );
+}
+
+const demoLastPost = { ar: "", en: "" };
+
+export function AccountsSection({ accounts, setAccounts, clients, run, busy }: Saving & { accounts: SocialAccount[]; setAccounts: Dispatch<SetStateAction<SocialAccount[]>>; clients: Client[] }) {
   const t = useTranslations("marketing.accounts");
   const locale = useLang();
+  const [editing, setEditing] = useState<SocialAccount | "new" | null>(null);
+
+  const save = (draft: AccountDraft) => {
+    const current = editing === "new" ? null : editing;
+    void run<SocialAccount>({
+      save: () =>
+        current
+          ? updateSocialAccount({ accountId: current.id, handle: draft.handle, followers: draft.followers, status: draft.status })
+          : createSocialAccount({ clientId: draft.clientId, platform: draft.platform, handle: draft.handle, followers: draft.followers, status: draft.status }),
+      demo: () => ({ lastPost: demoLastPost, ...current, ...draft, id: current?.id ?? `demo-${Date.now()}` }),
+      apply: (saved) => {
+        setAccounts((prev) => (current ? prev.map((a) => (a.id === saved.id ? saved : a)) : [...prev, saved]));
+        setEditing(null);
+      },
+      success: t("notices.saved"),
+    });
+  };
+  const remove = (account: SocialAccount) => {
+    if (!window.confirm(t("deleteConfirm", { name: account.handle }))) return;
+    void run<unknown>({
+      save: () => deleteSocialAccount({ accountId: account.id }),
+      demo: () => null,
+      apply: () => setAccounts((prev) => prev.filter((a) => a.id !== account.id)),
+      success: t("notices.deleted"),
+    });
+  };
+
   return (
+    <div className="flex flex-col gap-4">
+    {editing ? (
+      <AccountForm key={editing === "new" ? "new" : editing.id} account={editing === "new" ? null : editing} clients={clients} busy={busy} onSave={save} onClose={() => setEditing(null)} />
+    ) : (
+      <AddButton label={t("add")} disabled={clients.length === 0} onClick={() => setEditing("new")} />
+    )}
+    {accounts.length === 0 && <p className="py-8 text-center text-sm text-muted">{t("empty")}</p>}
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {accounts.map((account) => {
         const status = accountStatus[account.status];
@@ -139,14 +224,16 @@ export function AccountsSection({ accounts, clients }: { accounts: SocialAccount
                 </span>
                 <span className="text-end">
                   <span className="block text-xs text-muted">{t("lastActivity")}</span>
-                  {account.lastPost[locale]}
+                  {account.lastPost[locale] || "—"}
                 </span>
               </div>
+              <RowButtons busy={busy} edit={t("edit")} remove={t("delete")} onEdit={() => setEditing(account)} onRemove={() => remove(account)} />
             </Card>
           </li>
         );
       })}
     </ul>
+    </div>
   );
 }
 
@@ -159,9 +246,38 @@ const stageStyle: Record<CampaignStage, string> = {
   done: "bg-success-container text-success",
 };
 
-export function CampaignsSection({ campaigns, clients }: { campaigns: Campaign[]; clients: Client[] }) {
+export function CampaignsSection({ campaigns, setCampaigns, clients, run, busy }: Saving & { campaigns: Campaign[]; setCampaigns: Dispatch<SetStateAction<Campaign[]>>; clients: Client[] }) {
   const t = useTranslations("marketing.campaigns");
   const locale = useLang();
+  const [editing, setEditing] = useState<Campaign | "new" | null>(null);
+
+  const save = (draft: CampaignDraft) => {
+    const current = editing === "new" ? null : editing;
+    const name = current ? editLocalized(current.name, locale, draft.name) : { ar: draft.name, en: draft.name };
+    const shared = { name, channels: draft.channels, stage: draft.stage, start: draft.start || null, end: draft.end || null };
+    const metrics = Object.fromEntries(Object.entries(draft.metrics).filter(([p]) => (draft.channels as string[]).includes(p)));
+    void run<Campaign>({
+      save: () =>
+        current
+          ? updateCampaign({ campaignId: current.id, ...shared, progress: draft.progress, spent: draft.spent, metrics })
+          : createCampaign({ clientId: draft.clientId, ...shared }),
+      demo: () => ({ ...draft, name, metrics, progress: draft.stage === "done" ? 1 : draft.progress, id: current?.id ?? `demo-${Date.now()}` }),
+      apply: (saved) => {
+        setCampaigns((prev) => (current ? prev.map((c) => (c.id === saved.id ? saved : c)) : [saved, ...prev]));
+        setEditing(null);
+      },
+      success: t("notices.saved"),
+    });
+  };
+  const remove = (campaign: Campaign) => {
+    if (!window.confirm(t("deleteConfirm", { name: campaign.name[locale] }))) return;
+    void run<unknown>({
+      save: () => deleteCampaign({ campaignId: campaign.id }),
+      demo: () => null,
+      apply: () => setCampaigns((prev) => prev.filter((c) => c.id !== campaign.id)),
+      success: t("notices.deleted"),
+    });
+  };
   const stages: CampaignStage[] = ["planning", "running", "review", "done"];
   return (
     <div className="flex flex-col gap-4">
@@ -173,6 +289,12 @@ export function CampaignsSection({ campaigns, clients }: { campaigns: Campaign[]
           </Card>
         ))}
       </div>
+      {editing ? (
+        <CampaignForm key={editing === "new" ? "new" : editing.id} campaign={editing === "new" ? null : editing} clients={clients} busy={busy} onSave={save} onClose={() => setEditing(null)} />
+      ) : (
+        <AddButton label={t("add")} disabled={clients.length === 0} onClick={() => setEditing("new")} />
+      )}
+      {campaigns.length === 0 && <p className="py-8 text-center text-sm text-muted">{t("empty")}</p>}
       <ul className="flex flex-col gap-3">
         {campaigns.map((campaign) => (
           <li key={campaign.id}>
@@ -188,7 +310,7 @@ export function CampaignsSection({ campaigns, clients }: { campaigns: Campaign[]
               </div>
               <div>
                 <div className="mb-1.5 flex justify-between text-xs text-muted">
-                  <span dir="ltr">{campaign.start} → {campaign.end}</span>
+                  <span dir="ltr">{campaign.start || "—"} → {campaign.end || "—"}</span>
                   <span className="font-mono" dir="ltr">{Math.round(campaign.progress * 100)}%</span>
                 </div>
                 <Bar value={campaign.progress} className={campaign.stage === "done" ? "bg-success" : "bg-tertiary"} />
@@ -196,6 +318,9 @@ export function CampaignsSection({ campaigns, clients }: { campaigns: Campaign[]
               <div className="text-sm md:text-end">
                 <span className="block text-xs text-muted">{t("spent")}</span>
                 <Money value={campaign.spent} />
+                <div className="mt-2 flex md:justify-end">
+                  <RowButtons busy={busy} edit={t("edit")} remove={t("delete")} onEdit={() => setEditing(campaign)} onRemove={() => remove(campaign)} />
+                </div>
               </div>
             </Card>
           </li>

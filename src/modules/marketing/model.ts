@@ -34,9 +34,16 @@ export type Client = {
   status: "active" | "onboarding" | "paused";
   /** Link to the signed contract (PDF); missing while there is none */
   contractUrl?: string;
+  /** The contract in storage, opened through a fresh link */
+  contractPath?: string;
 };
 
-export type Platform = "Instagram" | "TikTok" | "Snapchat" | "X" | "Google Ads" | "LinkedIn" | "Facebook" | "Email";
+export const platforms = ["Instagram", "TikTok", "Snapchat", "X", "Google Ads", "LinkedIn", "Facebook", "Email"] as const;
+
+export type Platform = (typeof platforms)[number];
+
+/** A campaign's results on one channel */
+export type ChannelMetrics = { reach: number; results: number; conversions: number; spend: number };
 
 export type SocialAccount = {
   id: string;
@@ -60,6 +67,8 @@ export type Campaign = {
   start: string;
   end: string;
   spent: number;
+  /** Results per channel; the channels section adds them up */
+  metrics?: Partial<Record<Platform, ChannelMetrics>>;
 };
 
 export type ChannelStat = {
@@ -100,6 +109,9 @@ export type SentVideo = {
   sizeMb: number;
   /** Lab version it came from (A, B…) or the revision number (v2…) */
   version: string;
+  /** The file in storage, or a link instead (the sample data has neither) */
+  path?: string;
+  url?: string;
 };
 
 export type Idea = {

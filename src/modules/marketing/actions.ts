@@ -4,14 +4,14 @@ import { z } from "zod";
 import { action } from "@/server/action";
 import { withUser } from "@/server/session";
 import { companyInput, id, isoDate, localized, optionalLocalized } from "@/server/validation";
-import { campaignTypes } from "./model";
+import { campaignTypes, platforms } from "./model";
 import * as svc from "./service";
 
 const money = z.number().min(0).max(1e10);
 
 // ---------- Briefs ----------
 
-/** Client portal: send a brief (attach a file first with files/actions uploadAttachment, folder "briefs"). */
+/** Client portal, or the team on the client's behalf: send a brief (its file is uploaded first with uploadFile, folder "briefs"). */
 export const sendBrief = action(
   z.object({
     clientId: id,
@@ -29,6 +29,9 @@ export const sendBrief = action(
 export const setBriefStatus = action(z.object({ briefId: id, status: z.enum(["new", "received", "clarification"]) }), (input) =>
   withUser((ctx) => svc.setBriefStatus(ctx, input)),
 );
+
+/** Marks the brief received and puts its idea in the bank, together. `format`: the campaign type's name. */
+export const receiveBrief = action(z.object({ briefId: id, format: optionalLocalized(80).optional() }), (input) => withUser((ctx) => svc.receiveBrief(ctx, input)));
 
 export const replyToBrief = action(z.object({ briefId: id, reply: z.string().trim().min(1).max(4000) }), (input) =>
   withUser((ctx) => svc.replyToBrief(ctx, input)),
@@ -73,7 +76,30 @@ export const updateIdea = action(
       .max(10)
       .optional(),
     ratings: z.object({ hook: criterion, clarity: criterion, fit: criterion, effort: criterion }).nullable().optional(),
-    delivery: z.object({ status: z.enum(["awaiting", "approved", "changes"]), sentOn: isoDate }).nullable().optional(),
+    delivery: z
+      .object({
+        status: z.enum(["awaiting", "approved", "changes"]),
+        sentOn: isoDate,
+        feedback: optionalLocalized(1000).optional(),
+        rounds: z.number().int().min(0).max(999).optional(),
+        files: z
+          .array(
+            z.object({
+              id: z.string().max(60),
+              name: z.string().trim().min(1).max(200),
+              duration: z.string().max(20),
+              aspect: z.string().max(20),
+              sizeMb: z.number().min(0),
+              version: z.string().max(20),
+              path: z.string().max(400).optional(),
+              url: z.url({ protocol: /^https?$/ }).max(1000).optional(),
+            }),
+          )
+          .max(30)
+          .optional(),
+      })
+      .nullable()
+      .optional(),
     taskId: id.nullable().optional(),
   }),
   (input) => withUser((ctx) => svc.updateIdea(ctx, input)),
@@ -83,7 +109,7 @@ export const deleteIdea = action(z.object({ ideaId: id }), (input) => withUser((
 
 // ---------- Sections ----------
 
-const platform = z.enum(["Instagram", "TikTok", "Snapchat", "X", "Google Ads", "LinkedIn", "Facebook", "Email"]);
+const platform = z.enum(platforms);
 const accountStatus = z.enum(["connected", "attention", "disconnected"]);
 const campaignStage = z.enum(["planning", "running", "review", "done"]);
 const count = z.number().int().min(0).max(1e12);

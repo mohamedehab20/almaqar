@@ -25,12 +25,15 @@ import { useActionRunner } from "@/lib/action-runner";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { createIdea, sendBrief, setBriefStatus as saveBriefStatus, updateIdea } from "../actions";
-import type { Brief, Criterion, DeliveryStatus, Idea, MarketingData, Stage } from "../model";
+import { cn, roundTo } from "@/lib/utils";
+import { createIdea, receiveBrief as saveReceivedBrief, sendBrief, setBriefStatus as saveBriefStatus, updateIdea } from "../actions";
+import type { Brief, Criterion, DeliveryStatus, Idea, MarketingData, SentVideo, Stage } from "../model";
 import { useRoomBriefs } from "../briefs-store";
 import { marketingDemo } from "../demo";
-import { ClientPortal, type NewBrief } from "./client-portal";
+import { useToday } from "@/lib/time-zone";
+import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
+import { ClientPortal, type SubmitBrief } from "./client-portal";
+import type { DeliveryActions } from "./sent-videos";
 import { LabView, type Decision } from "./lab-view";
 import { AccountsSection, BudgetsSection, CampaignsSection, ChannelsSection, ClientsSection } from "./sections";
 
@@ -83,6 +86,8 @@ export function MarketingView({
   const locale = useLocale() as "ar" | "en";
   const [ideas, setIdeas] = useServerState<Idea[]>(data.ideas);
   const { clients } = data;
+  const [accounts, setAccounts] = useServerState(data.accounts);
+  const [campaigns, setCampaigns] = useServerState(data.campaigns);
   const [section, setSection] = useState<Section>("pipeline");
   const [stage, setStage] = useState<Stage>("lab");
   const [selectedLabId, setSelectedLabId] = useState<string>();
@@ -92,11 +97,10 @@ export function MarketingView({
   const [briefs, setBriefs] = useRoomBriefs(data.briefs, companyId === null);
   const [portalOpen, setPortalOpen] = useState(false);
   const [notice, setNotice] = useNotice();
-  const { run, pending: busy } = useActionRunner({
-    companyId,
-    notify: setNotice,
-    errorText: (code) => (code === "forbidden" ? t("errors.forbidden") : tErr(code)),
-  });
+  const today = useToday();
+  const tp = useTranslations("marketing.portal");
+  const errorText = (code: string) => (code === "forbidden" ? t("errors.forbidden") : (uploadErrorText(code, tp) ?? tErr(code)));
+  const { run, pending: busy } = useActionRunner({ companyId, notify: setNotice, errorText });
 
   const byStage = (key: Stage) => ideas.filter((idea) => idea.stage === key);
 
@@ -125,19 +129,19 @@ export function MarketingView({
     const title = ideas.find((idea) => idea.id === id)?.title[locale] ?? "";
     const success = t(`notices.${decision}`, { title });
     if (decision === "continue") {
-      const sentOn = new Date().toISOString().slice(0, 10);
+      const sentOn = today;
       update(
         id,
         (idea) => ({
           ...idea,
           stage: "delivery",
           delivery: { status: "awaiting", sentOn, rounds: 0 },
-          // The tested versions are what the client receives
+          // The demo shows the tested versions as sent; a real company attaches its files in the client portal
           videos:
             idea.videos ??
-            idea.versions?.map((v) => ({ id: `${idea.id}-${v.id}`, name: `${idea.id}-version-${v.label.toLowerCase()}.mp4`, duration: v.duration, aspect: "9:16", sizeMb: 0, version: v.label })),
+            (companyId === null ? idea.versions?.map((v) => ({ id: `${idea.id}-${v.id}`, name: `${idea.id}-version-${v.label.toLowerCase()}.mp4`, duration: v.duration, aspect: "9:16", sizeMb: 0, version: v.label })) : undefined),
         }),
-        { stage: "delivery", delivery: { status: "awaiting", sentOn } },
+        { stage: "delivery", delivery: { status: "awaiting", sentOn, rounds: 0 } },
         success,
       );
       setSelectedLabId(undefined);
@@ -172,7 +176,42 @@ export function MarketingView({
       success: t("notices.added", { title }),
     });
 
-  const tp = useTranslations("marketing.portal");
+  /** Saves the whole delivery of an idea (its answer and its files). */
+  const saveDelivery = async (idea: Idea, delivery: NonNullable<Idea["delivery"]>, videos: SentVideo[], success: string) => {
+    const saved = await run({
+      optimistic: () => setIdeas((prev) => prev.map((i) => (i.id === idea.id ? { ...i, delivery, videos } : i))),
+      save: () => updateIdea({ ideaId: idea.id, delivery: { ...delivery, files: videos } }),
+      demo: () => marketingDemo.updateIdea(idea, { ...idea, delivery, videos }),
+      success,
+    });
+    return saved !== null;
+  };
+  const deliveryOf = (idea: Idea) => idea.delivery ?? { status: "awaiting" as const, sentOn: today };
+  const delivery: DeliveryActions = {
+    addFiles: async (idea, files, version) => {
+      let stored = files.map((f) => ({ name: f.name, size: f.size, path: undefined as string | undefined }));
+      if (companyId) {
+        const up = await uploadFiles(companyId, "ideas", files);
+        if (!up.ok) {
+          setNotice(errorText(up.error));
+          return false;
+        }
+        stored = up.files;
+      }
+      const added = stored.map((f, i) => ({ id: `f-${Date.now()}-${i}`, name: f.name.slice(-200), duration: "", aspect: "", sizeMb: roundTo(f.size / 1_048_576, 1), version, path: f.path }));
+      return saveDelivery(idea, deliveryOf(idea), [...(idea.videos ?? []), ...added], tp("sent.notices.added"));
+    },
+    addLink: (idea, url, version) =>
+      saveDelivery(idea, deliveryOf(idea), [...(idea.videos ?? []), { id: `f-${Date.now()}`, name: url.replace(/^https?:\/\//, "").slice(0, 200), duration: "", aspect: "", sizeMb: 0, version, url }], tp("sent.notices.added")),
+    removeFile: (idea, fileId) => saveDelivery(idea, deliveryOf(idea), (idea.videos ?? []).filter((v) => v.id !== fileId), tp("sent.notices.removed")),
+    approve: (idea) => saveDelivery(idea, { ...deliveryOf(idea), status: "approved" }, idea.videos ?? [], tp("sent.notices.approved")),
+    askChanges: (idea, text) => {
+      const current = deliveryOf(idea);
+      return saveDelivery(idea, { ...current, status: "changes", feedback: { ar: text, en: text }, rounds: (current.rounds ?? 0) + 1 }, idea.videos ?? [], tp("sent.notices.changes"));
+    },
+    resend: (idea) => saveDelivery(idea, { ...deliveryOf(idea), status: "awaiting", sentOn: today }, idea.videos ?? [], tp("sent.notices.resent")),
+  };
+
   const newBriefs = briefs.filter((brief) => brief.status === "new").length;
   const clientOf = (brief: Brief) => clients.find((c) => c.id === brief.clientId);
 
@@ -184,30 +223,44 @@ export function MarketingView({
       success,
     });
 
-  // A received brief becomes an idea in the idea bank, linked to the client
-  const receiveBrief = async (brief: Brief) => {
+  // A received brief becomes an idea in the idea bank, linked to the client (both saved together)
+  const receiveBrief = (brief: Brief) => {
     const client = clientOf(brief);
     const type = tp(`types.${brief.type}`);
     const format = { ar: type, en: type };
-    const idea = await run({
-      save: () => createIdea({ companyId: companyId!, title: brief.objective, briefId: brief.id, format, message: brief.details }),
-      demo: () => marketingDemo.createIdea({ id: `brief-${brief.id}`, title: brief.objective, format, message: brief.details, client: client?.name ?? { ar: "—", en: "—" } }),
-      apply: (saved) => showNewIdea({ ...saved, client: client?.name ?? saved.client }),
+    void run({
+      save: () => saveReceivedBrief({ briefId: brief.id, format }),
+      demo: () => marketingDemo.receiveBrief(brief, format),
+      apply: (saved) => {
+        showNewIdea({ ...saved.idea, client: client?.name ?? saved.idea.client });
+        setBriefs((prev) => prev.map((b) => (b.id === brief.id ? { ...b, ...saved.brief } : b)));
+      },
+      success: tp("notices.received", { client: client?.name[locale] ?? "" }),
     });
-    if (idea) await setBriefStatus(brief, "received", tp("notices.received", { client: client?.name[locale] ?? "" }));
   };
 
   const clarifyBrief = (brief: Brief) =>
     void setBriefStatus(brief, "clarification", tp("notices.clarify", { client: clientOf(brief)?.name[locale] ?? "" }));
 
   /** A brief typed by the team on the client's behalf (for example one that came by phone). */
-  const submitBrief = ({ clientId, type, objective, audience, details, budget, deadline, attachment }: NewBrief) =>
-    void run({
-      save: () => sendBrief({ clientId, type, objective, audience, details, budget, deadline: deadline || null }),
-      demo: () => marketingDemo.sendBrief({ clientId, type, objective, audience, details, budget, deadline, attachment }),
-      apply: (saved) => setBriefs((prev) => [saved, ...prev]),
+  const submitBrief: SubmitBrief = async ({ clientId, type, objective, audience, details, budget, deadline }, file) => {
+    let attachmentPath: string | null = null;
+    if (companyId && file) {
+      const up = await uploadFiles(companyId, "briefs", [file], clientId);
+      if (!up.ok) {
+        setNotice(errorText(up.error));
+        return false;
+      }
+      attachmentPath = up.files[0].path;
+    }
+    const saved = await run({
+      save: () => sendBrief({ clientId, type, objective, audience, details, budget, deadline: deadline || null, attachmentPath }),
+      demo: () => marketingDemo.sendBrief({ clientId, type, objective, audience, details, budget, deadline, attachment: file?.name }),
+      apply: (brief) => setBriefs((prev) => [brief, ...prev]),
       success: tp("notices.submitted"),
     });
+    return saved !== null;
+  };
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -274,9 +327,9 @@ export function MarketingView({
           ))}
         </nav>
 
-        {section === "clients" && <ClientsSection clients={clients} />}
-        {section === "accounts" && <AccountsSection accounts={data.accounts} clients={clients} />}
-        {section === "campaigns" && <CampaignsSection campaigns={data.campaigns} clients={clients} />}
+        {section === "clients" && <ClientsSection clients={clients} onNotice={setNotice} />}
+        {section === "accounts" && <AccountsSection accounts={accounts} setAccounts={setAccounts} clients={clients} run={run} busy={busy} />}
+        {section === "campaigns" && <CampaignsSection campaigns={campaigns} setCampaigns={setCampaigns} clients={clients} run={run} busy={busy} />}
         {section === "budgets" && <BudgetsSection budgets={data.budgets} clients={clients} />}
         {section === "channels" && <ChannelsSection channels={data.channels} />}
         {section === "profitability" && profitability && <ProfitabilitySection report={profitability} settings={profitSettings} companyId={companyId ?? "demo"} demo={companyId === null} />}
@@ -370,6 +423,8 @@ export function MarketingView({
           onReceive={receiveBrief}
           onClarify={clarifyBrief}
           onSubmitBrief={submitBrief}
+          delivery={delivery}
+          onNotice={setNotice}
         />
       )}
 
@@ -403,14 +458,15 @@ function NewIdeaDialog({ busy, onClose, onAdd }: { busy: boolean; onClose: () =>
         className="mt-6 flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          // An empty name takes the example text instead of blocking
-          onAdd(title.trim() || t("dialog.placeholder"));
+          if (title.trim()) onAdd(title.trim());
         }}
       >
         <Field label={t("dialog.name")} htmlFor="ideaTitle">
           <Input
-           
             id="ideaTitle"
+            autoFocus
+            required
+            maxLength={200}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t("dialog.placeholder")}
@@ -421,7 +477,7 @@ function NewIdeaDialog({ busy, onClose, onAdd }: { busy: boolean; onClose: () =>
           <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
             {t("dialog.cancel")}
           </button>
-          <button type="submit" disabled={busy} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110 disabled:opacity-50">
+          <button type="submit" disabled={busy || !title.trim()} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110 disabled:opacity-50">
             {t("dialog.add")}
           </button>
         </div>

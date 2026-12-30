@@ -1,18 +1,20 @@
 "use client";
 
-import { Check, Copy, Mail, MessageCircle, Phone, UserPlus, UserRound, X } from "lucide-react";
+import { Check, Copy, Mail, MessageCircle, Pencil, Phone, UserPlus, UserRound, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
+import { normalizePhone } from "@/lib/phone";
+import type { PermissionScope } from "@/server/permissions";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormStatus } from "@/components/ui/form-status";
-import { Input } from "@/components/ui/input";
+import { EMAIL_PATTERN, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useRouter } from "@/i18n/navigation";
-import { inviteMember, removeMember, resendInviteEmail } from "@/modules/company/actions";
+import { inviteMember, removeMember, resendInviteEmail, updateMember, updateMyProfile } from "@/modules/company/actions";
 import type { Department, PresenceStatus } from "@/modules/company/model";
-import type { Localized } from "@/lib/localized";
+import { editLocalized, type Localized } from "@/lib/localized";
 
 export type EmployeeRow = {
   id: string;
@@ -41,6 +43,8 @@ type EmployeesPanelProps = {
   /** From the caller's permissions (members.invite / members.remove); the server checks each action again */
   canInvite: boolean;
   canRemove: boolean;
+  /** Whose details the caller may edit (members.edit): every department, some of them, or none (their own name and title always) */
+  editScope: PermissionScope | null;
 };
 
 /** HR → employees: company code to share, the team, and adding/removing employees (by permission). */
@@ -55,15 +59,79 @@ function whatsappLink(message: string, phone?: string) {
   return `https://wa.me/${digits.length >= 8 ? digits : ""}?text=${encodeURIComponent(message)}`;
 }
 
+/** Name, job title and (with members.edit) department of one person. `departments` null: their own name and title only. */
+function EditEmployee({
+  employee,
+  departments,
+  mayClearDepartment,
+  pending,
+  onSave,
+  onClose,
+}: {
+  employee: EmployeeRow;
+  departments: Department[] | null;
+  mayClearDepartment: boolean;
+  pending: boolean;
+  onSave: (name: Localized, title: Localized, departmentId: string | null) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("hr.employees");
+  const lang = useLocale() as "ar" | "en";
+  const text = (v: Localized) => v[lang] || v.ar || v.en;
+  const [name, setName] = useState(text(employee.name));
+  const [title, setTitle] = useState(text(employee.title));
+  const [departmentId, setDepartmentId] = useState(employee.departmentId);
+  return (
+    <form
+      className="grid gap-4 rounded-lg bg-primary-fixed/30 p-4 sm:grid-cols-2 lg:grid-cols-3 lg:items-end"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) onSave(editLocalized(employee.name, lang, name.trim()), editLocalized(employee.title, lang, title.trim()), departments ? departmentId : null);
+      }}
+    >
+      <h4 className="font-bold sm:col-span-2 lg:col-span-3">{t("editTitle", { name: text(employee.name) })}</h4>
+      <Field label={t("name")} htmlFor="edit-name">
+        <Input id="edit-name" autoFocus required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label={t("jobTitle")} htmlFor="edit-title">
+        <Input id="edit-title" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </Field>
+      {departments && (
+        <Field label={t("department")} htmlFor="edit-dept">
+          <Select id="edit-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+            {(mayClearDepartment || !employee.departmentId) && <option value="">{t("noDepartment")}</option>}
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {text(d.name)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
+        <Button type="submit" size="sm" disabled={pending || !name.trim()}>
+          {t("save")}
+        </Button>
+        <Button size="sm" variant="tertiary" onClick={onClose}>
+          {t("cancel")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 type Invite = { name: string; email: string; phone?: string };
 
-export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRole, employees, departments, roles, canInvite, canRemove }: EmployeesPanelProps) {
+export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRole, employees, departments, roles, canInvite, canRemove, editScope }: EmployeesPanelProps) {
   const t = useTranslations("hr.employees");
   const tErr = useTranslations("errors");
   const lang = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  const { run, pending } = useActionRunner({ companyId, notify: setMessage, errorText: (code) => (code === "forbidden" ? t("noPermission") : tErr(code)) });
+  const [editing, setEditing] = useState<EmployeeRow | null>(null);
+  const inScope = (departmentId: string) => editScope === "all" || Boolean(departmentId && editScope?.includes(departmentId));
+  /** members.edit for their department; the owner's record only by the owner; everyone their own name and title */
+  const canEditAll = (m: EmployeeRow) => inScope(m.departmentId) && (m.role !== "owner" || meRole === "owner");
   const [copied, setCopied] = useState(false);
   const [lastInvite, setLastInvite] = useState<Invite | null>(null);
 
@@ -125,7 +193,7 @@ export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRo
                   {t(key)}
                 </th>
               ))}
-              {canRemove && <th className="px-3 py-2" />}
+              <th className="px-3 py-2" />
             </tr>
           </thead>
           <tbody>
@@ -165,9 +233,10 @@ export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRo
                       type="button"
                       disabled={pending}
                       onClick={() =>
-                        startTransition(async () => {
-                          const result = await resendInviteEmail({ companyId, memberId: m.id, locale: lang });
-                          setMessage(!result.ok ? (result.error === "forbidden" ? t("noPermission") : tErr(result.error)) : result.data.emailed ? t("emailResent", { email: m.email! }) : t("emailFailed"));
+                        void run({
+                          save: () => resendInviteEmail({ companyId, memberId: m.id, locale: lang }),
+                          demo: () => ({ emailed: true }),
+                          success: ({ emailed }) => (emailed ? t("emailResent", { email: m.email! }) : t("emailFailed")),
                         })
                       }
                       title={t("resendEmail")}
@@ -189,20 +258,30 @@ export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRo
                     </button>
                   )}
                 </td>
-                {canRemove && (
-                  <td className="px-3 py-3 text-end">
-                    {m.role !== "owner" && m.id !== meId && (
+                  <td className="whitespace-nowrap px-3 py-3 text-end">
+                    {(m.id === meId || canEditAll(m)) && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing(m)}
+                        aria-label={t("editTitle", { name: text(m.name) })}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-primary hover:bg-primary-fixed"
+                      >
+                        <Pencil className="size-3.5" aria-hidden />
+                        {t("edit")}
+                      </button>
+                    )}
+                    {canRemove && m.role !== "owner" && m.id !== meId && (
                       <button
                         type="button"
                         disabled={pending}
                         onClick={() => {
                           if (!window.confirm(t("removeConfirm", { name: text(m.name) }))) return;
-                          startTransition(async () => {
-                            const result = await removeMember({ companyId, memberId: m.id });
-                            setMessage(
-                              result.ok ? null : result.error === "forbidden" ? t("noPermission") : result.error === "conflict" ? t("removeHasSteps") : tErr(result.error),
-                            );
-                            router.refresh();
+                          setMessage(null);
+                          void run<unknown>({
+                            save: () => removeMember({ companyId, memberId: m.id }),
+                            demo: () => null,
+                            errors: { conflict: t("removeHasSteps") },
+                            apply: () => setEditing((e) => (e?.id === m.id ? null : e)),
                           });
                         }}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
@@ -212,12 +291,34 @@ export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRo
                       </button>
                     )}
                   </td>
-                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {editing && (
+        <EditEmployee
+          key={editing.id}
+          employee={editing}
+          departments={canEditAll(editing) ? departments.filter((d) => d.id === editing.departmentId || (d.active !== false && inScope(d.id))) : null}
+          mayClearDepartment={editScope === "all"}
+          pending={pending}
+          onClose={() => setEditing(null)}
+          onSave={(name, title, departmentId) =>
+            void run<unknown>({
+              // The own-profile action needs no permission; moving to another department does
+              save: () =>
+                canEditAll(editing)
+                  ? updateMember({ companyId, memberId: editing.id, name, title, departmentId: (departmentId ?? editing.departmentId) || null })
+                  : updateMyProfile({ companyId, name, title }),
+              demo: () => null,
+              apply: () => setEditing(null),
+              success: t("saved", { name: text(name) }),
+            })
+          }
+        />
+      )}
 
       {canInvite ? (
         <form
@@ -229,36 +330,42 @@ export function EmployeesPanel({ companyId, companyName, companyCode, meId, meRo
             const value = (name: string) => String(data.get(name) ?? "").trim();
             const name = value("name");
             const title = value("jobTitle");
-            startTransition(async () => {
-              const result = await inviteMember({
-                companyId,
-                email: value("email"),
-                phone: value("phone"),
-                locale: lang,
-                name: { ar: name, en: name },
-                title: title ? { ar: title, en: title } : undefined,
-                departmentId: value("departmentId") || null,
-                roleId: meRole === "owner" ? value("roleId") || null : undefined,
-              });
-              if (!result.ok) return setMessage(result.error === "forbidden" ? t("noPermission") : tErr(result.error));
-              setMessage(result.data.emailed ? t("addedEmailed", { name }) : t("addedEmailFailed", { name }));
-              setLastInvite({ name, email: value("email").toLowerCase(), phone: value("phone") });
-              form.reset();
-              router.refresh();
+            // Named here, so the person knows which field to correct (the server only answers "invalid")
+            if (!new RegExp(`^(?:${EMAIL_PATTERN})$`).test(value("email"))) return setMessage(t("badEmail"));
+            if (!normalizePhone(value("phone"))) return setMessage(t("badPhone"));
+            void run({
+              save: () =>
+                inviteMember({
+                  companyId,
+                  email: value("email"),
+                  phone: value("phone"),
+                  locale: lang,
+                  name: { ar: name, en: name },
+                  title: title ? { ar: title, en: title } : undefined,
+                  departmentId: value("departmentId") || null,
+                  roleId: meRole === "owner" ? value("roleId") || null : undefined,
+                }),
+              demo: () => ({ error: "not_configured" }),
+              errors: { conflict: t("emailTaken") },
+              apply: () => {
+                setLastInvite({ name, email: value("email").toLowerCase(), phone: value("phone") });
+                form.reset();
+              },
+              success: ({ emailed }) => (emailed ? t("addedEmailed", { name }) : t("addedEmailFailed", { name })),
             });
           }}
         >
           <Field label={t("name")} htmlFor="emp-name">
-            <Input id="emp-name" name="name" icon={UserRound} placeholder={t("namePlaceholder")} required minLength={2} />
+            <Input id="emp-name" name="name" icon={UserRound} placeholder={t("namePlaceholder")} required minLength={2} maxLength={80} />
           </Field>
           <Field label={t("email")} htmlFor="emp-email">
-            <Input id="emp-email" name="email" type="email" icon={Mail} placeholder="name@company.com" required />
+            <Input id="emp-email" name="email" type="email" icon={Mail} placeholder="name@company.com" required pattern={EMAIL_PATTERN} title={t("badEmail")} />
           </Field>
           <Field label={t("phone")} htmlFor="emp-phone">
-            <Input id="emp-phone" name="phone" type="tel" inputMode="tel" dir="ltr" icon={Phone} placeholder={t("phonePlaceholder")} autoComplete="off" required minLength={8} pattern="[+0-9 ()-]{8,25}" />
+            <Input id="emp-phone" name="phone" type="tel" inputMode="tel" dir="ltr" icon={Phone} placeholder={t("phonePlaceholder")} autoComplete="off" required minLength={8} maxLength={25} pattern="[+0-9 \(\)\-]{8,25}" title={t("badPhone")} />
           </Field>
           <Field label={t("jobTitle")} htmlFor="emp-title">
-            <Input id="emp-title" name="jobTitle" placeholder={t("jobTitlePlaceholder")} />
+            <Input id="emp-title" name="jobTitle" placeholder={t("jobTitlePlaceholder")} maxLength={80} />
           </Field>
           <Field label={t("department")} htmlFor="emp-dept">
             <Select id="emp-dept" name="departmentId" placeholder={t("noDepartment")}>

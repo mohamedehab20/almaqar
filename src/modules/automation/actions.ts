@@ -7,7 +7,7 @@ import { companyInput, id, localized } from "@/server/validation";
 import * as svc from "./service";
 
 const step = z.object({ id: z.string().max(60).optional(), title: localized(120), assigneeId: id });
-/** Upload the file first with files/actions uploadAttachment (folder "workflows"), then pass its result here. */
+/** Upload the file first with files/upload uploadFiles (folder "workflows"), then pass its result here. */
 const attachment = z.object({ id: z.string().max(60), name: z.string().max(200), size: z.number().int().min(0), type: z.string().max(100), path: z.string().max(400) });
 
 export const createWorkflow = action(
@@ -15,10 +15,6 @@ export const createWorkflow = action(
   (input) => withUser((ctx) => svc.createWorkflow(ctx, input)),
 );
 
-export const createWorkflowFromTemplate = action(
-  companyInput.extend({ templateId: z.string().max(60), assigneeIds: z.array(id).min(1).max(20) }),
-  (input) => withUser((ctx) => svc.createWorkflowFromTemplate(ctx, input)),
-);
 
 export const updateWorkflow = action(
   z.object({ workflowId: id, name: localized(120).optional(), steps: z.array(step).min(1).max(20).optional(), attachments: z.array(attachment).max(20).optional() }),

@@ -50,7 +50,12 @@ export type PortalClient = ClientOwner & {
   portalUsers: number;
   /** What the client sees in their portal */
   portalAccess: PortalFeature[];
-  hasContract: boolean;
+  /** The contract in storage; the client sees it when «الملفات» is allowed */
+  contractPath: string | null;
+  monthlyBudget: number;
+  /** The package in the contract (client profitability); null = not agreed */
+  packageDeliverables: number | null;
+  packageRevisionsPerPost: number | null;
   createdAt: string;
 };
 
@@ -143,7 +148,10 @@ export async function getClientPortalData(ctx: Ctx, companyId: string) {
           inviteCode: canManage ? r.inviteCode : null,
           portalUsers: users.filter((u) => u.clientId === r.id).length,
           portalAccess: cleanAccess(r.portalAccess),
-          hasContract: Boolean(r.contractPath),
+          contractPath: r.contractPath,
+          monthlyBudget: r.monthlyBudget,
+          packageDeliverables: r.packageDeliverables,
+          packageRevisionsPerPost: r.packageRevisionsPerPost,
           createdAt: r.createdAt.toISOString(),
         }),
       )
@@ -173,6 +181,8 @@ export type ClientInput = Partial<ClientOwner> & {
   notes?: string | null;
   portalAccess?: PortalFeature[];
   monthlyBudget?: number;
+  packageDeliverables?: number | null;
+  packageRevisionsPerPost?: number | null;
   /** Uploaded with folder "contracts"; must be in this company's folder. null removes the contract. */
   contractPath?: string | null;
 };
@@ -190,6 +200,8 @@ function values(input: ClientInput) {
     ...(input.notes !== undefined && { notes: clean(input.notes) }),
     ...(input.portalAccess !== undefined && { portalAccess: cleanAccess(input.portalAccess) }),
     ...(input.monthlyBudget !== undefined && { monthlyBudget: input.monthlyBudget }),
+    ...(input.packageDeliverables !== undefined && { packageDeliverables: input.packageDeliverables }),
+    ...(input.packageRevisionsPerPost !== undefined && { packageRevisionsPerPost: input.packageRevisionsPerPost }),
     ...(input.contractPath !== undefined && { contractPath: input.contractPath }),
   };
 }
@@ -342,7 +354,9 @@ export async function bookClientMeeting(
 // ---------- The client's own portal ----------
 
 export type MyPortal = {
-  client: { id: string; name: { ar: string; en: string }; kind: ClientKind };
+  client: { id: string; companyId: string; name: { ar: string; en: string }; kind: ClientKind };
+  /** Every portal this person can open (one per company or client that invited them), newest first */
+  portals: { id: string; name: { ar: string; en: string } }[];
   access: PortalFeature[];
   briefs: Awaited<ReturnType<typeof listBriefs>>;
   invoices: Omit<ClientInvoice, "clientId">[];
@@ -358,14 +372,17 @@ export type MyPortal = {
 /**
  * The portal of a signed-in client user: their client and only the parts the company allows. Briefs pass RLS
  * (needs «briefs»); invoices and meetings come from the portal readers (need «invoices» / «meetings»).
+ * `clientId`: which portal, when this person has several (an unknown one opens the newest).
  * null when this user is not linked to any client.
  */
-export async function getMyPortal(ctx: Ctx): Promise<MyPortal | null> {
-  const [row] = await ctx.tx
-    .select({ id: clients.id, name: clients.name, kind: clients.kind, access: clients.portalAccess, contractPath: clients.contractPath })
+export async function getMyPortal(ctx: Ctx, clientId?: string): Promise<MyPortal | null> {
+  const rows = await ctx.tx
+    .select({ id: clients.id, companyId: clients.companyId, name: clients.name, kind: clients.kind, access: clients.portalAccess, contractPath: clients.contractPath })
     .from(clientUsers)
     .innerJoin(clients, eq(clients.id, clientUsers.clientId))
-    .where(eq(clientUsers.userId, ctx.userId));
+    .where(eq(clientUsers.userId, ctx.userId))
+    .orderBy(desc(clientUsers.createdAt), asc(clients.id));
+  const row = rows.find((r) => r.id === clientId) ?? rows[0];
   if (!row) return null;
   const access = cleanAccess(row.access);
   const allowed = (f: PortalFeature) => access.includes(f);
@@ -385,7 +402,8 @@ export async function getMyPortal(ctx: Ctx): Promise<MyPortal | null> {
   const [op] = rowsOf<{ code: string; subject: { ar: string; en: string }; status: string; current_step: number; steps: { title: { ar: string; en: string } }[]; updated_at: string }>(operationRows);
   const [app] = rowsOf<{ job_title: string; stage: string; interview_at: string | Date | null; stage_changed_at: string | Date }>(applicationRows);
   return {
-    client: { id: row.id, name: row.name, kind: row.kind },
+    client: { id: row.id, companyId: row.companyId, name: row.name, kind: row.kind },
+    portals: rows.map((r) => ({ id: r.id, name: r.name })),
     access,
     briefs: briefList,
     invoices: rowsOf<{ id: string; period: string; amount: string | number; issued_on: string; due_on: string; paid_on: string | null }>(invoiceRows).map((i) => ({

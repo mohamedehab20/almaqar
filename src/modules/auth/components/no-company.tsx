@@ -14,8 +14,9 @@ import { createMyCompany } from "../actions";
 /**
  * Signed in, but no company yet. Two real ways forward: create your own company (saved, you become its
  * owner) or wait for your manager to add your email, then check again. No demo data here.
+ * `failed`: opening or creating their company did not work just now, so they may well have one.
  */
-export function NoCompany({ email, name }: { email: string; name: string }) {
+export function NoCompany({ email, name, failed = false }: { email: string; name: string; failed?: boolean }) {
   const t = useTranslations("auth.noCompany");
   const tErr = useTranslations("auth.errors");
   const router = useRouter();
@@ -28,6 +29,11 @@ export function NoCompany({ email, name }: { email: string; name: string }) {
       <div>
         <h1 className="text-3xl font-extrabold">{t("title")}</h1>
         <p className="mt-2 text-sm text-on-surface-variant">{t.rich("intro", { email, b: (chunks) => <bdi dir="ltr" className="font-semibold">{chunks}</bdi> })}</p>
+        {failed && (
+          <p role="alert" className="mt-4 rounded-md bg-danger-container px-4 py-3 text-sm text-danger">
+            {t("failed")}
+          </p>
+        )}
       </div>
 
       <form
@@ -38,7 +44,7 @@ export function NoCompany({ email, name }: { email: string; name: string }) {
           const company = String(data.get("company") ?? "").trim();
           const ownerName = String(data.get("ownerName") ?? "").trim();
           startTransition(async () => {
-            const res = await createMyCompany({ name: company, ownerName });
+            const res = await createMyCompany({ name: company, ownerName }).catch(() => ({ ok: false, error: "server_error" }) as const);
             if (!res.ok) return setStatus(res.error === "invalid" ? t("invalid") : tErr(res.error));
             router.push(`/c/${res.data.slug}`);
           });

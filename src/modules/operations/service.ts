@@ -190,6 +190,9 @@ function toTask(r: TaskRow): Task {
     priority: r.priority,
     status: r.status,
     operationId: r.operationId ?? undefined,
+    clientId: r.clientId ?? undefined,
+    taskType: r.taskType ?? undefined,
+    trackedMinutes: r.trackedMinutes ?? undefined,
     createdAt: r.createdAt.toISOString(),
   };
 }
@@ -212,17 +215,20 @@ export type TaskBoard = {
   tasks: Task[];
   members: { id: string; name: { ar: string; en: string }; title: { ar: string; en: string } | null }[];
   operations: { id: string; code: string; title: { ar: string; en: string } }[];
+  /** Clients a task can be done for (not visitors or candidates) */
+  clients: { id: string; name: { ar: string; en: string } }[];
 };
 
 /** The task board of a real company: every task (members see all tasks), the members and the operations. */
 export async function getTaskBoard(ctx: Ctx, companyId: string): Promise<TaskBoard> {
   const me = await requireMember(ctx, companyId);
-  const [list, people, runs] = await Promise.all([
+  const [list, people, runs, clientRows] = await Promise.all([
     listTasks(ctx, companyId),
     ctx.tx.select({ id: members.id, name: members.name, title: members.title }).from(members).where(eq(members.companyId, companyId)).orderBy(asc(members.createdAt)),
     ctx.tx.select({ id: workflowRuns.id, code: workflowRuns.code, title: workflowRuns.subject }).from(workflowRuns).where(eq(workflowRuns.companyId, companyId)).orderBy(desc(workflowRuns.createdAt)),
+    ctx.tx.select({ id: clients.id, name: clients.name }).from(clients).where(and(eq(clients.companyId, companyId), eq(clients.kind, "client"))).orderBy(asc(clients.createdAt)),
   ]);
-  return { meId: me.id, tasks: list, members: people.map((m) => ({ ...m, title: m.title ?? null })), operations: runs };
+  return { meId: me.id, tasks: list, members: people.map((m) => ({ ...m, title: m.title ?? null })), operations: runs, clients: clientRows };
 }
 
 /** Open tasks first by status order, then newest. With `assigneeId`, only that member's tasks. */

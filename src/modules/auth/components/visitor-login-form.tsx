@@ -13,29 +13,36 @@ import { checkInviteCode } from "@/modules/auth/actions";
 import { AuthNotConfigured, ClerkSignIn } from "./clerk-auth";
 import { QrScanBox } from "./qr-scan-box";
 
+/** The code itself, or the one inside a pasted invite link (…/visitor-login?invite=CODE). */
+const codeFrom = (text: string) => (text.match(/[?&]invite=([\w-]+)/)?.[1] ?? text).trim();
+
 /**
  * Client visitor: 1) the invite code the company gave them (checked against the database),
  * 2) sign in or sign up with Clerk (email code or password). after-sign-in then links them to that
  * client and opens /client-portal.
+ * `problem`: why after-sign-in sent them back: the code is wrong ("invite"), or our side failed ("server").
  */
-export function VisitorLoginForm({ badInvite = false, initialCode }: { badInvite?: boolean; initialCode?: string }) {
+export function VisitorLoginForm({ problem, initialCode }: { problem?: "invite" | "server"; initialCode?: string }) {
   const t = useTranslations("auth");
   const v = (key: string, values?: Record<string, string | number>) => t(`visitor.${key}`, values);
   const Arrow = useLocale() === "ar" ? ArrowLeft : ArrowRight;
-  const [status, setStatus] = useState<string | null>(badInvite ? v("badInvite") : null);
+  const [status, setStatus] = useState<string | null>(problem === "invite" ? v("badInvite") : problem === "server" ? t("errors.server_error") : null);
   const [code, setCode] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  /** A wrong code and a server problem get different messages, from the link and from the form alike. */
+  const check = (inviteCode: string) =>
+    startTransition(async () => {
+      const result = await checkInviteCode({ inviteCode }).catch(() => ({ ok: false, error: "server_error" }) as const);
+      if (result.ok) return setCode(result.data.inviteCode);
+      setStatus(result.error === "not_found" || result.error === "invalid" ? v("badInvite") : t(`errors.${result.error}`));
+    });
+
   // From an invite link (WhatsApp or email): check the code right away and go on to sign in / sign up
   useEffect(() => {
-    if (!initialCode || badInvite) return;
-    startTransition(async () => {
-      const result = await checkInviteCode({ inviteCode: initialCode });
-      if (result.ok) setCode(result.data.inviteCode);
-      else setStatus(v("badInvite"));
-    });
+    if (initialCode && !problem) check(initialCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialCode, badInvite]);
+  }, [initialCode, problem]);
 
   if (!clerkEnabled()) return <AuthNotConfigured />;
 
@@ -60,12 +67,7 @@ export function VisitorLoginForm({ badInvite = false, initialCode }: { badInvite
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          const inviteCode = String(new FormData(event.currentTarget).get("invite") ?? "").trim();
-          startTransition(async () => {
-            const result = await checkInviteCode({ inviteCode });
-            if (result.ok) return setCode(result.data.inviteCode);
-            setStatus(result.error === "not_found" || result.error === "invalid" ? v("badInvite") : t(`errors.${result.error}`));
-          });
+          check(codeFrom(String(new FormData(event.currentTarget).get("invite") ?? "")));
         }}
       >
         <Field label={v("invite")} htmlFor="invite">

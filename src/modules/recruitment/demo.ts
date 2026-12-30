@@ -88,6 +88,7 @@ export function demoRecruitmentData(now = new Date().toISOString(), locale: "ar"
     now,
     meId: currentUserId,
     canManage: true,
+    canInviteTo: [null, ...departments.map((d) => d.id)],
     jobs,
     candidates,
     departments,

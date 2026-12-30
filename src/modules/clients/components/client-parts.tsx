@@ -58,7 +58,7 @@ export function AccessChips({ access }: { access: PortalFeature[] }) {
 }
 
 /** The client's invoices: amount, due date, paid or not; add one, or mark one as paid (recorded by hand). */
-export function InvoicesBox({ invoices, pending, onAdd, onPaid }: { invoices: ClientInvoice[]; pending: boolean; onAdd: (amount: number, dueOn: string) => void; onPaid: (i: ClientInvoice) => void }) {
+export function InvoicesBox({ invoices, pending, onAdd, onPaid }: { invoices: ClientInvoice[]; pending: boolean; onAdd: (amount: number, dueOn: string) => Promise<boolean>; onPaid: (i: ClientInvoice) => void }) {
   const t = useTranslations("clientsPortal.invoices");
   const [adding, setAdding] = useState(false);
   const [amount, setAmount] = useState("");
@@ -104,11 +104,11 @@ export function InvoicesBox({ invoices, pending, onAdd, onPaid }: { invoices: Cl
       {adding && (
         <form
           className="flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const value = Number(amount);
             if (!(value > 0) || !dueOn) return;
-            onAdd(value, dueOn);
+            if (!(await onAdd(value, dueOn))) return;
             setAmount("");
             setDueOn("");
             setAdding(false);
@@ -116,7 +116,7 @@ export function InvoicesBox({ invoices, pending, onAdd, onPaid }: { invoices: Cl
         >
           <label className="flex flex-col gap-1 text-xs font-semibold">
             {t("amount")}
-            <input type="number" min={1} step="any" required dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} className={cn(fieldClass, "w-32")} />
+            <input type="number" min={0.01} max={1_000_000_000} step="any" required dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} className={cn(fieldClass, "w-32")} />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold">
             {t("dueOn")}

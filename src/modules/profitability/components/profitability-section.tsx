@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { MARGIN_GREEN, MARGIN_RED, type ClientMonth, type ClientReport, type ProfitReport, type ProfitSettings, type Zone } from "../calc";
+import { FreelancerPayments } from "./freelancer-payments";
 import { ProfitabilitySettingsForm } from "./settings-form";
 import type { Localized } from "@/lib/localized";
 
@@ -61,6 +62,7 @@ export function ProfitabilitySection({
         </div>
       )}
       {tab === "settings" && settings ? <ProfitabilitySettingsForm companyId={companyId} settings={settings} demo={demo} /> : <ProfitabilityReport report={report} />}
+      {tab === "report" && <FreelancerPayments clients={report.clients} companyId={demo ? null : companyId} />}
     </div>
   );
 }

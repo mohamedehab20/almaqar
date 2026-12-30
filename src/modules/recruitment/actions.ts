@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { action } from "@/server/action";
+import { emailInvite } from "@/server/invite-email";
 import { withUser } from "@/server/session";
 import { companyInput, id } from "@/server/validation";
 import { EMPLOYMENT_TYPES, JOB_STATUSES, SOURCES, STAGES, WORK_MODES } from "./pipeline";
@@ -58,6 +59,12 @@ export const scheduleInterview = action(
   (input) => withUser((ctx) => svc.scheduleInterview(ctx, input)),
 );
 
-export const hireCandidate = action(z.object({ candidateId: id, invite: z.boolean() }), (input) => withUser((ctx) => svc.hireCandidate(ctx, input)));
+/** Hires, and with `invite` adds them to the team and emails the invite. `emailed`: null when there was no invite to send. */
+export const hireCandidate = action(z.object({ candidateId: id, invite: z.boolean(), locale: z.enum(["ar", "en"]).optional() }), async ({ locale, ...input }) => {
+  const hired = await withUser((ctx) => svc.hireCandidate(ctx, input));
+  // After the transaction: an email cannot be taken back if saving fails
+  const emailed = hired.memberId && hired.candidate.email ? await emailInvite(hired.candidate.email, "/join", locale ?? "ar") : null;
+  return { ...hired, emailed };
+});
 
 export const deleteCandidate = action(z.object({ candidateId: id }), (input) => withUser((ctx) => svc.deleteCandidate(ctx, input)));

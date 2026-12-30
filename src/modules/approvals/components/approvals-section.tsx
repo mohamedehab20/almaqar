@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 
 import { cn } from "@/lib/utils";
-import { getAttachmentUrl } from "@/modules/files/actions";
+import { openStoredFile } from "@/modules/files/open";
 import { MAX_FILE_BYTES, uploadErrorText, uploadFiles } from "@/modules/files/upload";
 import { useTimeZone, useToday } from "@/lib/time-zone";
 import { cancelApproval, decideApproval, requestApproval } from "../actions";
@@ -32,19 +32,9 @@ const size = (bytes: number) => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toF
 export function FileList({ files, onNotice }: { files: ApprovalFile[]; onNotice: (m: string) => void }) {
   const t = useTranslations("approvals");
   const tErr = useTranslations("errors");
-  // The window opens on the click itself (Safari blocks one opened after an await), then goes to a fresh link:
-  // the link in the page expires after 10 minutes, so it is only the fallback (the public demo has no server link)
   const open = async (f: ApprovalFile) => {
-    const win = window.open("", "_blank");
-    if (win) win.opener = null;
-    const res = await getAttachmentUrl({ path: f.path }).catch(() => null);
-    const url = res?.ok ? res.data.url : f.url;
-    if (!url) {
-      win?.close();
-      return onNotice(tErr(res && !res.ok ? res.error : "server_error"));
-    }
-    if (win) win.location.href = url;
-    else window.location.assign(url);
+    const problem = await openStoredFile(f);
+    if (problem) onNotice(tErr(problem));
   };
   if (!files.length) return null;
   return (

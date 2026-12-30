@@ -3,19 +3,21 @@
 import { CalendarDays, CheckCircle2, Clock, LogOut, MessageCircleQuestion, Send, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { SignOutButton } from "@clerk/nextjs";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useActionRunner } from "@/lib/action-runner";
 import { useNotice } from "@/lib/hooks";
 import { useTimeZone } from "@/lib/time-zone";
 import { localParts } from "@/modules/hours/calc";
 import { Logo } from "@/components/layout/logo";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { Brief, BriefStatus } from "../model";
 import { replyToBrief, sendBrief } from "../actions";
 import { updateBriefs, useBriefs } from "../briefs-store";
 import { clients } from "../sections-mock";
-import { BriefForm, type NewBrief } from "./client-portal";
+import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
+import { BriefAttachment, BriefForm, type SubmitBrief } from "./client-portal";
 import {
   ApplicationSection,
   FilesSection,
@@ -38,7 +40,9 @@ type Feature = "briefs" | "invoices" | "meetings" | "files" | "operation" | "app
 
 /** A signed-in client user's portal: their client and only what the company allows them (`access`). */
 export type RealPortal = {
-  client: { id: string; name: Localized; kind: "client" | "visitor" | "operation" | "candidate" };
+  client: { id: string; companyId: string; name: Localized; kind: "client" | "visitor" | "operation" | "candidate" };
+  /** Every portal this person can open */
+  portals: { id: string; name: Localized }[];
   access: Feature[];
   briefs: Brief[];
   invoices: PortalInvoice[];
@@ -64,8 +68,6 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
   const tm = useTranslations("marketing");
   const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const demoBriefs = useBriefs();
   const client = real?.client ?? clients.find((c) => c.id === DEMO_CLIENT_ID) ?? clients[0];
   const myBriefs = real ? real.briefs : demoBriefs.filter((brief) => brief.clientId === client.id);
@@ -77,19 +79,32 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
   const [notice, setNotice] = useNotice();
   const today = localParts(now, useTimeZone()).date;
 
-  const submit = (brief: NewBrief) => {
-    if (real) {
-      if (pending) return;
-      startTransition(async () => {
-        const res = await sendBrief({ clientId: client.id, type: brief.type, objective: brief.objective, audience: brief.audience, details: brief.details, budget: brief.budget, deadline: brief.deadline || null });
-        if (!res.ok) return setNotice(tErr(res.error));
-        setNotice(t("notices.sent"));
-        router.refresh();
-      });
-      return;
+  const { runLocal, pending } = useActionRunner({
+    companyId: real?.client.companyId ?? null,
+    notify: setNotice,
+    errorText: (code) => uploadErrorText(code, tp) ?? tErr(code),
+  });
+
+  const submit: SubmitBrief = async (brief, file) => {
+    let attachmentPath: string | null = null;
+    if (real && file) {
+      const up = await uploadFiles(real.client.companyId, "briefs", [file], client.id);
+      if (!up.ok) {
+        setNotice(uploadErrorText(up.error, tp) ?? tErr("server_error"));
+        return false;
+      }
+      attachmentPath = up.files[0].path;
     }
-    updateBriefs((prev) => [{ ...brief, id: `br-${Date.now()}`, receivedOn: today, status: "new" }, ...prev]);
-    setNotice(t("notices.sent"));
+    let saved = false;
+    await runLocal(
+      () => updateBriefs((prev) => [{ ...brief, attachment: file?.name, id: `br-${Date.now()}`, receivedOn: today, status: "new" }, ...prev]),
+      () => sendBrief({ clientId: client.id, type: brief.type, objective: brief.objective, audience: brief.audience, details: brief.details, budget: brief.budget, deadline: brief.deadline || null, attachmentPath }),
+      t("notices.sent"),
+      () => {
+        saved = true;
+      },
+    );
+    return saved;
   };
 
   const reply = (brief: Brief) => {
@@ -98,20 +113,13 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
       setNotice(t("notices.emptyReply"));
       return;
     }
-    if (real) {
-      startTransition(async () => {
-        const res = await replyToBrief({ briefId: brief.id, reply: text });
-        if (!res.ok) return setNotice(tErr(res.error));
-        setReplies((prev) => ({ ...prev, [brief.id]: "" }));
-        setNotice(t("notices.replied"));
-        router.refresh();
-      });
-      return;
-    }
-    // The answer goes back to the team as a new request
-    updateBriefs((prev) => prev.map((b) => (b.id === brief.id ? { ...b, clientReply: text, status: "new" } : b)));
-    setReplies((prev) => ({ ...prev, [brief.id]: "" }));
-    setNotice(t("notices.replied"));
+    void runLocal(
+      // The answer goes back to the team as a new request
+      () => updateBriefs((prev) => prev.map((b) => (b.id === brief.id ? { ...b, clientReply: text, status: "new" } : b))),
+      () => replyToBrief({ briefId: brief.id, reply: text }),
+      t("notices.replied"),
+      () => setReplies((prev) => ({ ...prev, [brief.id]: "" })),
+    );
   };
 
   return (
@@ -147,6 +155,22 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
           <h1 className="text-3xl font-extrabold">{t("welcome", { name: client.name[locale] })}</h1>
           <p className="mt-1 text-on-surface-variant">{t(allowed("briefs") ? "subtitle" : isClient ? "subtitleNoBriefs" : "subtitleOther")}</p>
         </div>
+
+        {real && real.portals.length > 1 && (
+          <nav aria-label={t("portals")} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-on-surface-variant">{t("portals")}</span>
+            {real.portals.map((p) => (
+              <Link
+                key={p.id}
+                href={`/client-portal?client=${p.id}`}
+                aria-current={p.id === client.id ? "page" : undefined}
+                className={cn("rounded-full px-3 py-1.5 font-semibold", p.id === client.id ? "bg-primary text-on-primary" : "bg-surface-container-lowest text-on-surface-variant ghost-border hover:text-on-surface")}
+              >
+                {p.name[locale]}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {access.length === 0 && <p className="rounded-lg bg-surface-container-lowest p-8 text-center text-muted shadow-ambient ghost-border">{t("nothingAllowed")}</p>}
 
@@ -203,6 +227,11 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
                           {t("sentOn")} <span dir="ltr">{brief.receivedOn}</span>
                         </span>
                       </p>
+                      {brief.attachment && (
+                        <div className="mt-2">
+                          <BriefAttachment path={brief.attachment} onNotice={setNotice} />
+                        </div>
+                      )}
                       {brief.clientReply && brief.status !== "clarification" && (
                         <p className="mt-3 rounded-md bg-surface-container-low px-3 py-2 text-xs">
                           <span className="font-semibold">{t("yourReply")}: </span>
@@ -214,6 +243,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
                           <p className="text-sm font-semibold text-tertiary">{t("clarifyAsk")}</p>
                           <textarea
                             rows={2}
+                            maxLength={4000}
                             value={replies[brief.id] ?? ""}
                             onChange={(event) => setReplies((prev) => ({ ...prev, [brief.id]: event.target.value }))}
                             placeholder={t("replyPlaceholder")}
@@ -223,7 +253,8 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
                           <button
                             type="button"
                             onClick={() => reply(brief)}
-                            className="flex h-10 items-center justify-center gap-2 self-end rounded-sm bg-tertiary px-4 text-sm font-bold text-on-tertiary hover:brightness-110"
+                            disabled={pending}
+                            className="disabled:opacity-50 flex h-10 items-center justify-center gap-2 self-end rounded-sm bg-tertiary px-4 text-sm font-bold text-on-tertiary hover:brightness-110"
                           >
                             <Send className="size-4" aria-hidden />
                             {t("sendReply")}
@@ -241,7 +272,7 @@ export function ClientHome({ real, now }: { real?: RealPortal; now: string }) {
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-extrabold">{t("newBrief")}</h2>
             <div className="rounded-lg bg-surface-container-lowest p-5 shadow-ambient ghost-border">
-              <BriefForm fixedClientId={client.id} intro={t("formIntro")} onSubmit={submit} />
+              <BriefForm key={client.id} fixedClientId={client.id} busy={pending} intro={t("formIntro")} onSubmit={submit} />
             </div>
           </section>
         </div>

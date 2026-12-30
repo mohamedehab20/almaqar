@@ -164,7 +164,7 @@ test("a manager decides for their departments only; the owner and admins for eve
   await failsWith("not_found", t.as(lead, (ctx) => leave.decideLeave(ctx, { requestId: b.id, decision: "approved" })));
   const approved = await t.as(lead, (ctx) => leave.decideLeave(ctx, { requestId: a.id, decision: "approved", note: "Enjoy" }));
   assert.deepEqual([approved.status, approved.decidedById, approved.decisionNote], ["approved", ids.Lead, "Enjoy"]);
-  await failsWith("invalid", t.as(lead, (ctx) => leave.decideLeave(ctx, { requestId: a.id, decision: "rejected" })));
+  await failsWith("conflict", t.as(lead, (ctx) => leave.decideLeave(ctx, { requestId: a.id, decision: "rejected" })));
   const rejected = await t.as(admin, (ctx) => leave.decideLeave(ctx, { requestId: b.id, decision: "rejected", note: "Busy week" }));
   assert.equal(rejected.status, "rejected");
 

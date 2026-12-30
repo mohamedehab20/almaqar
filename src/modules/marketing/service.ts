@@ -87,9 +87,12 @@ export async function sendBrief(
   },
 ) {
   const [client] = await ctx.tx.select({ companyId: clients.companyId }).from(clients).where(eq(clients.id, input.clientId));
+  const { companyId } = found(client);
+  // The file must sit in this client's own folder: the path decides who may open it
+  if (input.attachmentPath && !input.attachmentPath.startsWith(`${companyId}/briefs/${input.clientId}/`)) throw new AppError("invalid");
   const [row] = await ctx.tx
     .insert(briefs)
-    .values({ ...input, companyId: found(client).companyId })
+    .values({ ...input, companyId })
     .returning();
   return toBrief(row);
 }
@@ -113,6 +116,41 @@ export async function setBriefStatus(ctx: Ctx, input: { briefId: string; status:
   return toBrief(row);
 }
 
+const TITLE_MAX = 200;
+
+/** The idea a brief turns into. A long objective is cut in the title and kept whole in the message. */
+export function ideaFromBrief(brief: Pick<Brief, "objective" | "details">): { title: Localized; message: Localized } {
+  const part = (lang: "ar" | "en") => {
+    const [objective, details] = [brief.objective[lang], brief.details[lang]];
+    const long = objective.length > TITLE_MAX;
+    return { title: long ? `${objective.slice(0, TITLE_MAX - 1)}…` : objective, message: long ? `${objective}\n\n${details}` : details };
+  };
+  const [ar, en] = [part("ar"), part("en")];
+  return { title: { ar: ar.title, en: en.title }, message: { ar: ar.message, en: en.message } };
+}
+
+/**
+ * Company side: the team takes the brief. Its idea lands in the bank and the brief becomes "received" in one
+ * transaction, so neither happens without the other. A second click finds the idea already there and adds none.
+ */
+export async function receiveBrief(ctx: Ctx, input: { briefId: string; format?: Localized }) {
+  const [current] = await ctx.tx.select({ companyId: briefs.companyId }).from(briefs).where(eq(briefs.id, input.briefId));
+  await requirePermission(ctx, found(current).companyId, "briefs.manage");
+  const [locked] = await ctx.tx.select().from(briefs).where(eq(briefs.id, input.briefId)).for("update");
+  const brief = found(locked);
+  const [existing] = await ctx.tx
+    .select({ idea: marketingIdeas, client: clients.name, owner: members.name })
+    .from(marketingIdeas)
+    .leftJoin(clients, eq(clients.id, marketingIdeas.clientId))
+    .leftJoin(members, eq(members.id, marketingIdeas.ownerId))
+    .where(eq(marketingIdeas.briefId, brief.id))
+    .limit(1);
+  const idea = existing
+    ? toIdea(existing.idea, existing.client, existing.owner)
+    : await createIdea(ctx, { companyId: brief.companyId, briefId: brief.id, format: input.format, ...ideaFromBrief(brief) });
+  return { idea, brief: brief.status === "received" ? toBrief(brief) : await setBriefStatus(ctx, { briefId: brief.id, status: "received" }) };
+}
+
 /** Portal side: the client answers a clarification request; the brief goes back to "new" for the team. */
 export async function replyToBrief(ctx: Ctx, input: { briefId: string; reply: string }) {
   const [current] = await ctx.tx.select().from(briefs).where(eq(briefs.id, input.briefId));
@@ -130,6 +168,7 @@ export async function replyToBrief(ctx: Ctx, input: { briefId: string; reply: st
 type IdeaRow = typeof marketingIdeas.$inferSelect;
 
 function toIdea(r: IdeaRow, client: Localized | null, owner: Localized | null) {
+  const { files, ...delivery } = r.delivery ?? {};
   return {
     id: r.id,
     stage: r.stage,
@@ -144,7 +183,8 @@ function toIdea(r: IdeaRow, client: Localized | null, owner: Localized | null) {
     message: r.message ?? EMPTY,
     versions: r.versions.length ? r.versions : undefined,
     ratings: r.ratings ?? undefined,
-    delivery: r.delivery ?? undefined,
+    delivery: r.delivery ? (delivery as Omit<IdeaDelivery, "files">) : undefined,
+    videos: files?.length ? files : undefined,
   };
 }
 
@@ -198,13 +238,15 @@ export async function updateIdea(
   const [current] = await ctx.tx.select().from(marketingIdeas).where(eq(marketingIdeas.id, ideaId));
   const before = found(current);
   await requirePermission(ctx, before.companyId, "ideas.manage");
+  // A delivery file is one of this company's own marketing files
+  if (input.delivery?.files?.some((f) => f.path && !f.path.startsWith(`${before.companyId}/ideas/`))) throw new AppError("invalid");
   if (input.taskId) {
     const [task] = await ctx.tx.select({ companyId: tasks.companyId }).from(tasks).where(eq(tasks.id, input.taskId));
     if (found(task).companyId !== before.companyId) throw new AppError("not_found");
   }
   const [updated] = await ctx.tx.update(marketingIdeas).set(patch).where(eq(marketingIdeas.id, ideaId)).returning();
   const row = found(updated);
-  // Approval portal: each new change request from the client is one revision on the production task
+  // The client's answer: each new change request from the client is one revision on the production task
   const taskId = row.taskId;
   if (taskId && input.delivery?.status === "changes" && before.delivery?.status !== "changes") {
     await ctx.tx.update(tasks).set({ revisions: sql`${tasks.revisions} + 1` }).where(eq(tasks.id, taskId));

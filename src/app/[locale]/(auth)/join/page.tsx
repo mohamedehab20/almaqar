@@ -30,12 +30,18 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/[lo
   );
 
   if (await getClaims()) {
-    const slug = await homeSlug();
-    if (slug) redirect({ href: `/c/${slug}`, locale });
+    // Reading their companies can fail (database down): say so here instead of an error page
+    const home = await homeSlug()
+      .then((slug) => ({ slug, failed: false }))
+      .catch((error) => {
+        console.error(error);
+        return { slug: null, failed: true };
+      });
+    if (home.slug) redirect({ href: `/c/${home.slug}`, locale });
     const user = await currentUser();
     const email = user?.primaryEmailAddress?.emailAddress ?? "";
     const name = user?.fullName ?? [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-    return layout(<NoCompany email={email} name={name} />);
+    return layout(<NoCompany email={email} name={name} failed={home.failed || status === "failed"} />);
   }
   return layout(<JoinForm noInvite={status === "no-invite"} />);
 }

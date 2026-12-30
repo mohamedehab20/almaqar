@@ -15,6 +15,12 @@ export type Task = {
   status: TaskStatus;
   /** Optional operation (row id in the operations log) the task belongs to */
   operationId?: string;
+  /** Work for a client: counts toward that client's profitability once done */
+  clientId?: string;
+  /** Kind of work (profitability TASK_TYPES): its standard time is used when no time was recorded */
+  taskType?: string;
+  /** Time really spent, in minutes */
+  trackedMinutes?: number;
   createdAt: string;
 };
 

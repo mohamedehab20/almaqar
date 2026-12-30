@@ -14,6 +14,7 @@ export function demoTaskBoard(): TaskBoard {
     tasks,
     members: members.map((m) => ({ id: m.id, name: m.name, title: m.title })),
     operations: workflowRows.map((w) => ({ id: w.id, code: w.code, title: w.title })),
+    clients: clients.map((c) => ({ id: c.id, name: c.name })),
   };
 }
 

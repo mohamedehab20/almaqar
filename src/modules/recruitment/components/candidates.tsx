@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 import { ACTIVE_STAGES, daysSince, SOURCES, STAGES, stageCounts, type Candidate, type Job } from "@/modules/recruitment/pipeline";
 import type { RecruitmentData } from "@/modules/recruitment/service";
 import { stageStyle, NewCandidate, Shared } from "./recruitment-shared";
-import { fieldClass, areaClass } from "@/components/ui/input";
+import { areaClass, EMAIL_PATTERN, fieldClass } from "@/components/ui/input";
+import { useTimeZone } from "@/lib/time-zone";
+import { localParts, zonedToUtc } from "@/modules/hours/calc";
 
 export function Stars({ value, onChange, size = "size-4" }: { value: number | null; onChange?: (v: number | null) => void; size?: string }) {
   const t = useTranslations("recruitment");
@@ -207,7 +209,7 @@ export function CandidateForm({
       )}
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("candidate.email")}
-        <input type="email" dir="ltr" maxLength={200} value={draft.email} onChange={set("email")} className={fieldClass} />
+        <input type="email" pattern={EMAIL_PATTERN} title={t("candidate.emailHint")} dir="ltr" maxLength={200} value={draft.email} onChange={set("email")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("candidate.phone")}
@@ -243,7 +245,9 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [booking, setBooking] = useState(false);
-  const [invite, setInvite] = useState(Boolean(c.email));
+  const canInvite = state.canInviteTo.includes(job?.departmentId ?? null);
+  const [wantInvite, setInvite] = useState(true);
+  const invite = wantInvite && canInvite && Boolean(c.email);
   const index = STAGES.indexOf(c.stage);
   const next = ACTIVE_STAGES.includes(c.stage) && c.stage !== "offer" ? STAGES[index + 1] : null;
   const prev = ACTIVE_STAGES.includes(c.stage) && c.stage !== "applied" ? STAGES[index - 1] : null;
@@ -359,8 +363,7 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
                   className="flex flex-col gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    actions.move(c, "rejected", reason);
-                    setRejecting(false);
+                    actions.move(c, "rejected", reason, () => setRejecting(false));
                   }}
                 >
                   <input autoFocus maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("candidate.rejectReason")} className={fieldClass} />
@@ -377,10 +380,10 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
               {c.stage === "offer" && (
                 <div className="flex flex-col gap-2 rounded-md bg-success-container/50 p-3">
                   <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" checked={invite} disabled={!c.email} onChange={(e) => setInvite(e.target.checked)} className="mt-1" />
-                    <span>{c.email ? t("candidate.inviteToTeam") : t("candidate.inviteNeedsEmail")}</span>
+                    <input type="checkbox" checked={invite} disabled={!c.email || !canInvite} onChange={(e) => setInvite(e.target.checked)} className="mt-1" />
+                    <span>{t(!canInvite ? "candidate.inviteNotAllowed" : c.email ? "candidate.inviteToTeam" : "candidate.inviteNeedsEmail")}</span>
                   </label>
-                  <Button size="sm" disabled={pending} onClick={() => actions.hire(c, invite && Boolean(c.email))} className="w-fit">
+                  <Button size="sm" disabled={pending} onClick={() => actions.hire(c, invite)} className="w-fit">
                     <UserCheck className="size-4" aria-hidden />
                     {t("candidate.hire")}
                   </Button>
@@ -400,10 +403,9 @@ export function CandidatePanel({ state, pending, actions, jobById, memberName, f
 
 export function InterviewForm({ pending, hiringManager, onSubmit, onClose }: { pending: boolean; hiringManager: string | null; onSubmit: (at: string, minutes: number, place: string) => void; onClose: () => void }) {
   const t = useTranslations("recruitment");
-  const [date, setDate] = useState(() => {
-    const d = new Date(Date.now() + 86_400_000);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  });
+  const timeZone = useTimeZone();
+  // Tomorrow on the company's calendar
+  const [date, setDate] = useState(() => localParts(Date.now() + 86_400_000, timeZone).date);
   const [time, setTime] = useState("11:00");
   const [minutes, setMinutes] = useState(45);
   const [place, setPlace] = useState("");
@@ -412,7 +414,8 @@ export function InterviewForm({ pending, hiringManager, onSubmit, onClose }: { p
       className="grid gap-3 rounded-md bg-tertiary-fixed/40 p-3 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit(new Date(`${date}T${time}`).toISOString(), minutes, place);
+        // The time typed is the company's time, whatever the device's clock is set to
+        onSubmit(zonedToUtc(date, time, timeZone), minutes, place);
       }}
     >
       <label className="flex flex-col gap-1 text-xs font-semibold">

@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   Play,
   Sparkles,
+  Trash2,
   X,
   Zap,
   type LucideIcon,
@@ -30,18 +31,16 @@ import { uploadErrorText, uploadFiles } from "@/modules/files/upload";
 import type { ErrorCode } from "@/server/errors";
 import { useActionRunner } from "@/lib/action-runner";
 
-import { createFlow, createFlowFromTemplate, createWorkflow, createWorkflowFromTemplate, updateFlow } from "../actions";
+import { createFlow, createFlowFromTemplate, createWorkflow, deleteFlow, deleteWorkflow, updateFlow, updateWorkflow } from "../actions";
 import { templates } from "../templates";
 import { automationDemo } from "../demo";
 import { type AutomationFlow } from "../model";
 import type { AutomationData } from "../service";
 import { workflowTemplates, type Workflow, type WorkflowRun, type WorkflowTemplate } from "../workflows";
-import { WorkflowBuilderDialog } from "./workflow-builder-dialog";
+import { WorkflowBuilderDialog, type BuilderStart } from "./workflow-builder-dialog";
 import { WorkflowsSection } from "./workflows-section";
 import { Notice } from "@/components/ui/notice";
 
-/** Unique id for items created in the browser (until the backend assigns ids). */
-const uniqueId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 /**
  * Automation room: approval workflows (builder, templates, runs) and automated flows (trigger → action).
@@ -62,9 +61,9 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
   const [runs, setRuns] = useServerState<WorkflowRun[]>(data.runs);
 
   const [focusWorkflowId, setFocusWorkflowId] = useState<string>();
-  const [building, setBuilding] = useState(false);
+  const [building, setBuilding] = useState<BuilderStart | null>(null);
   const [notice, setNotice] = useNotice();
-  const { run } = useActionRunner({
+  const { run, pending } = useActionRunner({
     companyId,
     notify: setNotice,
     errorText: (code) => uploadErrorText(code, t) ?? (code === "forbidden" ? t("notices.forbidden") : tErr(code)),
@@ -75,19 +74,13 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
     setFocusWorkflowId(workflow.id);
   };
 
-  const applyWorkflowTemplate = (template: WorkflowTemplate) => {
-    const workflowKey = uniqueId("wf");
-    void run<Workflow>({
-      // The template's steps start with the person who adds it; they can be reassigned in the builder later
-      save: () => createWorkflowFromTemplate({ companyId: companyId!, templateId: template.id, assigneeIds: template.steps.map(() => data.meId) }),
-      demo: () => automationDemo.createWorkflowFromTemplate(template, workflowKey),
-      apply: (workflow) => {
-        showWorkflow(workflow);
-        setView("workflows");
-      },
-      success: t("templates.workflowAdded", { name: template.name[locale] }),
+  /** Opens the builder on the template's steps, to choose who does each one before it is saved. */
+  const applyWorkflowTemplate = (template: WorkflowTemplate) =>
+    setBuilding({
+      mode: "new",
+      name: template.name,
+      steps: template.steps.map((s) => ({ title: s.title, assigneeId: members.some((m) => m.id === s.assigneeId) ? s.assigneeId : data.meId })),
     });
-  };
 
   const activeCount = flows.filter((flow) => flow.enabled).length;
   const toggle = (id: string) => {
@@ -100,37 +93,79 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
       success: t(flow.enabled ? "flows.off" : "flows.on"),
     });
   };
-  const addFlow = (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">, templateId?: string) =>
-    void run<AutomationFlow>({
+  /** Resolves to true once the flow is saved (the form stays open until then). */
+  const addFlow = async (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">, templateId?: string) => {
+    const saved = await run<AutomationFlow>({
       save: () =>
         templateId
           ? createFlowFromTemplate({ companyId: companyId!, templateId })
           : createFlow({ companyId: companyId!, name: flow.name, trigger: flow.trigger, condition: flow.condition ?? null, action: flow.action }),
       demo: () => automationDemo.createFlow(flow),
-      apply: (created) => setFlows((prev) => [created, ...prev.filter((f) => f.id !== created.id)]),
+      apply: (created) => {
+        setFlows((prev) => [created, ...prev.filter((f) => f.id !== created.id)]);
+        setView((v) => (v === "templates" ? "all" : v));
+      },
       success: t("notices.created", { name: flow.name[locale] }),
     });
+    return saved !== null;
+  };
+  const removeFlow = (flow: AutomationFlow) => {
+    if (!window.confirm(t("flows.deleteConfirm", { name: flow.name[locale] }))) return;
+    void run<unknown>({
+      save: () => deleteFlow({ flowId: flow.id }),
+      demo: () => null,
+      apply: () => setFlows((prev) => prev.filter((f) => f.id !== flow.id)),
+      success: t("notices.flowDeleted", { name: flow.name[locale] }),
+    });
+  };
+  const removeWorkflow = (workflow: Workflow) => {
+    if (!window.confirm(t("workflows.deleteConfirm", { name: workflow.name[locale] }))) return;
+    void run<unknown>({
+      save: () => deleteWorkflow({ workflowId: workflow.id }),
+      demo: () => (runs.some((r) => r.workflowId === workflow.id && (r.status === "in_progress" || r.status === "changes_requested")) ? { error: "conflict" } : null),
+      apply: () => setWorkflows((prev) => prev.filter((w) => w.id !== workflow.id)),
+      errors: { conflict: t("workflows.notices.deleteOpenRuns") },
+      success: t("workflows.notices.deleted", { name: workflow.name[locale] }),
+    });
+  };
 
-  /** A workflow from the builder: a company uploads its files first, then saves it. */
-  const createBuiltWorkflow = (created: Workflow, files: Map<string, File>) => {
-    setBuilding(false);
-    void run<{ id: string }>({
+  /** A workflow from the builder: a company uploads its new files first, then saves it. Resolves to true once saved. */
+  const saveBuiltWorkflow = async (built: Workflow, files: Map<string, File>) => {
+    const editing = building?.mode === "edit" ? building.workflow : null;
+    const saved = await run<{ id: string }>({
       save: async () => {
-        const withFiles = (created.attachments ?? []).filter((a) => files.has(a.id));
-        const uploaded = await uploadFiles(companyId!, "workflows", withFiles.map((a) => files.get(a.id)!));
+        const all = built.attachments ?? [];
+        const picked = all.filter((a) => files.has(a.id));
+        const uploaded = await uploadFiles(companyId!, "workflows", picked.map((a) => files.get(a.id)!));
         if (!uploaded.ok) return { ok: false, error: uploaded.error as ErrorCode };
-        const attachments = uploaded.files.map((file, i) => ({ id: withFiles[i].id, ...file }));
-        return createWorkflow({ companyId: companyId!, name: created.name, steps: created.steps.map((s) => ({ title: s.title, assigneeId: s.assigneeId })), attachments });
+        const fresh = new Map(picked.map((a, i) => [a.id, uploaded.files[i]]));
+        // Files saved before keep their place in storage
+        const attachments = all.flatMap((a) => {
+          const file = fresh.get(a.id) ?? (a.path ? { path: a.path, name: a.name, size: a.size, type: a.type } : null);
+          return file ? [{ id: a.id, ...file }] : [];
+        });
+        if (!editing) return createWorkflow({ companyId: companyId!, name: built.name, steps: built.steps.map((s) => ({ title: s.title, assigneeId: s.assigneeId })), attachments });
+        return updateWorkflow({ workflowId: editing.id, name: built.name, steps: built.steps, attachments });
       },
-      demo: () => created,
-      apply: (saved) => {
-        // The workflows section opens on the new workflow
-        if (saved === created) showWorkflow(created);
-        else setFocusWorkflowId(saved.id);
+      demo: () => {
+        const moved = editing && (editing.steps.length !== built.steps.length || editing.steps.some((s, i) => s.id !== built.steps[i].id));
+        const open = editing && runs.some((r) => r.workflowId === editing.id && (r.status === "in_progress" || r.status === "changes_requested"));
+        return moved && open ? { error: "conflict" } : built;
+      },
+      apply: (result) => {
+        // The demo keeps it here; a company's page reloads its workflows
+        if (result === built) {
+          if (editing) setWorkflows((prev) => prev.map((w) => (w.id === built.id ? built : w)));
+          else showWorkflow(built);
+        }
+        // The workflows section opens on it
+        setFocusWorkflowId(result.id);
         if (view !== "all") setView("workflows");
       },
-      success: t("workflows.notices.created", { name: created.name[locale] }),
+      errors: { conflict: t("workflows.notices.editOpenRuns") },
+      success: t(editing ? "workflows.notices.saved" : "workflows.notices.created", { name: built.name[locale] }),
     });
+    return saved !== null;
   };
 
   return (
@@ -190,7 +225,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
             {/* Design an approval workflow (opens the builder) */}
             <button
               type="button"
-              onClick={() => setBuilding(true)}
+              onClick={() => setBuilding({ mode: "new" })}
               className="flex h-11 items-center gap-2 rounded-sm bg-surface-container-lowest px-5 text-sm font-bold text-tertiary ghost-border transition hover:bg-tertiary-fixed"
             >
               <GitBranch className="size-4" aria-hidden />
@@ -211,8 +246,9 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
           <WorkflowBuilderDialog
             people={members}
             meId={data.meId}
-            onClose={() => setBuilding(false)}
-            onCreate={createBuiltWorkflow}
+            start={building}
+            onClose={() => setBuilding(null)}
+            onSave={saveBuiltWorkflow}
           />
         )}
 
@@ -236,6 +272,8 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
             companyId={companyId}
             initialWorkflowId={focusWorkflowId}
             onNotice={setNotice}
+            onEdit={(workflow) => setBuilding({ mode: "edit", workflow })}
+            onDelete={removeWorkflow}
           />
         )}
 
@@ -260,6 +298,7 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
                         </p>
                       </div>
                     </div>
+                    <div className="flex items-center gap-3">
                     <button
                       type="button"
                       role="switch"
@@ -273,6 +312,17 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
                         <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow transition-[inset-inline-start]", flow.enabled ? "start-[1.125rem]" : "start-0.5")} />
                       </span>
                     </button>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => removeFlow(flow)}
+                      aria-label={t("flows.delete", { name: flow.name[locale] })}
+                      title={t("flows.delete", { name: flow.name[locale] })}
+                      className="grid size-8 place-items-center rounded-full text-muted hover:bg-danger-container hover:text-danger disabled:opacity-50"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                    </div>
                   </div>
 
                   {/* Trigger → Condition → Action */}
@@ -348,11 +398,9 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
                   <p className="mt-1 flex-1 text-sm text-on-surface-variant">{template.description[locale]}</p>
                   <button
                     type="button"
-                    onClick={() => {
-                      addFlow({ name: template.name, trigger: template.trigger, action: template.action }, template.id);
-                      setView((v) => (v === "templates" ? "all" : v));
-                    }}
-                    className="mt-4 h-10 rounded-sm bg-tertiary-fixed text-sm font-semibold text-tertiary transition hover:brightness-95"
+                    disabled={pending}
+                    onClick={() => void addFlow({ name: template.name, trigger: template.trigger, action: template.action }, template.id)}
+                    className="disabled:opacity-50 mt-4 h-10 rounded-sm bg-tertiary-fixed text-sm font-semibold text-tertiary transition hover:brightness-95"
                   >
                     {t("templates.use")}
                   </button>
@@ -365,11 +413,10 @@ export function AutomationView({ data, companyId }: { data: AutomationData; comp
 
       {creating && (
         <NewFlowDialog
+          busy={pending}
           onClose={() => setCreating(false)}
-          onCreate={(flow) => {
-            addFlow(flow);
-            setCreating(false);
-            setView((v) => (v === "templates" ? "all" : v));
+          onCreate={async (flow) => {
+            if (await addFlow(flow)) setCreating(false);
           }}
         />
       )}
@@ -412,9 +459,11 @@ function Step({ icon: Icon, label, text, className }: { icon: LucideIcon; label:
 }
 
 function NewFlowDialog({
+  busy,
   onClose,
   onCreate,
 }: {
+  busy: boolean;
   onClose: () => void;
   onCreate: (flow: Omit<AutomationFlow, "id" | "runs" | "lastRun" | "enabled">) => void;
 }) {
@@ -433,37 +482,31 @@ function NewFlowDialog({
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          const text = (name: string, fallback: string) => {
-            const value = String(data.get(name) ?? "").trim() || fallback;
+          const text = (name: string) => {
+            const value = String(data.get(name) ?? "").trim();
             return { ar: value, en: value };
           };
-          const condition = String(data.get("condition") ?? "").trim();
-          // Frontend phase: fall back to the examples instead of blocking on empty fields
-          onCreate({
-            name: text("name", t("dialog.placeholders.name")),
-            trigger: text("trigger", t("dialog.placeholders.trigger")),
-            condition: condition ? { ar: condition, en: condition } : undefined,
-            action: text("action", t("dialog.placeholders.action")),
-          });
+          const condition = text("condition");
+          onCreate({ name: text("name"), trigger: text("trigger"), condition: condition.ar ? condition : undefined, action: text("action") });
         }}
       >
         <Field label={t("dialog.name")} htmlFor="flowName">
-          <Input id="flowName" name="name" placeholder={t("dialog.placeholders.name")} autoComplete="off" />
+          <Input id="flowName" name="name" autoFocus required pattern=".*\S.*" maxLength={120} placeholder={t("dialog.placeholders.name")} autoComplete="off" />
         </Field>
         <Field label={`1 · ${t("steps.trigger")}`} htmlFor="flowTrigger" hint={t("dialog.hints.trigger")}>
-          <Input id="flowTrigger" name="trigger" placeholder={t("dialog.placeholders.trigger")} autoComplete="off" />
+          <Input id="flowTrigger" name="trigger" required pattern=".*\S.*" maxLength={200} placeholder={t("dialog.placeholders.trigger")} autoComplete="off" />
         </Field>
         <Field label={`2 · ${t("steps.condition")} (${t("dialog.optional")})`} htmlFor="flowCondition">
-          <Input id="flowCondition" name="condition" placeholder={t("dialog.placeholders.condition")} autoComplete="off" />
+          <Input id="flowCondition" name="condition" maxLength={200} placeholder={t("dialog.placeholders.condition")} autoComplete="off" />
         </Field>
         <Field label={`3 · ${t("steps.action")}`} htmlFor="flowAction">
-          <Input id="flowAction" name="action" placeholder={t("dialog.placeholders.action")} autoComplete="off" />
+          <Input id="flowAction" name="action" required pattern=".*\S.*" maxLength={300} placeholder={t("dialog.placeholders.action")} autoComplete="off" />
         </Field>
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
             {t("dialog.cancel")}
           </button>
-          <button type="submit" className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110">
+          <button type="submit" disabled={busy} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110 disabled:opacity-50">
             {t("dialog.create")}
           </button>
         </div>

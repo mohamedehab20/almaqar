@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Paperclip, CornerUpLeft, GitBranch, Pencil, Play, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Paperclip, CornerUpLeft, GitBranch, Pencil, Play, Trash2, Undo2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useState, type Dispatch, type SetStateAction } from "react";
 import { useActionRunner } from "@/lib/action-runner";
@@ -34,6 +34,8 @@ type WorkflowsSectionProps = {
   /** Workflow to show first (e.g. one just created from a template) */
   initialWorkflowId?: string;
   onNotice: (message: string) => void;
+  onEdit: (workflow: Workflow) => void;
+  onDelete: (workflow: Workflow) => void;
 };
 
 export function WorkflowsSection(props: WorkflowsSectionProps) {
@@ -52,7 +54,7 @@ export function WorkflowsSection(props: WorkflowsSectionProps) {
   return <WorkflowsBoard {...props} />;
 }
 
-function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, companyId, initialRunId, initialWorkflowId, onNotice }: WorkflowsSectionProps) {
+function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, companyId, initialRunId, initialWorkflowId, onNotice, onEdit, onDelete }: WorkflowsSectionProps) {
   const t = useTranslations("automation.workflows");
   const tErr = useTranslations("errors");
   const locale = useLocale() as "ar" | "en";
@@ -84,8 +86,8 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
     // The same rules as the server (applyRunAction in workflows.ts), so the screen can move at once
     const next = applyRunAction(run, workflow, action, meId, text);
     const subjectText = run.subject[locale];
-    setNote("");
     void runner.run<unknown>({
+      apply: () => setNote(""),
       optimistic: () => setRuns((prev) => prev.map((r) => (r.id === run.id ? next : r))),
       save: () => actOnRun({ runId: run.id, action, note: text }),
       demo: () => next,
@@ -132,6 +134,16 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
           <GitBranch className="size-5 text-tertiary" aria-hidden />
           {t("title")}
         </h3>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => onEdit(workflow)} className="flex h-9 items-center gap-1.5 rounded-sm bg-surface-container-lowest px-3 text-xs font-semibold ghost-border hover:bg-surface-container-low">
+            <Pencil className="size-3.5" aria-hidden />
+            {t("edit")}
+          </button>
+          <button type="button" onClick={() => onDelete(workflow)} className="flex h-9 items-center gap-1.5 rounded-sm bg-surface-container-lowest px-3 text-xs font-semibold text-danger ghost-border hover:bg-danger-container">
+            <Trash2 className="size-3.5" aria-hidden />
+            {t("delete")}
+          </button>
+        </div>
       </div>
 
       {/* Workflow picker */}
@@ -251,6 +263,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
           >
             <input
               value={subject}
+              maxLength={200}
               onChange={(event) => setSubject(event.target.value)}
               placeholder={t("runs.subjectPlaceholder")}
               aria-label={t("runs.subject")}
@@ -318,6 +331,7 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
               <div className="flex flex-col gap-3 rounded-md bg-surface-container-low p-4">
                 <textarea
                   value={note}
+                  maxLength={1000}
                   onChange={(event) => setNote(event.target.value)}
                   rows={2}
                   placeholder={t("actions.notePlaceholder")}
@@ -325,17 +339,17 @@ function WorkflowsBoard({ workflows, runs, setRuns, meId, people: members, compa
                   className="w-full resize-y rounded-sm bg-surface-container-lowest p-3 text-sm outline-none placeholder:text-muted focus:ring-2 focus:ring-primary/20"
                 />
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => act("approve")} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-tertiary px-3 text-sm font-bold text-on-tertiary hover:brightness-110">
+                  <button type="button" disabled={pending} onClick={() => act("approve")} className="disabled:opacity-50 flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-tertiary px-3 text-sm font-bold text-on-tertiary hover:brightness-110">
                     <Check className="size-4" aria-hidden />
                     {run.status === "changes_requested" ? t("actions.resubmit") : atFirst ? t("actions.submit") : t("actions.approve")}
                   </button>
                   {!atFirst && (
-                    <button type="button" onClick={() => act("request_changes")} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-surface-container-lowest px-3 text-sm ghost-border hover:bg-surface-container">
+                    <button type="button" disabled={pending} onClick={() => act("request_changes")} className="disabled:opacity-50 flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-surface-container-lowest px-3 text-sm ghost-border hover:bg-surface-container">
                       <Pencil className="size-3.5" aria-hidden />
                       {t("actions.requestChanges")}
                     </button>
                   )}
-                  <button type="button" onClick={() => act("reject")} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-danger-container px-3 text-sm font-semibold text-danger hover:brightness-95">
+                  <button type="button" disabled={pending} onClick={() => act("reject")} className="disabled:opacity-50 flex h-10 flex-1 items-center justify-center gap-1.5 rounded-sm bg-danger-container px-3 text-sm font-semibold text-danger hover:brightness-95">
                     {atFirst ? <X className="size-4" aria-hidden /> : <Undo2 className="size-4" aria-hidden />}
                     {atFirst ? t("actions.cancel") : t("actions.reject")}
                   </button>

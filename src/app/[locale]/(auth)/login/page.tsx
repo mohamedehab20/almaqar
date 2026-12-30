@@ -23,7 +23,7 @@ export default function LoginPage({ params, searchParams }: PageProps<"/[locale]
   const t = useTranslations("auth.login");
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,45%)]">
+    <main className="grid min-h-dvh grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,45%)]">
       <section className="flex flex-col items-center justify-center px-4 py-12 sm:px-8">
         <div className="flex w-full max-w-xl flex-col gap-10">
           <header>

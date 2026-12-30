@@ -8,5 +8,5 @@ import * as svc from "./service";
 export const getAutomationData = cache(async (companyId: string) => {
   const data = await withUser((ctx) => svc.getAutomationData(ctx, companyId));
   const urls = await signedUrls(data.workflows.flatMap((w) => (w.attachments ?? []).map((a) => a.url)));
-  return { ...data, workflows: data.workflows.map((w) => ({ ...w, attachments: w.attachments?.map((a) => ({ ...a, url: urls[a.url] ?? "" })) })) };
+  return { ...data, workflows: data.workflows.map((w) => ({ ...w, attachments: w.attachments?.map((a) => ({ ...a, path: a.url, url: urls[a.url] ?? "" })) })) };
 });

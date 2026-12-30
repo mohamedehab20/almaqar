@@ -4,7 +4,7 @@ import { withUser } from "@/server/session";
 import { listMyCompanies } from "@/modules/company/service";
 
 /** Company details a new owner enters before creating their Clerk account (kept in Clerk unsafeMetadata). */
-export type PendingCompany = { name: string; businessType?: string; size?: string; ownerName: string };
+export type PendingCompany = { name: string; ownerName: string };
 
 const LATIN = /[^a-z0-9]+/g;
 
@@ -55,7 +55,8 @@ export async function homeSlug(): Promise<string | null> {
   return companies[0]?.slug ?? null;
 }
 
-/** Client portal: gives this user access to the client with that invite code. */
-export async function redeemClientInvite(code: string) {
-  return withUser(({ tx }) => tx.execute(sql`select public.redeem_client_invite(${code})`));
+/** Client portal: gives this user access to the client with that invite code. Returns that client's id. */
+export async function redeemClientInvite(code: string): Promise<string> {
+  const [row] = (await withUser(({ tx }) => tx.execute(sql`select public.redeem_client_invite(${code}) as id`))) as unknown as { id: string }[];
+  return row.id;
 }

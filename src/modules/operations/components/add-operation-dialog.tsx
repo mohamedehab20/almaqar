@@ -15,10 +15,11 @@ export type NewOperation = { name: string; category: OpsCategory; nature: Extrac
 
 const categories = Object.keys(categoryCounts) as OpsCategory[];
 
-/** Small modal to add an operation to the log (frontend only for now). */
+/** Small modal to add an operation to the log. It stays open until the operation is saved. */
 export function AddOperationDialog({ onClose, onAdd }: { onClose: () => void; onAdd: (operation: NewOperation) => void }) {
   const t = useTranslations("ops");
   const [name, setName] = useState("");
+  const [missing, setMissing] = useState(false);
 
   return (
     <Dialog onClose={onClose} labelledBy="add-operation-title" className="max-w-lg p-6 sm:p-8">
@@ -41,9 +42,9 @@ export function AddOperationDialog({ onClose, onAdd }: { onClose: () => void; on
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
+          if (!name.trim()) return setMissing(true);
           onAdd({
-            // Frontend phase: fall back to a placeholder name instead of blocking on validation
-            name: name.trim() || t("add.namePlaceholder"),
+            name: name.trim(),
             category: data.get("category") as OpsCategory,
             nature: data.get("nature") as NewOperation["nature"],
           });
@@ -51,13 +52,19 @@ export function AddOperationDialog({ onClose, onAdd }: { onClose: () => void; on
       >
         <Field label={t("add.name")} htmlFor="operationName">
           <Input
-           
             id="operationName"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setMissing(false);
+            }}
             placeholder={t("add.namePlaceholder")}
             autoComplete="off"
+            required
+            maxLength={200}
+            aria-invalid={missing}
           />
+          {missing && <p className="mt-1 text-xs text-danger">{t("add.nameRequired")}</p>}
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={t("add.category")} htmlFor="operationCategory">

@@ -72,18 +72,7 @@ export async function saveProfitabilitySettings(ctx: Ctx, input: { companyId: st
   await emitEvent(ctx, input.companyId, { type: "profitability.settings_updated", payload: {} });
 }
 
-// ---------- Inputs (minimal: package, meetings, invoices, freelancers) ----------
-
-/** The package in the client's contract: deliverables per month and revisions allowed per deliverable. */
-export async function setClientPackage(ctx: Ctx, input: { clientId: string; deliverables: number | null; revisionsPerPost: number | null }) {
-  await requirePermission(ctx, await companyOfClient(ctx, input.clientId), "clients.manage");
-  const [row] = await ctx.tx
-    .update(clients)
-    .set({ packageDeliverables: input.deliverables, packageRevisionsPerPost: input.revisionsPerPost })
-    .where(eq(clients.id, input.clientId))
-    .returning();
-  return { id: found(row).id, packageDeliverables: row.packageDeliverables, packageRevisionsPerPost: row.packageRevisionsPerPost };
-}
+// ---------- Inputs (meetings, invoices, freelancers; the client's package is set in modules/clients) ----------
 
 /** A meeting in the calendar, optionally linked to a client (its time counts toward that client). */
 export async function createMeeting(ctx: Ctx, input: { companyId: string; clientId?: string | null; title: string; startsAt: string; durationMinutes: number }) {
@@ -126,6 +115,13 @@ export async function createFreelancerPayment(ctx: Ctx, input: { clientId: strin
     .values({ ...input, companyId, taskId: input.taskId ?? null })
     .returning();
   return row;
+}
+
+/** Removes a payment recorded by mistake. */
+export async function deleteFreelancerPayment(ctx: Ctx, input: { paymentId: string }) {
+  const [current] = await ctx.tx.select({ companyId: freelancerPayments.companyId }).from(freelancerPayments).where(eq(freelancerPayments.id, input.paymentId));
+  await requirePermission(ctx, found(current).companyId, "profitability.view");
+  await ctx.tx.delete(freelancerPayments).where(eq(freelancerPayments.id, input.paymentId));
 }
 
 // ---------- The report ----------

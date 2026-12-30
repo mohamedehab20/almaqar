@@ -1,6 +1,12 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/**
+ * For `pattern` on an email field: a name, "@" and a domain with a dot. The browser alone accepts "name@host",
+ * which the server refuses. Every special character is escaped: browsers compile `pattern` with the "v" flag.
+ */
+export const EMAIL_PATTERN = "[^\\s@]+@[^\\s@]+\\.[^\\s@.]{2,}";
+
 export const inputBaseClass =
   "h-13 w-full rounded-md bg-surface-container-low px-4 text-sm text-on-surface outline-none transition-[background-color,box-shadow] placeholder:text-muted focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 disabled:opacity-60";
 

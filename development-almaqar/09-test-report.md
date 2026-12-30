@@ -2,6 +2,17 @@
 
 A complete check of the frontend, the backend and the live Supabase database. Newest run first. Re-run it after any change that touches more than one layer, and add a new section here.
 
+## 2026-12-30 — Integration review fixes (local)
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint src tests`, `npm run build` | Pass. |
+| `npm run test:db` | 154 of 154 pass, 7 of them new (`tests/db/integration.test.ts`). |
+| Expired session | A signed-out Server Action `POST` to `/c/demo/marketing` answers `{ ok: false, error: "unauthorized" }`; opening the page still redirects to `/login`. |
+| Browser crawl of the demo (Edge, every button) | 15 pages, no page errors and no failed app requests. `/en/c/demo/automation` was stopped with 21 of 102 controls left. The hydration message on `/c/demo` comes from the crawler's own attributes; a plain visit has none. |
+| Phone width (390px) | 18 pages, no sideways overflow, the sign-in pages included. |
+| **Not checked** | Anything that needs a real signed-in account: uploads to live Storage, the hiring email, after-sign-in failures, the portal of a real client. They are covered by types and database tests only. |
+
 ## 2026-12-25 — Logic review, part 2 (local)
 
 | Check | Result |

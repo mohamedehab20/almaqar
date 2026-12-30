@@ -21,6 +21,7 @@ export default async function CompanyLayout({ children, params }: LayoutProps<"/
         userName={current.me.name[lang] || current.me.name.ar || current.me.name.en}
         signedIn
         memberId={current.me.id}
+        presence={{ companyId: current.company.id, status: current.me.status }}
         access={current.access}
         timeZone={current.timeZone}
       >

@@ -18,9 +18,9 @@ All routes also exist under `/en`. Signed in, most rooms read and save the compa
 |---|---|---|
 | `/login` | `company-login-form.tsx` → `clerk-auth.tsx` `ClerkSignIn` | Clerk sign-in inside our card → `/api/auth/after-sign-in` → your company. Without Clerk keys it shows a "not enabled" note. |
 | `/employee-login` | `login-form.tsx` | Clerk sign-in; "Join your company" → `/join`; visitor login link. |
-| `/visitor-login` | `visitor-login-form.tsx` | Step 1: invite code (QR or typed), checked with `checkInviteCode`. Step 2: Clerk sign-in or sign-up → after-sign-in redeems the code → `/client-portal`. |
-| `/signup` | `signup-form.tsx` | Step 1: your name and the company (type, size). Step 2: Clerk `<SignUp>` with the company in `unsafeMetadata`. after-sign-in creates it and opens it. |
-| `/join` | `account-forms.tsx` `JoinForm` | Invited employee: Clerk `<SignUp>` with the email they were added with. `?status=no-invite` explains that no company has invited that email yet. |
+| `/visitor-login` | `visitor-login-form.tsx` | Step 1: invite code (QR or typed), checked with `checkInviteCode`. Step 2: Clerk sign-in or sign-up → after-sign-in redeems the code → `/client-portal?client=<id>`. Back with `?error=invite` (wrong code) or `?error=server` (our side failed). |
+| `/signup` | `signup-form.tsx` | Step 1: your name and the company's name. Step 2: Clerk `<SignUp>` with the company in `unsafeMetadata`. after-sign-in creates it and opens it. |
+| `/join` | `account-forms.tsx` `JoinForm` | Invited employee: Clerk `<SignUp>` with the email they were added with. `?status=no-invite` explains that no company has invited that email yet; `?status=failed` says their company could not be opened or created just now. |
 
 Every auth page shows the logo linking to `/`.
 
@@ -63,13 +63,13 @@ The rooms' screens still show mock data. Only the layout and HR → Employees re
 
 | Route | View | Highlights |
 |---|---|---|
-| `/client-portal` | `modules/marketing/components/client-home.tsx` | Signed-in client `c1`. Brief form (`BriefForm` from `client-portal.tsx`), campaign follow-up and replies. Briefs are stored in localStorage and appear live in the marketing room. |
+| `/client-portal` | `modules/marketing/components/client-home.tsx` | The signed-in client's own portal (`getMyPortal`); `?client=<id>` picks one when they have several. Signed out → `/visitor-login`; guests see the demo client. Brief form with a file (`BriefForm` from `client-portal.tsx`), follow-up and replies. |
 
 ## API routes
 
 | Route | File | What it does |
 |---|---|---|
-| `/api/auth/after-sign-in` | `src/app/api/auth/after-sign-in/route.ts` | Every Clerk sign-in/up lands here (`?locale=`, `?invite=`, `?next=` = the company page a shared link asked to sign in for). It creates the pending company, claims invites, redeems a client invite and redirects. Signed out → `/login`. |
+| `/api/auth/after-sign-in` | `src/app/api/auth/after-sign-in/route.ts` | Every Clerk sign-in/up lands here (`?locale=`, `?invite=`, `?next=` = the company page a shared link asked to sign in for). It creates the pending company, claims invites, redeems a client invite and redirects. A failure goes to a page that explains it, never a raw 500. Signed out → `/login`. |
 | `/sign-in`, `/sign-up` | `src/app/[locale]/sign-in`, `sign-up` | Clerk's default paths; they redirect to `/login` and `/signup`. |
 
 ## Backend per module
@@ -95,14 +95,14 @@ All actions return `ActionResult`: `{ ok: true, data }` or `{ ok: false, error }
 | `hr` | `getEmployeesRoom(companyId)` (team, departments, roles) | — |
 | `auth` | — | `checkInviteCode` (visitor step 1, anon). Everything else (sign-in/up, verification, password, sign-out) is Clerk. |
 | `hq` | — | The hall only: `setMyStatus`, `saveFloorPlan`. Service: `getMainHall`, `getFloorPlan`. Model: `Room`, `FurnitureItem`, `Zone`, `ActivityItem`. Demo: `mock.ts` (the demo hall's rooms, furniture, zones). No page uses it since the hall UI was removed (2026-11-19); kept for a live view. |
-| `marketing` | `getMarketingRoom(companyId, permissions)` (`room.ts`: all lists, plus client profitability for `profitability.view` and its settings for the owner) | `sendBrief`, `setBriefStatus`, `replyToBrief`, `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
+| `marketing` | `getMarketingRoom(companyId, permissions)` (`room.ts`: all lists, plus client profitability for `profitability.view` and its settings for the owner) | `sendBrief`, `receiveBrief` (idea + status together), `setBriefStatus`, `replyToBrief`, `createIdea`, `updateIdea`, `deleteIdea`, `create/update/deleteSocialAccount`, `create/update/deleteCampaign` |
 | `operations` | `getOperationsData(companyId)`, `getMeetingsRoom(companyId)` (approvals, task board, schedule) | `startOperation` (OP-####), `createNote`, `setNotePinned`, `deleteNote`, `createTask`, `updateTask` (status/assignee/due/priority), `deleteTask`, `listSchedule` / `createScheduleItem` / `updateScheduleItem` / `deleteScheduleItem` |
-| `automation` | `getAutomationData(companyId)` | `createWorkflow`, `createWorkflowFromTemplate`, `updateWorkflow`, `deleteWorkflow`, `startRun`, `actOnRun` (only the current step's assignee; reuses `applyRunAction`), `createFlow`, `createFlowFromTemplate`, `updateFlow` (enable/disable), `deleteFlow` |
+| `automation` | `getAutomationData(companyId)` | `createWorkflow` (templates open the builder prefilled), `updateWorkflow`, `deleteWorkflow`, `startRun`, `actOnRun` (only the current step's assignee; reuses `applyRunAction`), `createFlow`, `createFlowFromTemplate`, `updateFlow` (enable/disable), `deleteFlow` |
 | `sales` | `getSalesRoom(companyId)` (orders, suppliers, clients) | `createOrder` (SO-/PO-####; optional `workflowId` → approval run), `updateOrder`, `setOrderStatus` (pending starts the run; approved only after the run completes), `createSupplier` |
 | `events` | — (`listActivity` in `service.ts`) | `emitEvent()` is called by the other services (not an action). Brief events: `brief.received` (client sent it; logged by a DB trigger), `brief.acknowledged`, `brief.clarification_requested`, `brief.reopened` (team status changes). |
 | `agents` | `listAgents` | `createAgent`, `setAgentStatus`, `queueTask`, `completeTask` |
 | `academy` | `getMyProgress` | `setLessonDone` |
-| `profitability` | — (read through `getMarketingRoom`) | `saveProfitabilitySettings` (owner), `setClientPackage`, `createMeeting`, `createInvoice`, `markInvoicePaid`, `createFreelancerPayment`; tasks take `clientId`/`taskType`/`trackedMinutes`, ideas take `taskId` |
+| `profitability` | — (read through `getMarketingRoom`) | `saveProfitabilitySettings` (owner), `createMeeting`, `createInvoice`, `markInvoicePaid`, `createFreelancerPayment`, `deleteFreelancerPayment`; the client's package is saved with `updatePortalClient`; tasks take `clientId`/`taskType`/`trackedMinutes`, ideas take `taskId` |
 | `leave` | `getLeaveData(companyId)` (policy, own requests, managed employees' requests and allowances since last year) | `requestLeave`, `cancelLeave` (own), `decideLeave` (`leaves.manage` for the employee's department; not your own unless owner), `setLeaveAllowance` (null = default), `saveLeaveSettings` (all-departments `leaves.manage`). Rules in `calc.ts`, shared with the screen. |
 | `hours` | `getWorkHoursData(companyId, month?)` (working day, own sessions, followed employees' sessions and approved leave) | `clockIn`, `clockOut`, `addWorkSession` (yourself, or followed employees with `hours.manage`), `deleteWorkSession` (own hand entries, or followed employees'), `saveWorkSettings` (all-departments `hours.manage`). Rules in `calc.ts`. |
 | `departments` | `getDepartmentsData(companyId)` (closed rooms come with the company context) | `setRoom` (on / off, manager; `company.settings`). Departments: hq `createDepartment` / `updateDepartment` (`active`, `managerId`) / `deleteDepartment` (`departments.manage`). |

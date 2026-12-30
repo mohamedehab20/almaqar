@@ -75,11 +75,14 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
         },
         () => cancelLeave({ requestId: request.id }),
         t("notices.cancelled"),
+        undefined,
+        { invalid: t("errors.notCancellable") },
       );
     },
     decide(request: LeaveRequest, decision: "approved" | "rejected", note: string) {
       run(
         () => {
+          if (request.status !== "pending") return "conflict";
           if (decision === "approved") {
             const problem = checkRequest(request, state, request.id);
             if (problem) return problem;
@@ -90,6 +93,8 @@ export function LeaveView({ data, companyId, hrHref }: { data: LeaveData; compan
         },
         () => decideLeave({ requestId: request.id, decision, note: note.trim() || null }),
         t(decision === "approved" ? "notices.approved" : "notices.rejected"),
+        undefined,
+        { conflict: t("errors.alreadyDecided") },
       );
     },
     setAllowance(memberId: string, type: LeaveType, allowance: number | null) {

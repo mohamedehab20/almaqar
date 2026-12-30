@@ -4,7 +4,9 @@ import { ArrowLeft, ArrowRight, BookOpen, Briefcase, Check, ChevronDown, Clock, 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { Link } from "@/i18n/navigation";
+import { useNotice } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { setLessonDone } from "../actions";
 import { courses, guides } from "../mock";
@@ -26,6 +28,8 @@ type Filter = Track | "all";
  */
 export function AcademyView({ progress }: { progress: string[] | null }) {
   const t = useTranslations("compass");
+  const tErr = useTranslations("errors");
+  const [notice, setNotice] = useNotice();
   const locale = useLocale() as "ar" | "en";
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const [filter, setFilter] = useState<Filter>("all");
@@ -36,17 +40,22 @@ export function AcademyView({ progress }: { progress: string[] | null }) {
   const lessonCount = courses.reduce((sum, c) => sum + c.lessons.length, 0);
   const totalMinutes = courses.reduce((sum, c) => sum + courseMinutes(c), 0);
 
-  const toggleLesson = (id: string) => {
-    const before = done;
-    const finished = !before.includes(id);
-    setDone(finished ? [...before, id] : before.filter((x) => x !== id));
+  const toggleLesson = async (id: string) => {
+    const finished = !done.includes(id);
+    // Only this lesson changes, so quick ticks on several lessons do not overwrite each other
+    const mark = (on: boolean) => setDone((list) => (on ? [...list.filter((x) => x !== id), id] : list.filter((x) => x !== id)));
+    mark(finished);
     if (progress === null) return;
-    // Shown right away; the saved list comes back from the server (or the tick is undone if saving failed)
-    void setLessonDone({ lessonId: id, done: finished }).then((result) => setDone(result.ok ? result.data : before));
+    // Shown right away; undone, with the reason, if saving failed
+    const result = await setLessonDone({ lessonId: id, done: finished }).catch(() => ({ ok: false, error: "server_error" }) as const);
+    if (result.ok) return;
+    mark(!finished);
+    setNotice(tErr(result.error));
   };
 
   return (
     <div className="flex flex-col gap-16">
+      <Notice message={notice} />
       {/* Stats */}
       <dl className="mx-auto grid w-full max-w-3xl grid-cols-3 gap-4">
         {[

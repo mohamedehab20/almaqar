@@ -12,7 +12,11 @@ import { SWITCHABLE_ROOMS } from "@/lib/rooms";
 import { defaultAccess, FEATURES_BY_KIND, PORTAL_FEATURES, type PortalFeature } from "@/modules/clients/access";
 import type { ClientPortalData, PortalClient } from "@/modules/clients/service";
 import { featureIcon, OwnerValue, ownerOf, kindOf, Draft } from "./client-portal-shared";
-import { fieldClass } from "@/components/ui/input";
+import { EMAIL_PATTERN, fieldClass } from "@/components/ui/input";
+import { useTimeZone } from "@/lib/time-zone";
+import { storedFileName } from "@/modules/files/open";
+import { MAX_FILE_BYTES } from "@/modules/files/upload";
+import { localParts, zonedToUtc } from "@/modules/hours/calc";
 
 export function ClientForm({
   client,
@@ -44,7 +48,13 @@ export function ClientForm({
     portalAccess: client?.portalAccess ?? defaultAccess("client"),
     runId: client?.runId ?? "",
     candidateId: client?.candidateId ?? "",
+    monthlyBudget: client?.monthlyBudget ? String(client.monthlyBudget) : "",
+    packageDeliverables: client?.packageDeliverables?.toString() ?? "",
+    packageRevisionsPerPost: client?.packageRevisionsPerPost?.toString() ?? "",
+    contract: undefined,
   });
+  const [badFile, setBadFile] = useState(false);
+  const contractName = d.contract ? d.contract.name : d.contract === undefined && client?.contractPath ? storedFileName(client.contractPath) : null;
   const kind = kindOf(d.owner);
   const offered = FEATURES_BY_KIND[kind];
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
@@ -147,7 +157,49 @@ export function ClientForm({
               ))}
             </Select>
           </label>
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            {t("form.monthlyBudget")}
+            <input type="number" min={0} max={1e10} step="any" inputMode="decimal" dir="ltr" value={d.monthlyBudget} onChange={set("monthlyBudget")} className={fieldClass} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            {t("form.packageDeliverables")}
+            <input type="number" min={0} max={10000} step={1} inputMode="numeric" dir="ltr" value={d.packageDeliverables} onChange={set("packageDeliverables")} className={fieldClass} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            {t("form.packageRevisions")}
+            <input type="number" min={0} max={100} step={1} inputMode="numeric" dir="ltr" value={d.packageRevisionsPerPost} onChange={set("packageRevisionsPerPost")} className={fieldClass} />
+          </label>
         </>
+      )}
+      {offered.includes("files") && (
+        <div className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
+          {t("form.contract")}
+          <div className="flex flex-wrap items-center gap-2 font-normal">
+            {contractName && <bdi className="max-w-60 truncate rounded-md bg-surface-container-low px-3 py-2">{contractName}</bdi>}
+            <label className="flex h-10 cursor-pointer items-center rounded-md px-3 font-semibold text-primary ghost-border hover:bg-surface-container-low">
+              {t(contractName ? "form.contractReplace" : "form.contractPick")}
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  const bad = file.size === 0 || file.size > MAX_FILE_BYTES;
+                  setBadFile(bad);
+                  if (!bad) setD({ ...d, contract: file });
+                }}
+              />
+            </label>
+            {contractName && (
+              <button type="button" onClick={() => setD({ ...d, contract: client?.contractPath ? null : undefined })} className="text-xs font-semibold text-danger hover:underline">
+                {t("form.contractRemove")}
+              </button>
+            )}
+          </div>
+          <span className={cn("text-xs font-normal", badFile ? "text-danger" : "text-on-surface-variant")}>{t(badFile ? "form.badFile" : "form.contractHint")}</span>
+        </div>
       )}
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t(visitor ? "form.host" : "form.manager")}
@@ -170,7 +222,7 @@ export function ClientForm({
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t("form.email")}
-        <input type="email" dir="ltr" maxLength={200} value={d.contactEmail} onChange={set("contactEmail")} className={fieldClass} />
+        <input type="email" pattern={EMAIL_PATTERN} title={t("form.emailHint")} dir="ltr" maxLength={200} value={d.contactEmail} onChange={set("contactEmail")} className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2 lg:col-span-4">
         {t(visitor ? "form.visitPurpose" : "form.notes")}
@@ -226,10 +278,9 @@ export function MeetingForm({
   onClose: () => void;
 }) {
   const t = useTranslations("clientsPortal");
-  const [date, setDate] = useState(() => {
-    const x = new Date(Date.now() + 86_400_000);
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-  });
+  const timeZone = useTimeZone();
+  // Tomorrow on the company's calendar
+  const [date, setDate] = useState(() => localParts(Date.now() + 86_400_000, timeZone).date);
   const [time, setTime] = useState("11:00");
   const [minutes, setMinutes] = useState(60);
   const [place, setPlace] = useState("");
@@ -239,7 +290,8 @@ export function MeetingForm({
       className="grid gap-3 rounded-lg bg-tertiary-fixed/40 p-3 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit(new Date(`${date}T${time}`).toISOString(), minutes, place.trim(), title.trim());
+        // The time typed is the company's time, whatever the device's clock is set to
+        onSubmit(zonedToUtc(date, time, timeZone), minutes, place.trim(), title.trim());
       }}
     >
       <label className="flex flex-col gap-1 text-xs font-semibold sm:col-span-2">

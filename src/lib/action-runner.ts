@@ -86,10 +86,17 @@ export function useActionRunner({ companyId, notify, errorText }: Options) {
   /**
    * The same path for screens whose demo answer is a function that changes the screen itself:
    * `local` applies the change in the demo (or returns an error code), `remote` saves it for a company,
-   * and `after` runs on success in both.
+   * and `after` runs on success in both. `errors`: messages for specific codes of this action.
    */
-  function runLocal(local: () => string | null | void, remote: () => Promise<ActionResult<unknown>>, success: string, after?: () => void) {
+  function runLocal(
+    local: () => string | null | void,
+    remote: () => Promise<ActionResult<unknown>>,
+    success: string,
+    after?: () => void,
+    errors?: ActionStep<unknown>["errors"],
+  ) {
     return run<unknown>({
+      errors,
       save: remote,
       demo: () => {
         const problem = local();

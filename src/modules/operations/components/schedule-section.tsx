@@ -67,7 +67,7 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const today = useToday();
   const tomorrow = nextDay(today);
   const [items, setItems] = useServerState<ScheduleItem[]>(board.items);
-  const { run } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
+  const { run, pending } = useActionRunner({ companyId, notify: onNotice, errorText: (code) => (code === "forbidden" ? t("notices.forbidden") : tErr(code)) });
   const [kindFilter, setKindFilter] = useState<ScheduleKind | "all">("all");
   const [onlyMine, setOnlyMine] = useState(false);
   const [range, setRange] = useState<"upcoming" | "past">("upcoming");
@@ -103,7 +103,6 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
 
   const counts = scheduleKinds.map((k) => [k, items.filter((i) => i.kind === k && i.status === "scheduled" && i.startsAt.slice(0, 10) >= today).length] as const);
 
-  /** Shown at once; a real company then saves it and puts it back if the server says no. */
   /** Shows the change at once and saves it; if the server says no, the page reloads the saved schedule. */
   const save = (change: (prev: ScheduleItem[]) => ScheduleItem[], remote: () => Promise<ActionResult<unknown>>, success: string) =>
     void run<unknown>({ optimistic: () => setItems(change), save: remote, demo: () => null, success });
@@ -111,10 +110,10 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
   const setStatus = (item: ScheduleItem, status: ScheduleItem["status"]) =>
     save((prev) => prev.map((i) => (i.id === item.id ? { ...i, status } : i)), () => updateScheduleItem({ itemId: item.id, status }), t(`notices.${status}`, { title: item.title }));
   const remove = (item: ScheduleItem) => save((prev) => prev.filter((i) => i.id !== item.id), () => deleteScheduleItem({ itemId: item.id }), t("notices.deleted"));
+  /** The form closes only once the item is saved, so nothing typed is lost if the server says no. */
   const add = (item: ScheduleItem) =>
-    save(
-      (prev) => [...prev, item],
-      () =>
+    void run<unknown>({
+      save: () =>
         createScheduleItem({
           companyId: companyId!,
           kind: item.kind,
@@ -131,8 +130,14 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
           transport: item.transport ?? null,
           notes: item.notes ?? null,
         }),
-      t("notices.added", { title: item.title }),
-    );
+      demo: () => null,
+      apply: () => {
+        setItems((prev) => [...prev, item]);
+        setAdding(false);
+        setRange(item.startsAt.slice(0, 10) >= today ? "upcoming" : "past");
+      },
+      success: t("notices.added", { title: item.title }),
+    });
 
   return (
     <section className="flex flex-col gap-4">
@@ -214,11 +219,8 @@ export function ScheduleSection({ board, companyId, onNotice }: ScheduleSectionP
           members={members}
           clients={clients}
           onCancel={() => setAdding(false)}
-          onAdd={(item) => {
-            add(item);
-            setAdding(false);
-            setRange(item.startsAt.slice(0, 10) >= today ? "upcoming" : "past");
-          }}
+          onAdd={add}
+          busy={pending}
         />
       )}
 
@@ -370,12 +372,14 @@ function NewItemForm({
   clients,
   onAdd,
   onCancel,
+  busy,
 }: {
   meId: string;
   members: ScheduleBoard["members"];
   clients: ScheduleBoard["clients"];
   onAdd: (item: ScheduleItem) => void;
   onCancel: () => void;
+  busy: boolean;
 }) {
   const t = useTranslations("ops.schedule");
   const locale = useLocale() as "ar" | "en";
@@ -434,7 +438,7 @@ function NewItemForm({
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold">
         {t("durationField")}
-        <input name="duration" type="number" min={5} step={5} defaultValue={60} dir="ltr" className={fieldClass} />
+        <input name="duration" type="number" min={5} max={1440} step={5} defaultValue={60} dir="ltr" className={fieldClass} />
       </label>
       <label className="flex flex-col gap-1.5 text-xs font-semibold">
         {t("client")}
@@ -506,7 +510,7 @@ function NewItemForm({
       </fieldset>
       {error && <p className="text-sm text-danger md:col-span-2 xl:col-span-4">{error}</p>}
       <div className="flex gap-2 md:col-span-2 xl:col-span-4">
-        <button type="submit" className="flex h-11 items-center gap-2 rounded-sm bg-primary px-5 text-sm font-bold text-on-primary hover:brightness-110">
+        <button type="submit" disabled={busy} className="flex h-11 items-center gap-2 rounded-sm bg-primary px-5 text-sm font-bold text-on-primary hover:brightness-110 disabled:opacity-50">
           <Plus className="size-4" aria-hidden />
           {t("save")}
         </button>

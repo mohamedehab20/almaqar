@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { sql } from "drizzle-orm";
 import { toErrorCode } from "../../src/server/errors";
+import * as clientsSvc from "../../src/modules/clients/service";
 import * as marketing from "../../src/modules/marketing/service";
 import * as operations from "../../src/modules/operations/service";
 import * as permissions from "../../src/modules/permissions/service";
@@ -164,7 +165,7 @@ test("only the owner and admins see profitability; only the owner sets the costs
 
 test("the report adds up tasks, approval-portal revisions, meetings, invoices and freelancers", async () => {
   const client = await t.as(owner, (ctx) => addClient(ctx, { companyId, name: "Bakery", industry: "Food", status: "active" }));
-  await t.as(owner, (ctx) => profit.setClientPackage(ctx, { clientId: client.id, deliverables: 4, revisionsPerPost: 1 }));
+  await t.as(owner, (ctx) => clientsSvc.updatePortalClient(ctx, { clientId: client.id, packageDeliverables: 4, packageRevisionsPerPost: 1 }));
 
   const post = await t.as(staff, (ctx) => operations.createTask(ctx, { companyId, title: "Post 1", clientId: client.id, taskType: "post" }));
   const reel = await t.as(staff, (ctx) => operations.createTask(ctx, { companyId, title: "Reel", clientId: client.id, taskType: "reel", trackedMinutes: 180 }));

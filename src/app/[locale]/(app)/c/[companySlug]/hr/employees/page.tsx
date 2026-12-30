@@ -43,6 +43,7 @@ export default async function EmployeesPage({ params }: PageProps<"/[locale]/c/[
         employees={employees}
         departments={departments}
         roles={roles}
+        editScope={mine.scopes["members.edit"] ?? null}
         canInvite={Boolean(mine.scopes["members.invite"])}
         canRemove={Boolean(mine.scopes["members.remove"])}
       />

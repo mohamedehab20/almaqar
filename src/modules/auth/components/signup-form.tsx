@@ -6,16 +6,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+
 import { Link } from "@/i18n/navigation";
 import { clerkEnabled } from "@/lib/clerk";
 import { AuthNotConfigured, ClerkSignUp } from "./clerk-auth";
 import { GuestButton } from "./guest-button";
 
-const businessTypes = ["startup", "agency", "training", "consulting", "services", "other"] as const;
-const sizes = ["1-10", "11-50", "51-200", "200+"] as const;
-
-type CompanyDetails = { firstName: string; lastName: string; company: string; businessType: string; size: string };
+type CompanyDetails = { firstName: string; lastName: string; company: string };
 
 /**
  * New owner, two steps: 1) your name and the company (our form), 2) the account itself (Clerk: email,
@@ -39,8 +36,7 @@ export function SignupForm() {
             unsafeMetadata={{
               pending_company: {
                 name: details.company,
-                businessType: details.businessType,
-                size: details.size,
+
                 ownerName: `${details.firstName} ${details.lastName}`.trim(),
               },
             }}
@@ -74,37 +70,18 @@ export function SignupForm() {
               firstName: value("firstName"),
               lastName: value("lastName"),
               company: value("company"),
-              businessType: value("businessType"),
-              size: value("size"),
+
             });
           }}
         >
           <Field label={t("firstName")} htmlFor="firstName">
-            <Input id="firstName" name="firstName" placeholder={t("firstNamePlaceholder")} autoComplete="given-name" required />
+            <Input id="firstName" name="firstName" placeholder={t("firstNamePlaceholder")} autoComplete="given-name" required maxLength={39} />
           </Field>
           <Field label={t("lastName")} htmlFor="lastName">
-            <Input id="lastName" name="lastName" placeholder={t("lastNamePlaceholder")} autoComplete="family-name" required />
+            <Input id="lastName" name="lastName" placeholder={t("lastNamePlaceholder")} autoComplete="family-name" required maxLength={39} />
           </Field>
           <Field label={t("company")} htmlFor="company" className="sm:col-span-2">
-            <Input id="company" name="company" placeholder={t("companyPlaceholder")} autoComplete="organization" required minLength={2} />
-          </Field>
-          <Field label={t("businessType")} htmlFor="businessType">
-            <Select id="businessType" name="businessType" placeholder={t("businessTypePlaceholder")} required>
-              {businessTypes.map((type) => (
-                <option key={type} value={type}>
-                  {t(`businessTypes.${type}`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={t("size")} htmlFor="size">
-            <Select id="size" name="size" placeholder={t("sizePlaceholder")} required>
-              {sizes.map((size) => (
-                <option key={size} value={size}>
-                  {t(`sizes.${size}`)}
-                </option>
-              ))}
-            </Select>
+            <Input id="company" name="company" placeholder={t("companyPlaceholder")} autoComplete="organization" required minLength={2} maxLength={80} />
           </Field>
 
           <div className="flex flex-col gap-4 sm:col-span-2">

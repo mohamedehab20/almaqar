@@ -14,6 +14,23 @@ Files: main files touched.
 
 ## Phase 1 — Frontend on mock data (in progress)
 
+### 2026-12-29 — Integration review: all 32 findings handled
+What the screens collect now reaches the server, what the server can do now has a screen, and failures say what went wrong. The list, with the state of each finding, is in `INTEGRATION_REVIEW.md` (repo root). No database migration.
+- **Briefs:** the attached file is really uploaded and opened (`files/open.ts`, folder `briefs/<clientId>/`). «استلام» makes the idea and marks the brief received in one transaction, once (`receiveBrief`). The form clears only after the brief is saved.
+- **Client portal:** signed out, `/client-portal` asks to sign in (guests still see the demo). A person linked to several clients picks one (`?client=<id>`), and an invite opens the client it belongs to.
+- **Clients:** contract upload and link, monthly budget and package in the client form; `setClientPackage` is gone (`updatePortalClient` saves it).
+- **Marketing:** add / edit / delete for accounts and campaigns (`section-forms.tsx`); delivery videos are real files or links, with approve, changes and resend. The team records the client's answer; the client cannot answer from their own portal yet.
+- **Money:** freelancer payments have a form and can be deleted (`freelancer-payments.tsx`, `deleteFreelancerPayment`). Tasks take a client, a type and tracked minutes.
+- **Team:** edit an employee (name, title, department, phone), hiring sends the invite email, the "add to the team" box is closed with the reason when you may not invite, and everyone sets their own status from the sidebar (`presence-picker.tsx`).
+- **Workflows and flows:** edit and delete. **A step can go to someone else while a run is open**; adding, removing or reordering steps still waits (`sameSteps`). A template opens the builder ready to fill, so `createWorkflowFromTemplate` was removed.
+- **Sign-in:** `/api/auth/after-sign-in` never ends on a raw 500: it goes to `/join?status=failed` or `/visitor-login?error=server`. A wrong invite code and a server problem get different messages. An expired session answers `unauthorized` instead of a hidden redirect (`proxy.ts` lets Server Actions through; each one checks the session).
+- **Sign-up** no longer asks for the business type and size: they were required and never saved.
+- **Forms** stay open until the save works, required fields are refused instead of saved as the example text, and length limits match the server. Meeting and interview times use the company's time zone.
+- **Messages:** clocking out twice, withdrawing or deciding a closed leave request each say what happened (`decideLeave` now answers `conflict`).
+- **From the browser crawl:** `/login`, `/employee-login` and `/join` no longer overflow on phones, and the 404 page follows the site's language (`[locale]/not-found.tsx`, `[locale]/[...missing]`).
+
+Tests: new `tests/db/integration.test.ts`; `demo-parity`, `qa-guards` and `leave` follow the new rules.
+
 ### 2026-12-25 — Logic review, part 2: the office design is never overwritten, paused agents, permission scopes
 Found by checking every condition and comparison again. No database migration.
 - **Office design:** only a missing file reads as "nothing saved" (`stored-json.ts`). Before, any failed read (network, broken file) showed the sample office, and its autosave replaced the company's design. A failed read now shows the load error with editing off. A piece whose image has no link stays in the plan with a grey box.
@@ -64,7 +81,7 @@ Bugs found by reading the code as QA. All of them are fixed in the code, with no
 - **Deleting a client with invoices or freelancer payments is refused** (`conflict`, «خلّي حالته متوقف بدل المسح»). The database deletes them with the client (`cascade`), which erased them from the profit figures of past months. Deleting a client also needs `profitability.view`, because without it RLS hides the invoices from the check.
 - **Approval workflows:**
   - Every step's assignee must be a member of the company.
-  - While a run waits on a workflow, its steps cannot be added, removed, reordered or reassigned (titles can change), and the workflow cannot be deleted. Either one left the run with nobody allowed to act on it.
+  - While a run waits on a workflow, its steps cannot be added, removed or reordered (titles can change; since 2026-12-29 a step can also go to someone else), and the workflow cannot be deleted. Either one left the run with nobody allowed to act on it.
   - A member who holds a step cannot be removed until the step goes to someone else.
 
 **Dates:**
@@ -206,7 +223,7 @@ Files: `office-designer/components/floor-plan-editor.tsx`, `use-plan-document.ts
 | Module | `demo.ts` | Rule now shared with the server |
 |---|---|---|
 | agents | `agentsDemo` (`setAgentStatus`, `queueTask`, `createAgent`) | `canTakeTask`, `resumedStatus` (`model.ts`). The service refuses a task with `canTakeTask` |
-| automation | `automationDemo` (`createWorkflowFromTemplate`, `createFlow`, `startRun`) | `startRunState` (`workflows.ts`). `startOperation` uses it. `relativeTime` moved to `model.ts` |
+| automation | `automationDemo` (`createFlow`, `startRun`) | `startRunState` (`workflows.ts`). `startOperation` uses it. `relativeTime` moved to `model.ts` |
 | sales | `salesDemo` (`setOrderStatus`, `createSupplier`, `createOrder`), `nextOrderNumber` | `FIRST_ORDER_NUMBER` = 1001, as `private.next_number` counts. The service's own `orderTotal` copy is gone |
 | marketing | `marketingDemo` (`createIdea`, `updateIdea`, `setBriefStatus`, `sendBrief`) | — |
 

@@ -11,6 +11,8 @@ import { canSeeRoom, roomHref, ROOMS } from "@/lib/rooms";
 import { ROOM_ICONS } from "./room-icons";
 import { useTabs } from "./tabs/provider";
 import { Notice } from "@/components/ui/notice";
+import type { PresenceStatus } from "@/modules/company/model";
+import { PresencePicker } from "./presence-picker";
 
 type NavItem = { key: string; icon: LucideIcon; href?: string };
 type NavGroup = NavItem & { children: NavItem[] };
@@ -18,7 +20,17 @@ type NavGroup = NavItem & { children: NavItem[] };
 /** Rooms a signed-in member may open, and whether they are the owner. null: the public demo (all open). */
 export type RoomAccess = { owner: boolean; rooms: string[]; closed: string[] } | null;
 
-export function AppSidebar({ companySlug, access = null, onClose }: { companySlug: string; access?: RoomAccess; onClose?: () => void }) {
+export function AppSidebar({
+  companySlug,
+  access = null,
+  presence,
+  onClose,
+}: {
+  companySlug: string;
+  access?: RoomAccess;
+  presence?: { companyId: string; status: PresenceStatus };
+  onClose?: () => void;
+}) {
   const t = useTranslations("app");
   const pathname = usePathname();
   const tabs = useTabs();
@@ -195,7 +207,8 @@ export function AppSidebar({ companySlug, access = null, onClose }: { companySlu
         </ul>
       </nav>
 
-      <div className="p-5">
+      <div className="flex flex-col gap-3 p-5">
+        {presence && <PresencePicker {...presence} onError={() => setNotice(t("statusFailed"))} />}
         <Link
           href="/pricing"
           onClick={onClose}

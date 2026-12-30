@@ -99,6 +99,7 @@ export function HoursView({
     clockOut() {
       run(
         () => {
+          if (!state.sessions.some((s) => s.memberId === state.meId && !s.endedAt)) return "invalid";
           const at = new Date().toISOString();
           setState((s) => ({
             ...s,
@@ -111,6 +112,8 @@ export function HoursView({
         },
         () => clockOut({ companyId: companyId! }),
         t("notices.clockedOut"),
+        undefined,
+        { invalid: t("errors.notClockedIn") },
       );
     },
     add(input, after) {

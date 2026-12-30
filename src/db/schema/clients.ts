@@ -161,7 +161,18 @@ export type IdeaVersion = {
 export type IdeaRatings = Record<"hook" | "clarity" | "fit" | "effort", number>;
 
 
-export type IdeaDelivery = { status: "awaiting" | "approved" | "changes"; sentOn: string };
+/** One file or link sent to the client for approval. `path`: a file in storage (folder "ideas"); `url`: a link instead. */
+export type SentFile = { id: string; name: string; duration: string; aspect: string; sizeMb: number; version: string; path?: string; url?: string };
+
+export type IdeaDelivery = {
+  status: "awaiting" | "approved" | "changes";
+  sentOn: string;
+  /** What the client answered when asking for changes */
+  feedback?: Localized;
+  /** Rounds of changes so far */
+  rounds?: number;
+  files?: SentFile[];
+};
 
 
 

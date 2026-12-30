@@ -17,8 +17,10 @@ export type WorkflowAttachment = {
   name: string;
   size: number;
   type: string;
-  /** Local preview URL until files are uploaded to storage */
+  /** Local preview until saved, then a short-lived link ("" when there is none) */
   url: string;
+  /** Where the saved file is in storage */
+  path?: string;
 };
 
 export type Workflow = { id: string; name: Localized; steps: WorkflowStep[]; attachments?: WorkflowAttachment[] };

@@ -3,7 +3,7 @@
 import { CalendarDays, Check, Clapperboard, Inbox, MessageCircleQuestion, Paperclip, Send, Wallet, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Field } from "@/components/ui/field";
 import { Input, inputBaseClass } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 import { campaignTypes, type Brief, type BriefStatus, type CampaignType } from "../model";
 import type { Client } from "../model";
 import type { Idea } from "../model";
-import { SentVideos } from "./sent-videos";
+import { openStoredFile, storedFileName } from "@/modules/files/open";
+import { MAX_FILE_BYTES } from "@/modules/files/upload";
+import { SentVideos, type DeliveryActions } from "./sent-videos";
 
 const statusStyle: Record<BriefStatus, string> = {
   new: "bg-primary-fixed text-primary",
@@ -19,7 +21,10 @@ const statusStyle: Record<BriefStatus, string> = {
   clarification: "bg-tertiary-fixed text-tertiary",
 };
 
-export type NewBrief = Omit<Brief, "id" | "receivedOn" | "status">;
+export type NewBrief = Omit<Brief, "id" | "receivedOn" | "status" | "attachment">;
+
+/** Saves the brief with its file, if any. Resolves to true once saved: the form keeps what was typed until then. */
+export type SubmitBrief = (brief: NewBrief, file: File | null) => Promise<boolean>;
 
 type PortalClient = Pick<Client, "id" | "name">;
 
@@ -33,14 +38,17 @@ type ClientPortalProps = {
   onClose: () => void;
   onReceive: (brief: Brief) => void;
   onClarify: (brief: Brief) => void;
-  onSubmitBrief: (brief: NewBrief) => void;
+  onSubmitBrief: SubmitBrief;
+  /** Files, feedback and the client's answer on a delivered idea */
+  delivery: DeliveryActions;
+  onNotice: (message: string) => void;
 };
 
 /**
  * The bridge between client and team: clients hand in briefs, the team picks them up
  * (a received brief becomes an idea in the production pipeline).
  */
-export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onReceive, onClarify, onSubmitBrief }: ClientPortalProps) {
+export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onReceive, onClarify, onSubmitBrief, delivery, onNotice }: ClientPortalProps) {
   const t = useTranslations("marketing.portal");
   const [tab, setTab] = useState<"inbox" | "sent" | "submit">("inbox");
   const waiting = sent.filter((idea) => idea.delivery?.status === "awaiting").length;
@@ -96,16 +104,17 @@ export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onR
 
         <div className="min-h-0 flex-1 overflow-y-auto p-6">
           {tab === "inbox" ? (
-            <BriefInbox briefs={briefs} clients={clients} onReceive={onReceive} onClarify={onClarify} />
+            <BriefInbox briefs={briefs} clients={clients} busy={busy} onReceive={onReceive} onClarify={onClarify} onNotice={onNotice} />
           ) : tab === "sent" ? (
-            <SentVideos sent={sent} />
+            <SentVideos sent={sent} clients={clients} busy={busy} actions={delivery} onNotice={onNotice} />
           ) : (
             <BriefForm
               clients={clients}
               busy={busy}
-              onSubmit={(brief) => {
-                onSubmitBrief(brief);
-                setTab("inbox");
+              onSubmit={async (brief, file) => {
+                const saved = await onSubmitBrief(brief, file);
+                if (saved) setTab("inbox");
+                return saved;
               }}
             />
           )}
@@ -114,7 +123,34 @@ export function ClientPortal({ briefs, clients, busy = false, sent, onClose, onR
   );
 }
 
-function BriefInbox({ briefs, clients, onReceive, onClarify }: Pick<ClientPortalProps, "briefs" | "clients" | "onReceive" | "onClarify">) {
+/** The file sent with a brief: opens from storage; the demo has only its name. */
+export function BriefAttachment({ path, onNotice }: { path: string; onNotice: (message: string) => void }) {
+  const t = useTranslations("marketing.portal");
+  const tErr = useTranslations("errors");
+  const name = storedFileName(path);
+  const label = (
+    <>
+      <Paperclip className="size-3" aria-hidden />
+      <bdi>{name}</bdi>
+    </>
+  );
+  if (!path.includes("/")) return <span className="flex items-center gap-1 text-xs text-primary">{label}</span>;
+  return (
+    <button
+      type="button"
+      title={t("openAttachment", { name })}
+      onClick={async () => {
+        const problem = await openStoredFile({ path });
+        if (problem) onNotice(tErr(problem));
+      }}
+      className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+    >
+      {label}
+    </button>
+  );
+}
+
+function BriefInbox({ briefs, clients, busy, onReceive, onClarify, onNotice }: Pick<ClientPortalProps, "briefs" | "clients" | "busy" | "onReceive" | "onClarify" | "onNotice">) {
   const t = useTranslations("marketing.portal");
   const tm = useTranslations("marketing");
   const locale = useLocale() as "ar" | "en";
@@ -161,12 +197,7 @@ function BriefInbox({ briefs, clients, onReceive, onClarify }: Pick<ClientPortal
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/40 pt-3">
               <span className="flex items-center gap-2 text-xs text-muted">
                 {t("receivedOn")} <span dir="ltr">{brief.receivedOn}</span>
-                {brief.attachment && (
-                  <span className="flex items-center gap-1 text-primary">
-                    <Paperclip className="size-3" aria-hidden />
-                    <span dir="ltr">{brief.attachment}</span>
-                  </span>
-                )}
+                {brief.attachment && <BriefAttachment path={brief.attachment} onNotice={onNotice} />}
               </span>
               {brief.status === "received" ? (
                 <span className="flex items-center gap-1 text-xs font-semibold text-success">
@@ -178,7 +209,7 @@ function BriefInbox({ briefs, clients, onReceive, onClarify }: Pick<ClientPortal
                   <button
                     type="button"
                     onClick={() => onClarify(brief)}
-                    disabled={brief.status === "clarification"}
+                    disabled={busy || brief.status === "clarification"}
                     className="flex h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold ghost-border hover:bg-surface-container-low disabled:opacity-50"
                   >
                     <MessageCircleQuestion className="size-3.5" aria-hidden />
@@ -187,7 +218,8 @@ function BriefInbox({ briefs, clients, onReceive, onClarify }: Pick<ClientPortal
                   <button
                     type="button"
                     onClick={() => onReceive(brief)}
-                    className="flex h-9 items-center gap-1.5 rounded-sm bg-tertiary px-3 text-xs font-bold text-on-tertiary hover:brightness-110"
+                    disabled={busy}
+                    className="flex h-9 items-center gap-1.5 rounded-sm bg-tertiary px-3 text-xs font-bold text-on-tertiary hover:brightness-110 disabled:opacity-50"
                   >
                     <Check className="size-3.5" aria-hidden />
                     {t("actions.receive")}
@@ -210,7 +242,7 @@ export function BriefForm({
   busy = false,
   intro,
 }: {
-  onSubmit: (brief: NewBrief) => void;
+  onSubmit: SubmitBrief;
   fixedClientId?: string;
   /** The picker's clients (not needed with `fixedClientId`) */
   clients?: PortalClient[];
@@ -220,30 +252,42 @@ export function BriefForm({
   const t = useTranslations("marketing.portal");
   const tm = useTranslations("marketing");
   const locale = useLocale() as "ar" | "en";
-  const [attachment, setAttachment] = useState<string>();
+  const form = useRef<HTMLFormElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  const submit = async (data: FormData) => {
+    const text = (name: string) => {
+      const value = String(data.get(name) ?? "").trim() || "—";
+      return { ar: value, en: value };
+    };
+    setSending(true);
+    const saved = await onSubmit(
+      {
+        clientId: fixedClientId ?? String(data.get("client")),
+        type: data.get("type") as CampaignType,
+        objective: text("objective"),
+        audience: text("audience"),
+        details: text("details"),
+        budget: Number(data.get("budget")) || 0,
+        deadline: String(data.get("deadline") ?? ""),
+      },
+      file,
+    );
+    setSending(false);
+    if (!saved) return;
+    form.current?.reset();
+    setFile(null);
+  };
 
   return (
     <form
+      ref={form}
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const text = (name: string, fallback: string) => {
-          const value = String(data.get(name) ?? "").trim() || fallback;
-          return { ar: value, en: value };
-        };
-        onSubmit({
-          clientId: fixedClientId ?? String(data.get("client")),
-          type: data.get("type") as CampaignType,
-          objective: text("objective", t("placeholders.objective")),
-          audience: text("audience", "—"),
-          details: text("details", "—"),
-          budget: Number(data.get("budget")) || 0,
-          deadline: String(data.get("deadline") ?? ""),
-          attachment,
-        });
-        event.currentTarget.reset();
-        setAttachment(undefined);
+        if (!sending) void submit(new FormData(event.currentTarget));
       }}
     >
       <p className="rounded-md bg-tertiary-fixed px-4 py-3 text-sm text-tertiary">{intro ?? t("form.intro")}</p>
@@ -266,14 +310,14 @@ export function BriefForm({
         </Field>
       </div>
       <Field label={t("fields.objective")} htmlFor="briefObjective">
-        <Input id="briefObjective" name="objective" placeholder={t("placeholders.objective")} autoComplete="off" />
+        <Input id="briefObjective" name="objective" required maxLength={500} pattern=".*\S.*" placeholder={t("placeholders.objective")} autoComplete="off" />
       </Field>
       <Field label={t("fields.audience")} htmlFor="briefAudience">
-        <Input id="briefAudience" name="audience" placeholder={t("placeholders.audience")} autoComplete="off" />
+        <Input id="briefAudience" name="audience" maxLength={500} placeholder={t("placeholders.audience")} autoComplete="off" />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={`${t("fields.budget")} (${tm("currency")})`} htmlFor="briefBudget">
-          <Input id="briefBudget" name="budget" type="number" min={0} inputMode="numeric" placeholder="10000" />
+          <Input id="briefBudget" name="budget" type="number" min={0} max={1e10} step="any" inputMode="decimal" placeholder="10000" />
         </Field>
         <Field label={t("fields.deadline")} htmlFor="briefDeadline">
           <Input id="briefDeadline" name="deadline" type="date" />
@@ -284,16 +328,29 @@ export function BriefForm({
           id="briefDetails"
           name="details"
           rows={4}
+          maxLength={4000}
           placeholder={t("placeholders.details")}
           className={cn(inputBaseClass, "h-auto resize-y py-3")}
         />
       </Field>
       <label className="flex cursor-pointer items-center gap-3 rounded-md border-2 border-dashed border-outline-variant/70 bg-surface-container-low p-4 text-sm hover:bg-surface-container">
         <Paperclip className="size-5 text-muted" aria-hidden />
-        <span className="flex-1">{attachment ?? t("form.attach")}</span>
-        <input type="file" className="sr-only" onChange={(event) => setAttachment(event.target.files?.[0]?.name)} />
+        <span className="flex-1">{file?.name ?? t("form.attach")}</span>
+        <input
+          type="file"
+          className="sr-only"
+          onChange={(event) => {
+            const picked = event.target.files?.[0] ?? null;
+            const bad = picked !== null && (picked.size === 0 || picked.size > MAX_FILE_BYTES);
+            setFileError(bad);
+            setFile(bad ? null : picked);
+            // The same file can be picked again after it was removed or refused
+            event.target.value = "";
+          }}
+        />
       </label>
-      <button type="submit" disabled={busy} className="flex h-12 disabled:opacity-50 items-center justify-center gap-2 rounded-sm bg-tertiary font-bold text-on-tertiary transition hover:brightness-110">
+      {fileError && <p className="text-sm text-danger">{t("form.badFile")}</p>}
+      <button type="submit" disabled={busy || sending} className="flex h-12 disabled:opacity-50 items-center justify-center gap-2 rounded-sm bg-tertiary font-bold text-on-tertiary transition hover:brightness-110">
         <Send className="size-4" aria-hidden />
         {t("form.submit")}
       </button>

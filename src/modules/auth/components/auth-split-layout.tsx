@@ -15,7 +15,7 @@ export function AuthSplitLayout({ image, panelTitle, panelText, children }: Auth
   const t = useTranslations("auth.common");
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)]">
+    <main className="grid min-h-dvh grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)]">
       <section className="flex flex-col items-center justify-center gap-8 px-4 py-10 sm:px-6">
         <Logo className="text-xl" />
         <div className="w-full max-w-md">{children}</div>

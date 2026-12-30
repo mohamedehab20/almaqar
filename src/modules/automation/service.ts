@@ -6,7 +6,7 @@ import { found, requireMember } from "@/server/membership";
 import { requirePermission } from "@/server/permissions";
 import { assertWithinPlan } from "@/server/plans";
 import { emitEvent } from "@/modules/events/service";
-import { applyRunAction, startRunState, whoCanAct, workflowTemplates, type Workflow, type WorkflowRun } from "./workflows";
+import { applyRunAction, startRunState, whoCanAct, type Workflow, type WorkflowRun } from "./workflows";
 import { templates as flowTemplates } from "./templates";
 import { relativeTime, type AutomationFlow } from "./model";
 
@@ -78,9 +78,8 @@ async function hasOpenRuns(ctx: Ctx, workflowId: string) {
   return Boolean(row);
 }
 
-/** Same steps, in the same order, with the same assignees (titles may change). */
-const sameSteps = (a: { id?: string; assigneeId: string }[], b: { id: string; assigneeId: string }[]) =>
-  a.length === b.length && a.every((s, i) => s.id === b[i].id && s.assigneeId === b[i].assigneeId);
+/** Same steps in the same order (their titles and assignees may differ). */
+const sameSteps = (a: { id?: string }[], b: { id: string }[]) => a.length === b.length && a.every((s, i) => s.id === b[i].id);
 
 export async function createWorkflow(
   ctx: Ctx,
@@ -102,20 +101,11 @@ export async function createWorkflow(
   return toWorkflow(row);
 }
 
-/** Copies a ready-made template; `assigneeIds` gives the member for each template step, in order. */
-export async function createWorkflowFromTemplate(ctx: Ctx, input: { companyId: string; templateId: string; assigneeIds: string[] }) {
-  const template = workflowTemplates.find((t) => t.id === input.templateId);
-  if (!template || input.assigneeIds.length !== template.steps.length) throw new AppError("invalid");
-  return createWorkflow(ctx, {
-    companyId: input.companyId,
-    name: template.name,
-    steps: template.steps.map((s, i) => ({ title: s.title, assigneeId: input.assigneeIds[i] })),
-  });
-}
 
 /**
- * Renames, retitles steps or changes attachments at any time. Adding, removing, reordering or reassigning
- * steps is refused (`conflict`) while a run still waits on this workflow: the run would point at another step.
+ * Renames, retitles or reassigns steps, or changes attachments at any time (an open run then waits for the new
+ * assignee, so someone who leaves can be replaced). Adding, removing or reordering steps is refused (`conflict`)
+ * while a run still waits on this workflow: the run would point at another step.
  */
 export async function updateWorkflow(
   ctx: Ctx,

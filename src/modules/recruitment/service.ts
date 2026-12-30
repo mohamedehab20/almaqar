@@ -80,10 +80,14 @@ export async function getRecruitmentData(ctx: Ctx, companyId: string) {
     listDepartments(ctx, companyId),
     listMembers(ctx, companyId),
   ]);
+  // Hiring straight into the team also needs members.invite for the job's department
+  const canInviteTo: (string | null)[] = [];
+  if (canManage) for (const dept of new Set(jobs.map((j) => j.departmentId))) if (await hasPermission(ctx, companyId, "members.invite", dept)) canInviteTo.push(dept);
   return {
     now: new Date().toISOString(),
     meId: me.id,
     canManage,
+    canInviteTo,
     jobs: jobs.map(toJob).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     candidates: people.map(toCandidate),
     departments: departmentList,

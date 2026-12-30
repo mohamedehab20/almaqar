@@ -24,6 +24,14 @@ function storage() {
 }
 
 const safeName = (name: string) => name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-80);
+const uploadFolder = z.enum(["workflows", "briefs", "notes", "orders", "contracts", "approvals", "ideas"]);
+
+/** A new path in the folder; a brief's file goes under its client's own folder. */
+function newPath(input: { companyId: string; folder: z.infer<typeof uploadFolder>; clientId?: string }, name: string) {
+  if (input.folder === "briefs" && !input.clientId) throw new AppError("invalid");
+  const dir = input.folder === "briefs" ? `${input.companyId}/briefs/${input.clientId}` : `${input.companyId}/${input.folder}`;
+  return `${dir}/${crypto.randomUUID()}-${safeName(name)}`;
+}
 
 /**
  * Uploads a file (FormData field "file") and returns its storage path and metadata.
@@ -33,15 +41,13 @@ const safeName = (name: string) => name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slic
 export const uploadAttachment = action(
   z.object({
     companyId: id,
-    folder: z.enum(["workflows", "briefs", "notes", "orders", "contracts", "approvals"]),
+    folder: uploadFolder,
     clientId: id.optional(),
     file: z.instanceof(File),
   }),
   async (input) => {
     if (input.file.size === 0 || input.file.size > MAX_BYTES) throw new AppError("invalid");
-    if (input.folder === "briefs" && !input.clientId) throw new AppError("invalid");
-    const dir = input.folder === "briefs" ? `${input.companyId}/briefs/${input.clientId}` : `${input.companyId}/${input.folder}`;
-    const path = `${dir}/${crypto.randomUUID()}-${safeName(input.file.name)}`;
+    const path = newPath(input, input.file.name);
     await withUser((ctx) => assertCanAccess(ctx, path, "upload"));
 
     const { error } = await storage().upload(path, input.file, { contentType: input.file.type || undefined });
@@ -57,12 +63,14 @@ export const uploadAttachment = action(
 export const createUploadTarget = action(
   z.object({
     companyId: id,
-    folder: z.enum(["workflows", "notes", "orders", "contracts", "approvals"]),
+    folder: uploadFolder,
+    /** The client a brief file belongs to (folder "briefs" only) */
+    clientId: id.optional(),
     name: z.string().min(1).max(200),
     size: z.number().int().min(1).max(MAX_BYTES),
   }),
   async (input) => {
-    const path = `${input.companyId}/${input.folder}/${crypto.randomUUID()}-${safeName(input.name)}`;
+    const path = newPath(input, input.name);
     await withUser((ctx) => assertCanAccess(ctx, path, "upload"));
     const { data, error } = await storage().createSignedUploadUrl(path);
     if (error || !data) throw new AppError("server_error", error?.message);

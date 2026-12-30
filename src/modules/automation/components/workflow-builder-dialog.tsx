@@ -11,33 +11,45 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Workflow, WorkflowAttachment } from "../workflows";
 import { AttachmentChip } from "./attachment-chip";
-import type { Localized } from "@/lib/localized";
+import { editLocalized, type Localized } from "@/lib/localized";
 
+/** The same limits as the server (automation/actions.ts) */
+const MAX_STEPS = 20;
+const MAX_FILES = 20;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPT = "image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt";
 
-type DraftStep = { title: string; assigneeId: string };
+/** `saved`: the step's stored title, so a translation is kept when the text is not changed */
+type DraftStep = { id?: string; title: string; saved?: Localized; assigneeId: string };
+
+/** What the builder opens with: a saved workflow to edit, or a template's name and steps for a new one. */
+export type BuilderStart = { mode: "edit"; workflow: Workflow } | { mode: "new"; name?: Localized; steps?: { title: Localized; assigneeId: string }[] };
 type Person = { id: string; name: Localized; title: Localized | null };
 
-/** Build a new approval workflow: ordered steps, each owned by an employee. */
+/** Build or edit an approval workflow: ordered steps, each owned by an employee. Stays open until it is saved. */
 export function WorkflowBuilderDialog({
   people: members,
   meId,
+  start,
   onClose,
-  onCreate,
+  onSave,
 }: {
   people: Person[];
   meId: string;
+  start: BuilderStart;
   onClose: () => void;
-  /** `files`: the picked files by attachment id (a real company uploads them before saving) */
-  onCreate: (workflow: Workflow, files: Map<string, File>) => void;
+  /** `files`: the picked files by attachment id (a real company uploads them before saving). Resolves to true once saved. */
+  onSave: (workflow: Workflow, files: Map<string, File>) => Promise<boolean>;
 }) {
   const t = useTranslations("automation.workflows.builder");
   const locale = useLocale() as "ar" | "en";
   const memberLabel = (m: Person) => (m.title?.[locale] ? `${m.name[locale]} — ${m.title[locale]}` : m.name[locale]);
   const [picked] = useState(() => new Map<string, File>());
-  const [name, setName] = useState("");
-  const [attachments, setAttachments] = useState<WorkflowAttachment[]>([]);
+  const saved = start.mode === "edit" ? start.workflow : null;
+  const savedName = saved?.name ?? (start.mode === "new" ? start.name : undefined);
+  const [name, setName] = useState(savedName?.[locale] ?? "");
+  const [attachments, setAttachments] = useState<WorkflowAttachment[]>(saved?.attachments ?? []);
+  const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -46,22 +58,33 @@ export function WorkflowBuilderDialog({
     if (!files) return;
     const accepted: WorkflowAttachment[] = [];
     const tooLarge: string[] = [];
+    const empty: string[] = [];
+    let tooMany = false;
     for (const file of Array.from(files)) {
+      if (file.size === 0) {
+        empty.push(file.name);
+        continue;
+      }
       if (file.size > MAX_FILE_SIZE) {
         tooLarge.push(file.name);
         continue;
+      }
+      if (attachments.length + accepted.length >= MAX_FILES) {
+        tooMany = true;
+        break;
       }
       const id = `att-${Date.now()}-${accepted.length}`;
       picked.set(id, file);
       accepted.push({ id, name: file.name, size: file.size, type: file.type, url: URL.createObjectURL(file) });
     }
-    setFileError(tooLarge.length ? t("tooLarge", { names: tooLarge.join("، ") }) : null);
+    const problems = [tooLarge.length && t("tooLarge", { names: tooLarge.join("، ") }), empty.length && t("empty", { names: empty.join("، ") }), tooMany && t("tooMany")].filter(Boolean);
+    setFileError(problems.length ? problems.join(" ") : null);
     setAttachments((prev) => [...prev, ...accepted]);
   };
   const removeAttachment = (id: string) =>
     setAttachments((prev) => {
       const removed = prev.find((a) => a.id === id);
-      if (removed) URL.revokeObjectURL(removed.url);
+      if (removed && picked.delete(id)) URL.revokeObjectURL(removed.url);
       return prev.filter((a) => a.id !== id);
     });
   const onDrop = (event: DragEvent<HTMLLabelElement>) => {
@@ -69,10 +92,14 @@ export function WorkflowBuilderDialog({
     setDragging(false);
     addFiles(event.dataTransfer.files);
   };
-  const [steps, setSteps] = useState<DraftStep[]>([
-    { title: "", assigneeId: meId },
-    { title: "", assigneeId: (members.find((m) => m.id !== meId) ?? members[0]).id },
-  ]);
+  const [steps, setSteps] = useState<DraftStep[]>(() => {
+    if (saved) return saved.steps.map((s) => ({ id: s.id, title: s.title[locale], saved: s.title, assigneeId: s.assigneeId }));
+    if (start.mode === "new" && start.steps) return start.steps.map((s) => ({ title: s.title[locale], saved: s.title, assigneeId: s.assigneeId }));
+    return [
+      { title: "", assigneeId: meId },
+      { title: "", assigneeId: (members.find((m) => m.id !== meId) ?? members[0]).id },
+    ];
+  });
 
   const update = (index: number, change: Partial<DraftStep>) =>
     setSteps((prev) => prev.map((s, i) => (i === index ? { ...s, ...change } : s)));
@@ -85,23 +112,30 @@ export function WorkflowBuilderDialog({
       return next;
     });
 
-  const create = () => {
-    const text = (value: string) => ({ ar: value, en: value });
+  const complete = Boolean(name.trim()) && steps.every((s) => s.title.trim());
+  const save = async () => {
+    if (!complete || saving) return;
+    const text = (value: string, before?: Localized) => (before ? editLocalized(before, locale, value) : { ar: value, en: value });
     const stamp = Date.now();
-    // Frontend phase: fill empty fields with defaults instead of blocking
-    onCreate({
-      id: `wf-${stamp}`,
-      name: text(name.trim() || t("defaultName")),
-      steps: steps.map((s, i) => ({ id: `st-${stamp}-${i}`, title: text(s.title.trim() || t("defaultStep", { n: i + 1 })), assigneeId: s.assigneeId })),
-      attachments,
-    }, picked);
+    setSaving(true);
+    const ok = await onSave(
+      {
+        id: saved?.id ?? `wf-${stamp}`,
+        name: text(name.trim(), savedName),
+        steps: steps.map((s, i) => ({ id: s.id ?? `st-${stamp}-${i}`, title: text(s.title.trim(), s.saved), assigneeId: s.assigneeId })),
+        attachments,
+      },
+      picked,
+    );
+    setSaving(false);
+    if (ok) onClose();
   };
 
   return (
     <Dialog onClose={onClose} labelledBy="wf-builder-title" className="flex max-h-[90dvh] max-w-4xl flex-col">
       <header className="flex items-center justify-between gap-4 p-6 pb-4">
         <div>
-          <h2 id="wf-builder-title" className="text-xl font-extrabold">{t("title")}</h2>
+          <h2 id="wf-builder-title" className="text-xl font-extrabold">{t(saved ? "editTitle" : "title")}</h2>
           <p className="mt-1 text-sm text-on-surface-variant">{t("intro")}</p>
         </div>
         <button type="button" onClick={onClose} aria-label={t("close")} className="grid size-9 shrink-0 place-items-center rounded-full text-on-surface-variant hover:bg-surface-container-low">
@@ -109,9 +143,16 @@ export function WorkflowBuilderDialog({
         </button>
       </header>
 
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
       <div className="min-h-0 flex-1 overflow-y-auto px-6">
         <Field label={t("name")} htmlFor="wfName">
-          <Input id="wfName" value={name} onChange={(event) => setName(event.target.value)} placeholder={t("namePlaceholder")} autoComplete="off" />
+          <Input id="wfName" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder={t("namePlaceholder")} autoComplete="off" />
         </Field>
 
         <p className="mt-6 text-sm font-semibold">{t("steps")}</p>
@@ -122,6 +163,8 @@ export function WorkflowBuilderDialog({
               <div className="min-w-0 flex-1">
                 <Input
                   aria-label={t("stepTitle")}
+                  required
+                  maxLength={120}
                   value={s.title}
                   onChange={(event) => update(index, { title: event.target.value })}
                   placeholder={t("stepPlaceholder")}
@@ -157,8 +200,9 @@ export function WorkflowBuilderDialog({
         </ol>
         <button
           type="button"
+          disabled={steps.length >= MAX_STEPS}
           onClick={() => setSteps((prev) => [...prev, { title: "", assigneeId: meId }])}
-          className="mt-3 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+          className="disabled:opacity-40 mt-3 flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
         >
           <Plus className="size-4" aria-hidden />
           {t("addStep")}
@@ -207,10 +251,11 @@ export function WorkflowBuilderDialog({
         <button type="button" onClick={onClose} className="h-11 rounded-sm bg-surface-container-low px-5 text-sm font-semibold hover:bg-surface-container">
           {t("cancel")}
         </button>
-        <button type="button" onClick={create} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110">
-          {t("create")}
+        <button type="submit" disabled={!complete || saving} className="h-11 rounded-sm bg-tertiary px-6 text-sm font-bold text-on-tertiary transition hover:brightness-110 disabled:opacity-50">
+          {t(saving ? "saving" : saved ? "save" : "create")}
         </button>
       </footer>
+      </form>
     </Dialog>
   );
 }

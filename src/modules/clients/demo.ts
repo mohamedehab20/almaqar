@@ -32,7 +32,10 @@ export function demoClientPortalData(now = new Date().toISOString(), locale: "ar
       ...base,
       // Sales clients see invoices and meetings only; the rest start from their kind's default
       portalAccess: r.room === "sales" ? ["invoices", "meetings"] : defaultAccess(r.kind ?? "client"),
-      hasContract: r.kind !== "visitor" && i % 2 === 0,
+      contractPath: null,
+      monthlyBudget: r.room === "marketing" ? 15000 + i * 5000 : 0,
+      packageDeliverables: r.room === "marketing" ? 12 : null,
+      packageRevisionsPerPost: r.room === "marketing" ? 2 : null,
       ...r,
       createdAt: new Date(Date.parse(now) - (i + 1) * 5 * DAY).toISOString(),
     }),
